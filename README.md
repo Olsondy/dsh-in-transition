@@ -24,7 +24,7 @@
 从本仓库 [Releases](https://github.com/Olsondy/dsh-in-transition/releases) 下载最新 `.tgz` 安装包（或按下方[本地开发](#本地开发)从源码打包），交给 DSH 安装：
 
 ```sh
-dsh plugin --profile web add "./local-job-workbench-0.1.4.tgz"
+dsh plugin --profile web add "./local-job-workbench-0.1.5.tgz"
 ```
 
 使用其他 Web profile 时将 `web` 替换为对应名称；也可在 DSH 插件管理页面直接选择 `.tgz` 文件安装。更新版本时，按管理器提示移除旧版同名包后再安装新归档。

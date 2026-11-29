@@ -37,12 +37,13 @@ window.__ModuleLoader__.load({
       {id:3,company:'远山数字',person:'周女士 · HR',platform:'BOSS 直聘',role:'前端研发工程师',status:'建议跟进',text:'简历收到啦，我先和业务负责人沟通一下。',hint:'距离上一条沟通已三天，可礼貌询问进展。',draft:'您好，想跟进一下前端研发岗位的评估进展。如果需要补充项目资料，我可以配合提供。谢谢。'}
     ];
     function useFeedback(ctx) {
-      const fresh = () => ({id:crypto.randomUUID(),company:'',role:'',round:'',raw:'',saved:null});
-      const fromRecord = record => ({...record,saved:record,latestSaved:record});
+      const fresh = () => ({id:crypto.randomUUID(),company:'',role:'',round:'',raw:'',saved:null,scopeConfirmed:false});
+      const fromRecord = record => ({...record,saved:record,latestSaved:record,scopeConfirmed:true});
       const matches = (draft, record) => !!record && ['company','role','round','raw'].every(key=>draft[key]===record[key]);
       const dirty = draft => draft.saved ? !matches(draft,draft.saved) : ['company','role','round','raw'].some(key=>!!draft[key]);
       const [state,setState]=R.useState(()=>{const draft=fresh();return {selected:draft.id,drafts:{[draft.id]:draft}};});
-      const [scope,setScope]=R.useState(null),[consent,setConsent]=R.useState(false);
+      const [scope,setScope]=R.useState(null);
+      const consent=state.drafts[state.selected].scopeConfirmed;
       const [loading,setLoading]=R.useState(true),[loaded,setLoaded]=R.useState(false);
       const [saving,setSaving]=R.useState(false),[error,setError]=R.useState(''),[message,setMessage]=R.useState('');
       const mounted=R.useRef(true),initialLoaded=R.useRef(false),generation=R.useRef(0),requests=R.useRef(new Set());
@@ -64,7 +65,6 @@ window.__ModuleLoader__.load({
           const first=!initialLoaded.current;
           initialLoaded.current=true;
           setScope(result.scope);setLoaded(true);
-          if(result.records.length)setConsent(true);
           setState(current=>{
             const drafts={...current.drafts};
             for(const record of result.records){
@@ -130,7 +130,7 @@ window.__ModuleLoader__.load({
         });
         setError('');setMessage('已恢复已保存的原始手记。');
       }
-      return {...state,scope,consent,setConsent,loading,loaded,saving,error,message,
+      return {...state,scope,consent,setConsent:value=>update('scopeConfirmed',value),loading,loaded,saving,error,message,
         current:state.drafts[state.selected],isDirty:dirty(state.drafts[state.selected]),
         update,save,create,select,restore,reload};
     }

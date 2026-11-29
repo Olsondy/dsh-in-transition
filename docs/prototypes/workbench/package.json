@@ -1,6 +1,6 @@
 {
   "name": "@local/job-workbench",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "private": true,
   "type": "module",
   "description": "个人求职工作台：面试手记持久化，以及平台、简历、沟通与任务交互演示。",
