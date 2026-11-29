@@ -1,0 +1,157 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-23T13:28:18+08:00",
+  "title": "Design System: DSH 求职工作台原型",
+  "extensions": {
+    "colorMeta": {
+      "primary": { "role": "primary", "displayName": "DSH 品牌操作色" },
+      "base": { "role": "neutral", "displayName": "DSH 基础背景" },
+      "layer-1": { "role": "neutral", "displayName": "DSH 一级容器" },
+      "layer-2": { "role": "neutral", "displayName": "DSH 二级状态层" },
+      "label-primary": { "role": "neutral", "displayName": "主要文字" },
+      "label-secondary": { "role": "neutral", "displayName": "辅助文字" },
+      "border-1": { "role": "neutral", "displayName": "容器与分隔线" },
+      "border-2": { "role": "neutral", "displayName": "控件边框" },
+      "warning": { "role": "semantic", "displayName": "待决定与待填写" },
+      "success": { "role": "semantic", "displayName": "保存与模拟开启" },
+      "error": { "role": "semantic", "displayName": "任务表单错误" }
+    },
+    "typographyMeta": {
+      "headline": { "displayName": "页面标题", "purpose": "单一主标题；650px 及以下覆盖为 21px。" },
+      "title": { "displayName": "区块标题", "purpose": "任务区、详情与辅助区标题。" },
+      "item-title": { "displayName": "项目标题", "purpose": "行项目、任务与记录名称。" },
+      "supporting": { "displayName": "辅助内容", "purpose": "副标题、表格、消息与字段标签。" }
+    },
+    "shadows": [
+      { "name": "selected-conversation-marker", "value": "inset 2px 0 var(--dsw-alias-brand-primary)", "purpose": "选中对话的左侧状态标记；不是浮起阴影。" }
+    ],
+    "motion": [
+      { "name": "button-state", "value": "background .16s ease-out, border-color .16s ease-out", "purpose": "按钮状态过渡。" },
+      { "name": "reduced-motion", "value": "@media(prefers-reduced-motion:reduce){transition:none!important;scroll-behavior:auto!important}", "purpose": "作用于工作台内全部元素。" }
+    ],
+    "breakpoints": [
+      { "name": "main-grid-collapse", "value": "1050px" },
+      { "name": "compact-single-column", "value": "650px" }
+    ],
+    "evidence": {
+      "sources": ["PRODUCT.md", "docs/prototypes/README.md", "docs/prototypes/workbench/client.js"],
+      "method": "implementation-only",
+      "status": "prototype-direction-reviewed-visual-unverified",
+      "validScreenshots": false,
+      "visualReview": "not-performed",
+      "limitations": [
+        "没有有效截图，不得称视觉审查通过。",
+        "未采样宿主计算色值；保留 CSS 变量，不生成或猜测 tonalRamp。",
+        "未验证实际主题对比度、字体渲染、窄屏溢出、触控和键盘完整性。",
+        "组件片段依赖宿主 DSH 变量；脱离宿主的预览颜色不保证可解析。"
+      ]
+    },
+    "interactionContract": {
+      "focus": "2px solid var(--dsw-alias-brand-primary); outline-offset:3px",
+      "disabledButton": "opacity:.45; cursor:default",
+      "feedback": "role=status，可关闭；任务校验使用 role=alert。",
+      "taskLifecycle": "empty -> create enabled:false -> explicitly toggle simulated enabled -> disable or delete",
+      "demoOnly": true,
+      "storage": "React component memory; cleared on refresh or unmount",
+      "networkAutomation": "none",
+      "modelCalls": "none; fixed demonstration prompts",
+      "knownLimits": [
+        "平台过滤不重选会话；详情可能保留被过滤的会话。",
+        "查看待投递岗位匹配理由会将岗位加入选择。",
+        "临时条件仅展示；关键词只过滤固定演示岗位。",
+        "tab 语义已提供，方向键切换与 roving tabindex 未实现。",
+        "删除任务即时生效，无撤销。",
+        "英文仅覆盖部分导航与原型标签。"
+      ]
+    }
+  },
+  "components": [
+    {
+      "name": "主要按钮",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "确认或保存；保留禁用与焦点状态。",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\">保存反馈</button>",
+      "css": ".ds-btn-primary{font:600 14px/1.6 system-ui,\"Microsoft YaHei\",sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;border:1px solid var(--dsw-alias-brand-primary);border-radius:7px;padding:7px 12px;background:var(--dsw-alias-brand-primary);color:var(--dsw-alias-bg-base);cursor:pointer;transition:background .16s ease-out,border-color .16s ease-out}.ds-btn-primary:hover:not(:disabled){filter:brightness(.92)}.ds-btn-primary:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:3px}.ds-btn-primary:disabled{opacity:.45;cursor:default}@media(prefers-reduced-motion:reduce){.ds-btn-primary{transition:none!important}}"
+    },
+    {
+      "name": "普通按钮",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "准备回复或打开辅助操作。",
+      "html": "<button class=\"ds-btn-secondary\" type=\"button\">准备回复（演示）</button>",
+      "css": ".ds-btn-secondary{font:14px/1.6 system-ui,\"Microsoft YaHei\",sans-serif;min-height:36px;padding:7px 12px;border:1px solid var(--dsw-alias-border-l2);border-radius:7px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);cursor:pointer;transition:background .16s ease-out,border-color .16s ease-out}.ds-btn-secondary:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2)}.ds-btn-secondary:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:3px}.ds-btn-secondary:disabled{opacity:.45;cursor:default}@media(prefers-reduced-motion:reduce){.ds-btn-secondary{transition:none!important}}"
+    },
+    {
+      "name": "Ghost 按钮",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "关闭或次要图标操作；片段使用内联 SVG。",
+      "html": "<button class=\"ds-btn-ghost\" type=\"button\" aria-label=\"关闭提示\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"m6 6 12 12M18 6 6 18\"/></svg></button>",
+      "css": ".ds-btn-ghost{display:inline-flex;align-items:center;gap:6px;border:0;padding:6px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;transition:background .16s ease-out,border-color .16s ease-out}.ds-btn-ghost:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2)}.ds-btn-ghost:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:3px}@media(prefers-reduced-motion:reduce){.ds-btn-ghost{transition:none!important}}"
+    },
+    {
+      "name": "文本输入",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "带可访问名称的主题绑定输入框。",
+      "html": "<input class=\"ds-input\" aria-label=\"搜索岗位\" placeholder=\"搜索岗位、公司或技术关键词\" />",
+      "css": ".ds-input{font:14px/1.6 system-ui,\"Microsoft YaHei\",sans-serif;color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-base);border:1px solid var(--dsw-alias-border-l2);border-radius:7px;padding:8px 10px;min-width:0;caret-color:var(--dsw-alias-brand-primary)}.ds-input::placeholder{color:var(--dsw-alias-label-secondary)}.ds-input:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:3px}"
+    },
+    {
+      "name": "分区导航",
+      "kind": "nav",
+      "description": "演示选中与未选中外观；静态片段不实现路由或 tab 切换。",
+      "html": "<nav class=\"ds-nav\" aria-label=\"工作台分区外观示例\"><button type=\"button\" aria-current=\"page\">今日推进</button><button type=\"button\">沟通收件箱</button><button type=\"button\">自动任务</button></nav>",
+      "css": ".ds-nav{display:flex;gap:24px;overflow-x:auto}.ds-nav button{font:14px/1.6 system-ui,\"Microsoft YaHei\",sans-serif;flex-shrink:0;border:0;border-bottom:2px solid transparent;padding:12px 0;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;transition:background .16s ease-out,border-color .16s ease-out}.ds-nav button[aria-current=page]{border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-label-primary);font-weight:600}.ds-nav button:hover{background:var(--dsw-alias-bg-layer-2)}.ds-nav button:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:3px}@media(max-width:1050px){.ds-nav{gap:18px}}@media(max-width:650px){.ds-nav{gap:20px}}@media(prefers-reduced-motion:reduce){.ds-nav button{transition:none!important}}"
+    },
+    {
+      "name": "状态徽章",
+      "kind": "chip",
+      "refersTo": "badge",
+      "description": "只读状态；文字和颜色同时表达提醒。",
+      "html": "<span class=\"ds-badge ds-badge-warn\">需要你决定</span>",
+      "css": ".ds-badge{display:inline-block;font:11px/1.7 system-ui,\"Microsoft YaHei\",sans-serif;border-radius:5px;padding:2px 7px;white-space:nowrap;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary)}.ds-badge-warn{color:var(--dsw-alias-state-warn-primary)}"
+    },
+    {
+      "name": "平面容器",
+      "kind": "card",
+      "refersTo": "surface-padded",
+      "description": "主题层级与细边框分组，不添加浮起阴影。",
+      "html": "<section class=\"ds-surface\"><h2>面试手记</h2><p>演示日程 · 已结束，等待填写反馈</p></section>",
+      "css": ".ds-surface{font:14px/1.6 system-ui,\"Microsoft YaHei\",sans-serif;border:1px solid var(--dsw-alias-border-l1);border-radius:12px;padding:20px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);overflow:hidden}.ds-surface h2{font-size:18px;font-weight:620;margin:0 0 6px}.ds-surface p{font-size:13px;color:var(--dsw-alias-label-secondary);margin:0 0 12px}@media(max-width:650px){.ds-surface{padding:16px}}"
+    },
+    {
+      "name": "选中对话行",
+      "kind": "custom",
+      "description": "以主题底层和品牌内嵌标记说明选择。",
+      "html": "<button class=\"ds-conversation\" type=\"button\" aria-pressed=\"true\"><strong>云岫科技（演示）</strong><span>高级前端工程师 · 需要你决定</span></button>",
+      "css": ".ds-conversation{font:14px/1.6 system-ui,\"Microsoft YaHei\",sans-serif;display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--dsw-alias-border-l1);border-radius:0;padding:18px;background:transparent;color:var(--dsw-alias-label-primary);cursor:pointer;transition:background .16s ease-out,border-color .16s ease-out}.ds-conversation span{display:block;font-size:13px;color:var(--dsw-alias-label-secondary)}.ds-conversation[aria-pressed=true]{background:var(--dsw-alias-bg-layer-2);box-shadow:inset 2px 0 var(--dsw-alias-brand-primary)}.ds-conversation:hover{background:var(--dsw-alias-bg-layer-2)}.ds-conversation:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:3px}@media(prefers-reduced-motion:reduce){.ds-conversation{transition:none!important}}"
+    }
+  ],
+  "narrative": {
+    "northStar": "延续 DSH 的操作工作台",
+    "overview": "本文件描述已实现的工作台扩展，不创建新的视觉品牌。界面继承 DSH 的背景、层级、边框和品牌语义颜色，以紧凑控件、可扫描的文字层级和分隔行组织任务。字体栈与字号取自工作台自身 CSS，并未验证其与宿主计算样式完全相同。方向沿用既有产品与界面约定，没有新增需要用户决策的视觉概念。",
+    "keyCharacteristics": [
+      "颜色与 DSH 语义变量保持绑定，不冻结为独立色板。",
+      "以文字、行与上下文组织操作；用色承担状态与操作提示。",
+      "控件紧凑，区块之间留白大于区块内部行间距。",
+      "演示标识常驻，页面内交互与真实平台执行边界清晰。"
+    ],
+    "rules": [
+      { "name": "The Host Binding Rule", "body": "保留宿主 CSS 变量作为规范来源；在没有宿主证据时，不将其替换为硬编码色值或自创色阶。", "section": "colors" }
+    ],
+    "dos": [
+      "Do 保持宿主颜色变量绑定，用文字与可访问状态共同表达选择和结果。",
+      "Do 继承已有控件、容器、字号和响应式规则，并保留演示说明。",
+      "Do 保持新建任务默认关闭，开启需要独立显式操作。",
+      "Do 将用户原始反馈与 AI 演示补充分别保留。"
+    ],
+    "donts": [
+      "Don't 在缺少主题取值证据时编造固定色值、色阶或新的视觉身份。",
+      "Don't 将模拟发送、投递、保存或任务开启描述为真实平台执行或持久化。",
+      "Don't 把源码记录当作渲染截图、对比度测试、无障碍审核或视觉审查通过。",
+      "Don't 将原型布局视为已经定稿；继续保持待用户反馈状态。"
+    ]
+  }
+}

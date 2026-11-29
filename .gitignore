@@ -1,0 +1,24 @@
+# Dependencies and generated output
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+coverage/
+*.tsbuildinfo
+
+# Local credentials, browser sessions and personal job-search data
+.env
+.env.*
+!.env.example
+.local/
+.cache/
+*.log
+
+# Disposable local tooling and visual review evidence
+.impeccable/review/
+.impeccable/mocks/
+.impeccable/build/
+.impeccable/config.local.json
+.worktree/
+.DS_Store
+Thumbs.db
