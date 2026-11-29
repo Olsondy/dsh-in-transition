@@ -24,7 +24,7 @@
 从本仓库 [Releases](https://github.com/Olsondy/dsh-in-transition/releases) 下载最新 `.tgz` 安装包（或按下方[本地开发](#本地开发)从源码打包），交给 DSH 安装：
 
 ```sh
-dsh plugin --profile web add "./local-job-workbench-0.1.3.tgz"
+dsh plugin --profile web add "./local-job-workbench-0.1.4.tgz"
 ```
 
 使用其他 Web profile 时将 `web` 替换为对应名称；也可在 DSH 插件管理页面直接选择 `.tgz` 文件安装。更新版本时，按管理器提示移除旧版同名包后再安装新归档。
@@ -57,6 +57,7 @@ cd dsh-in-transition
 
 ```sh
 node --check ./docs/prototypes/workbench/index.js
+node --check ./docs/prototypes/workbench/feedback-store.js
 node --check ./docs/prototypes/workbench/client.js
 node -e "require('node:fs').mkdirSync('.local/plugin-packages', { recursive: true })"
 npm pack ./docs/prototypes/workbench --ignore-scripts --pack-destination ./.local/plugin-packages
@@ -73,9 +74,11 @@ dsh-in-transition/
 ├── CONTEXT.md                 # 领域统一术语
 ├── DESIGN.md                  # 界面设计约定
 ├── AGENTS.md                  # 仓库协作规范
+├── tests/                     # Host 存储与 API 载体集成验证
 └── docs/
     ├── agents/                # 阅读地图与工单协作约定
     ├── decisions/             # 架构决策记录（ADR）
+    ├── development/           # 已实现能力的开发与验证说明
     └── prototypes/            # 交互方案预览与 DSH 演示包
 ```
 
@@ -89,5 +92,6 @@ dsh-in-transition/
 | [领域术语](CONTEXT.md) | 平台账号、求职意向、简历、计划与任务的统一定义 |
 | [设计约定](DESIGN.md) | 宿主主题变量、布局、控件与交互规范 |
 | [原型与运行说明](docs/prototypes/README.md) | 演示操作路径、v2 方案预览与本地打包说明 |
+| [面试手记开发说明](docs/development/feedback-persistence.md) | Host 保存范围、调用边界与集成验证 |
 | [架构决策](docs/decisions/) | DSH 承载、Ego 登录、资料分流与前台执行恢复记录 |
 | [任务阅读地图](docs/agents/reading-map.md) | 按主题快速检索对应文档 |

@@ -4,7 +4,7 @@
 
 本目录 `job-workbench/` 是独立项目根目录；当前演示原型包位于 `docs/prototypes/workbench/`，安装名 `@local/job-workbench`，不代表已有正式业务实现。Git、文档与原型全部属于本项目；父目录只作会话工作区容器，不得向父目录写入本项目源码、配置、文档或 Git 元数据。它是 DSH 插件，不是独立 Web 应用。业务实现现状以代码为准，产品范围见 [PRODUCT.md](PRODUCT.md)。
 
-当前代码只有演示原型。不得把规划中的平台接入、真实 AI 回复、自动安装 Ego、持久化或前台浏览器执行描述为已实现。决策草案不构成对真实招聘平台发送、投递或执行任务的授权。
+当前可安装包已接入面试手记的 Host 持久化，其余业务仍是演示原型。不得把规划中的平台接入、真实 AI 回复、自动安装 Ego、完整任务持久化或前台浏览器执行描述为已实现。决策草案不构成对真实招聘平台发送、投递或执行任务的授权。
 
 ## 工作规则
 
@@ -36,11 +36,13 @@
 | `docs/prototypes/proposal-v2.html` | 对齐已接受 ADR 的 v2 单文件交互方案预览 |
 | `docs/prototypes/workbench/package.json` | 演示原型包元数据、导出与分发清单 |
 | `docs/prototypes/workbench/cordis.patch.yml` | 演示原型 Loader 声明 |
-| `docs/prototypes/workbench/index.js` | 演示 Host 入口，目前为空实现 |
+| `docs/prototypes/workbench/index.js` | Host 入口与面试手记的受认证 API 路由 |
+| `docs/prototypes/workbench/feedback-store.js` | 面试手记校验、配置隔离、持久化与版本冲突控制 |
 | `docs/prototypes/workbench/client.js` | Client 原型、交互与演示数据 |
 | `docs/prototypes/workbench/locale/`、`docs/prototypes/workbench/icon.svg` | 原型显示资源 |
 | `.impeccable/design.json` | 既有设计工具使用的结构化侧车，不是第二份产品规范 |
 | `.impeccable/review/` | 本地临时验证材料，Git 忽略 |
+| `tests/feedback.test.mjs` | 使用真实 DSH 存储与 API 载体的面试手记集成验证 |
 
 后续拆分 Host 服务、Client 组件、存储与浏览器执行模块时，先审查已有结构和对应 ADR；本轮不为规划创建空 `src/`、`packages/` 或测试目录。
 
@@ -48,5 +50,5 @@
 
 - 文档改动：检查相对链接、ADR 连续编号、术语、状态与当前代码是否一致；检查本次差异的空白问题。
 - 插件 JavaScript 改动：对受影响文件执行 `node --check`，再按行为验证；安装变化还需核对 DSH 返回的生效状态和 live Client 注册。
-- 本仓库目前没有测试运行器、构建脚本和独立开发服务器；不得编造 `pnpm test`、类型检查或构建通过。
+- 本仓库使用 Node 内置测试运行器验证面试手记，准备与运行命令见[开发说明](docs/development/feedback-persistence.md)；没有外部测试框架、构建脚本和独立开发服务器，不得编造 `pnpm test`、类型检查或构建通过。
 - 没有有效浏览器截图和操作证据时，明确记录视觉及实际点击验证未完成。

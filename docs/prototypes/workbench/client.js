@@ -36,7 +36,105 @@ window.__ModuleLoader__.load({
       {id:2,company:'拾光智能',person:'陈先生 · 招聘经理',platform:'智联招聘',role:'AI 应用开发工程师',status:'AI 可回复',text:'你好，想了解你是否有 TypeScript 和 React 相关经验？',hint:'演示资料中有 React / TypeScript 项目经历，可据此准备常规回复。',draft:'您好，有的。我有 React 和 TypeScript 项目经验，可以进一步介绍相关项目。也想了解这个岗位中 AI 应用开发的具体工作内容。'},
       {id:3,company:'远山数字',person:'周女士 · HR',platform:'BOSS 直聘',role:'前端研发工程师',status:'建议跟进',text:'简历收到啦，我先和业务负责人沟通一下。',hint:'距离上一条沟通已三天，可礼貌询问进展。',draft:'您好，想跟进一下前端研发岗位的评估进展。如果需要补充项目资料，我可以配合提供。谢谢。'}
     ];
-    return {inject:['slots','locale','layout'],apply(ctx){
+    function useFeedback(ctx) {
+      const fresh = () => ({id:crypto.randomUUID(),company:'',role:'',round:'',raw:'',saved:null});
+      const fromRecord = record => ({...record,saved:record,latestSaved:record});
+      const matches = (draft, record) => !!record && ['company','role','round','raw'].every(key=>draft[key]===record[key]);
+      const dirty = draft => draft.saved ? !matches(draft,draft.saved) : ['company','role','round','raw'].some(key=>!!draft[key]);
+      const [state,setState]=R.useState(()=>{const draft=fresh();return {selected:draft.id,drafts:{[draft.id]:draft}};});
+      const [scope,setScope]=R.useState(null),[consent,setConsent]=R.useState(false);
+      const [loading,setLoading]=R.useState(true),[loaded,setLoaded]=R.useState(false);
+      const [saving,setSaving]=R.useState(false),[error,setError]=R.useState(''),[message,setMessage]=R.useState('');
+      const mounted=R.useRef(true),initialLoaded=R.useRef(false),generation=R.useRef(0),requests=R.useRef(new Set());
+      const call=R.useCallback(async(endpoint,payload)=>{
+        const controller=new AbortController();
+        requests.current.add(controller);
+        try {
+          const result=await ctx.connection.rpc.call('/api','jobWorkbench/'+endpoint,payload,controller.signal);
+          if(!result.ok)throw new Error(result.error.message);
+          return result.value;
+        } finally { requests.current.delete(controller); }
+      },[ctx]);
+      const reload=R.useCallback(async()=>{
+        const requestGeneration=++generation.current;
+        setLoading(true);setError('');setMessage('');
+        try {
+          const result=await call('feedback/list',{});
+          if(!mounted.current||requestGeneration!==generation.current)return;
+          const first=!initialLoaded.current;
+          initialLoaded.current=true;
+          setScope(result.scope);setLoaded(true);
+          if(result.records.length)setConsent(true);
+          setState(current=>{
+            const drafts={...current.drafts};
+            for(const record of result.records){
+              const local=drafts[record.id];
+              if(local?.saved&&record.revision<local.saved.revision)continue;
+              // Reconcile an acknowledged-lost save without discarding subsequent edits.
+              drafts[record.id]=!local||!dirty(local)||matches(local,record)
+                ?fromRecord(record):{...local,latestSaved:record};
+            }
+            const selectedDraft=current.drafts[current.selected];
+            if(first&&result.records.length&&!selectedDraft.saved&&!dirty(selectedDraft)){
+              delete drafts[current.selected];
+              return {selected:result.records[0].id,drafts};
+            }
+            return {...current,drafts};
+          });
+        } catch (failure) {
+          if(mounted.current&&requestGeneration===generation.current)setError('手记载入失败，当前草稿未改动。'+failure.message);
+        } finally {
+          if(mounted.current&&requestGeneration===generation.current)setLoading(false);
+        }
+      },[call]);
+      R.useEffect(()=>{
+        mounted.current=true;
+        reload();
+        const stop=ctx.on('connection/reset',()=>reload());
+        return ()=>{
+          mounted.current=false;stop();
+          for(const request of requests.current)request.abort();
+        };
+      },[ctx,reload]);
+      const update=(key,value)=>setState(current=>({...current,drafts:{
+        ...current.drafts,[current.selected]:{...current.drafts[current.selected],[key]:value}
+      }}));
+      async function save(){
+        const draft=state.drafts[state.selected];
+        if(saving||!loaded||!consent||!draft.raw.trim())return;
+        setSaving(true);setError('');setMessage('');
+        try {
+          const record=await call('feedback/save',{
+            id:draft.id,company:draft.company,role:draft.role,round:draft.round,raw:draft.raw,
+            expectedRevision:draft.saved?.revision??0,scopeConfirmed:consent
+          });
+          if(!mounted.current)return;
+          setState(current=>({...current,drafts:{...current.drafts,[record.id]:{
+            ...current.drafts[record.id],saved:record,latestSaved:record
+          }}}));
+          setMessage('原始手记已保存至 DSH，刷新或重新打开后可继续查看。');
+        } catch (failure) {
+          if(mounted.current)setError('保存未确认，当前草稿已保留。'+failure.message);
+        } finally { if(mounted.current)setSaving(false); }
+      }
+      function create(){
+        const draft=fresh();
+        setState(current=>({selected:draft.id,drafts:{...current.drafts,[draft.id]:draft}}));
+        setError('');setMessage('');
+      }
+      function select(id){setState(current=>({...current,selected:id}));setError('');setMessage('');}
+      function restore(){
+        setState(current=>{
+          const draft=current.drafts[current.selected],record=draft.latestSaved??draft.saved;
+          return record?{...current,drafts:{...current.drafts,[draft.id]:fromRecord(record)}}:current;
+        });
+        setError('');setMessage('已恢复已保存的原始手记。');
+      }
+      return {...state,scope,consent,setConsent,loading,loaded,saving,error,message,
+        current:state.drafts[state.selected],isDirty:dirty(state.drafts[state.selected]),
+        update,save,create,select,restore,reload};
+    }
+    return {inject:['slots','locale','layout','connection'],apply(ctx){
       const texts = {
   "云岫科技": "云岫科技",
   "高级前端工程师": "高级前端工程师",
@@ -237,7 +335,9 @@ window.__ModuleLoader__.load({
         const [msgId,setMsgId]=R.useState(1),[drafts,setDrafts]=R.useState({}),[sent,setSent]=R.useState({});
         const [notice,setNotice]=R.useState(''),[filters,setFilters]=R.useState(false);
         const [terms,setTerms]=R.useState({role:'',city:'',salary:''});
-        const [feedback,setFeedback]=R.useState(''),[saved,setSaved]=R.useState(''),[suggestion,setSuggestion]=R.useState('');
+        const feedbackState=useFeedback(ctx);
+        const feedback=feedbackState.current.raw,saved=feedbackState.current.saved?.raw||'';
+        const [suggestion,setSuggestion]=R.useState('');
         const [taskForm,setTaskForm]=R.useState(false),[taskName,setTaskName]=R.useState('');
         const [taskPlatforms,setTaskPlatforms]=R.useState(['BOSS 直聘']),[taskType,setTaskType]=R.useState('整理消息与常规回复');
         const [frequency,setFrequency]=R.useState('每 30 分钟'),[tasks,setTasks]=R.useState([]),[error,setError]=R.useState('');
@@ -475,7 +575,59 @@ window.__ModuleLoader__.load({
             h('div',{className:'jw-footer'},tr('所有岗位和匹配理由均为虚构演示。附件投递不要求先同步在线简历。'))
           );
         }
-        function interviews(){return h('div',{className:'jw-grid'},h('section',null,title('面试之后，先写下你的记忆','自主填写是主角，AI 只在你需要时辅助补充。'),h('div',{className:'jw-surface jw-pad'},h('div',{className:'jw-between jw-wrap'},h('div',null,h('h3',null,tr('云岫科技 · 高级前端工程师')),h('div',{className:'jw-sub'},tr('技术一面 · 演示记录'))),badge(saved?(saved===feedback?'已保存反馈':'未保存修改'):'待填写',saved===feedback&&saved?'good':'warn')),h('hr',{className:'jw-divider'}),field('我的面试反馈',h('textarea',{style:{minHeight:240},value:feedback,placeholder:tr('面试问了什么？你怎么回答的？哪里卡住了？你对团队有什么感受？可以随意写，之后再整理。'),onChange:e=>setFeedback(e.target.value)})),h('div',{className:'jw-row jw-wrap',style:{marginTop:14}},btn('保存反馈',()=>{setSaved(feedback);setNotice(tr('反馈已保存在当前页面，刷新或离开工作台后将清空。'));},true,{disabled:!feedback.trim()}),btn('AI 辅助补充（演示）',()=>{setSuggestion(tr('建议你继续补充：\n• 哪一道题最能反映岗位要求？\n• 你的回答用了什么具体项目和结果？\n• 哪个问题还需要查证或练习？\n• 对方有没有约定下一轮或反馈时间？\n\n这些是演示追问，不会改写你的原始记录。'));},false,{disabled:!feedback.trim()})),saved&&h('div',{className:'jw-row',style:{marginTop:12}},h('small',null,tr('已有一份页面内保存的反馈。')),btn('恢复已保存反馈',()=>setFeedback(saved),false,{disabled:feedback===saved})),suggestion&&h('div',{className:'jw-state',style:{marginTop:20}},h('strong',null,tr('补充提示')),h('div',{className:'jw-result'},suggestion)))),h('aside',null,h('section',{className:'jw-surface jw-pad'},h('h2',null,tr('回忆线索')),...['被问到的问题与我的回答','答得好的地方与卡住的地方','岗位、团队和业务的新信息','下一轮安排与后续约定'].map(x=>h('div',{className:'jw-rule',key:x},tr(x))),h('hr',{className:'jw-divider'}),h('p',{className:'jw-sub'},tr('不必填满所有项目。你写下的事实和 AI 给出的建议分开保留。')))));}
+        function interviews(){
+          const draft=feedbackState.current;
+          const latest=draft.latestSaved??draft.saved;
+          const setMeta=key=>event=>feedbackState.update(key,event.target.value);
+          const outdated=!!latest&&latest.revision!==(draft.saved?.revision??0);
+          return h('div',{className:'jw-grid'},
+            h('section',null,
+              title('面试之后，先写下你的记忆','原始手记保存至 DSH；不需要登录招聘平台，也不会调用模型。'),
+              h('div',{className:'jw-toolbar'},
+                field('选择面试手记',h('select',{'aria-label':'选择面试手记',value:feedbackState.selected,onChange:event=>{feedbackState.select(event.target.value);setSuggestion('');}},
+                  ...Object.values(feedbackState.drafts).map(item=>h('option',{key:item.id,value:item.id},
+                    [item.company||'未命名面试',item.round].filter(Boolean).join(' · ')+(item.saved?'':'（未保存）'))))),
+                btn('新建面试手记',()=>{feedbackState.create();setSuggestion('');}),
+                btn(feedbackState.loading?'正在载入…':'重新载入手记',feedbackState.reload,false,{disabled:feedbackState.loading||feedbackState.saving})
+              ),
+              h('div',{className:'jw-surface jw-pad'},
+                h('div',{className:'jw-between jw-wrap'},h('h3',null,'我的面试反馈'),
+                  badge(feedbackState.saving?'正在保存':feedbackState.isDirty?'有未保存修改':draft.saved?'已保存原文':'待填写',draft.saved&&!feedbackState.isDirty?'good':'warn')),
+                h('div',{className:'jw-fields jw-section-actions'},
+                  field('公司（可稍后补充）',h('input',{'aria-label':'面试公司',maxLength:160,value:draft.company,onChange:setMeta('company')})),
+                  field('岗位（可稍后补充）',h('input',{'aria-label':'面试岗位',maxLength:160,value:draft.role,onChange:setMeta('role')})),
+                  field('面试轮次（可稍后补充）',h('input',{'aria-label':'面试轮次',maxLength:160,value:draft.round,onChange:setMeta('round')}))
+                ),
+                h('hr',{className:'jw-divider'}),
+                field('我的面试反馈',h('textarea',{'aria-label':'我的面试反馈',maxLength:200000,style:{minHeight:240},value:feedback,
+                  placeholder:tr('面试问了什么？你怎么回答的？哪里卡住了？你对团队有什么感受？可以随意写，之后再整理。'),
+                  onChange:event=>feedbackState.update('raw',event.target.value)})),
+                feedbackState.scope&&h('div',{className:'jw-rule jw-section-actions'},
+                  h('p',{className:'jw-sub'},'保存范围：当前 DSH 配置「'+feedbackState.scope.name+'」，此配置的各工作空间共享；其他 DSH 配置隔离。'),
+                  !draft.saved&&h('label',{className:'jw-checkbox'},h('input',{type:'checkbox',checked:feedbackState.consent,
+                    onChange:event=>feedbackState.setConsent(event.target.checked)}),'我选择按此范围保存面试手记')),
+                feedbackState.error&&h('div',{className:'jw-field-error',role:'alert'},feedbackState.error),
+                outdated&&h('div',{className:'jw-field-error',role:'alert'},'发现另一页面保存的新版本。草稿仍保留，可先核对并使用已保存版本。'),
+                feedbackState.message&&h('div',{className:'jw-state',role:'status'},feedbackState.message),
+                h('div',{className:'jw-row jw-wrap jw-section-actions'},
+                  btn(feedbackState.saving?'正在保存…':'保存反馈',feedbackState.save,true,{
+                    disabled:!feedbackState.loaded||feedbackState.saving||!feedbackState.consent||!feedback.trim()||!feedbackState.isDirty||outdated}),
+                  latest&&btn('恢复已保存反馈',()=>{feedbackState.restore();setSuggestion('');},false,{
+                    disabled:feedbackState.saving||(!feedbackState.isDirty&&!outdated)}),
+                  btn('AI 辅助补充（演示）',()=>setSuggestion('建议补充具体问题、自己的回答和后续约定。这是固定演示提示，不会改写原文或调用模型。'),false,{disabled:!feedback.trim()})
+                ),
+                draft.saved&&h('p',{className:'jw-sub jw-section-actions'},'最近保存：'+new Date(draft.saved.updatedAt).toLocaleString()+'。未保存的编辑仍只在当前页面。'),
+                suggestion&&h('div',{className:'jw-state jw-section-actions'},h('strong',null,'补充提示（演示）'),h('div',{className:'jw-result'},suggestion))
+              )
+            ),
+            h('aside',null,h('section',{className:'jw-surface jw-pad'},
+              h('h2',null,'回忆线索'),
+              ...['被问到的问题与我的回答','答得好的地方与卡住的地方','岗位、团队和业务的新信息','下一轮安排与后续约定'].map(item=>h('div',{className:'jw-rule',key:item},item)),
+              h('hr',{className:'jw-divider'}),
+              h('p',{className:'jw-sub'},'原文、个人感受和 AI 建议分开保留。保存与恢复手记不会联系招聘方。')
+            ))
+          );
+        }
         function syncRowLabel(row){
           return {queued:'排队中',running:['检查平台页面（模拟）','填写在线表单（模拟）','保存在线简历（模拟）','核对保存结果（模拟）'][row.step],complete:'已模拟完成',blocked:'前提未满足',failed:'已中断'}[row.status];
         }
@@ -548,7 +700,7 @@ window.__ModuleLoader__.load({
             h('div',{className:'jw-footer'},'所有设置与任务仅保留在当前页面，刷新或离开后清空。')
           );
         }
-        const tabs=[['today','今日推进',null],['inbox','沟通收件箱',messages.length],['jobs','岗位与投递',jobs.length],['interviews','面试与复盘',1],['tasks','任务与计划',tasks.length+syncJobs.length],['settings','平台与简历',null]];
+        const tabs=[['today','今日推进',null],['inbox','沟通收件箱',messages.length],['jobs','岗位与投递',jobs.length],['interviews','面试与复盘',Object.values(feedbackState.drafts).filter(item=>item.saved).length],['tasks','任务与计划',tasks.length+syncJobs.length],['settings','平台与简历',null]];
         const primaryLabel=setupCompleted&&readyPlatforms.length?'新建求职计划':loggedPlatforms.length||resumes.length?'继续设置':'开始设置';
         return h('div',{className:'jw',ref:rootRef},
           h('style',null,css),
@@ -557,7 +709,7 @@ window.__ModuleLoader__.load({
               h('div',{className:'jw-row'},h('span',{className:'jw-title-icon'},h(Icon,{name:'bag',size:24})),h('div',null,h('div',{className:'jw-tagline'},h('h1',null,tr('求职工作台')),badge('交互原型','brand')),h('div',{className:'jw-sub'},tr('把沟通、投递和面试，接成下一步行动。')))),
               h('div',{className:'jw-row'},btn(primaryLabel,()=>setupCompleted&&readyPlatforms.length?openPlan():openSettings(loggedPlatforms.length?'sources':'accounts'),true),h('button',{className:'jw-ghost',onClick:()=>ctx.layout.selectPanel(null),'aria-label':tr('返回对话'),title:tr('返回对话')},h(Icon,{name:'close',size:20})))
             ),
-            h('div',{className:'jw-notice'},h(Icon,{name:'note',size:14}),tr('演示数据 · 未连接招聘平台 · AI 操作为模拟 · 页面数据刷新后清空')),
+            h('div',{className:'jw-notice'},h(Icon,{name:'note',size:14}),'招聘平台与 AI 仍为演示 · 面试手记可保存至 DSH · 其余数据刷新后清空'),
             h('nav',{className:'jw-nav',role:'tablist','aria-label':tr('工作台导航')},...tabs.map(([id,label,count])=>h('button',{id:'jw-tab-'+id,key:id,role:'tab','aria-selected':tab===id,'aria-controls':'jw-panel',tabIndex:tab===id?0:-1,onKeyDown:e=>{
               const index=tabs.findIndex(x=>x[0]===id);
               const next=e.key==='ArrowRight'?(index+1)%tabs.length:e.key==='ArrowLeft'?(index+tabs.length-1)%tabs.length:e.key==='Home'?0:e.key==='End'?tabs.length-1:null;
