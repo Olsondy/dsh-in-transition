@@ -120,10 +120,12 @@ node --check tests/ego-readiness.test.mjs
 node --test tests/ego-readiness.test.mjs
 ```
 
-17 项测试覆盖：spawn 同步/异步 ENOENT、权限错误、退出码和 signal、版本分片/空输出/格式/最低版本、Windows stderr 版本输出、stdout 与 stderr 合计超限、版本子进程超时和终止、健康超时与 AbortSignal、晚到拒绝、不兼容/无效健康结果、白名单断连错误、有限重试和恢复、脱敏、固定 argv、无 shell 与零业务副作用。`ready`/`disconnected` 的健康适配器目前是测试替身证据。没有视觉和实际点击验证，也没有声称已完成这些验证。
+17 项测试覆盖：spawn 同步/异步 ENOENT、权限错误、退出码和 signal、版本分片/空输出/格式/最低版本、Windows stderr 版本输出、stdout 与 stderr 合计超限、版本子进程超时和终止、健康超时与 AbortSignal、晚到拒绝、不兼容/无效健康结果、白名单断连错误、有限重试和恢复、脱敏、固定 argv、无 shell 与零业务副作用。`ready`/`disconnected` 的健康适配器目前是测试替身证据。这些测试本身不构成视觉或实际点击验证；已安装集成的核对见后文及原工单。
 
 真实本机调用 `probeEgoReadiness({ retries: 0 })` 已返回 `error / EGO_PROBE_HEALTH_UNVERIFIED`，并保留 `version.cli: '0.6.3.17'`；该调用只执行版本命令，符合当前缺少安全健康通道的事实。
 
 后续 `0.1.7` 已将本模块纳入 `files`，通过本人认证的 `ego/readiness` 精确路由接入状态条与设置页，并合并并发检测。2026-12-01 在真实 DSH 内点击重新检测，得到 CLI `0.6.4.23` 和连接未核实状态；没有把版本成功标为浏览器可交互。安装、Host 生效与 live Client 证据见原工单。
 
 #5 尚未解决：Windows 官方自动安装/初始化路径、浏览器安装包及依赖的完整再分发许可、兼容矩阵、无自动启动的健康连接适配器、服务启停与重启生命周期、干净机器路径及安装 disclosure。这些是工程证据与集成工作，不增加产品确认步骤，也不构成真实平台动作授权。版本探针的有界产品 retry 已接入，不等于安装器或连接恢复已完成。
+
+2026-12-01 重新核对公开 `main`，其提交仍为 `56589ea8b98fd3b17a5d2316bfd8ff7b803d3293`。通过 Ego 实际阅读 Windows 安装与 Native Bindings 文档：前者仍要求下载安装器和本人 GUI onboarding，没有给出受支持的 Windows 安装脚本或静默初始化接口；后者只说明版本读取不会启动更新、任务列表只读，没有证明 CLI 在浏览器停止时不会自动拉起环境。当前 CLI help 也没有健康／服务生命周期命令。没有为补齐证据停止用户浏览器、运行安装器或升级，也没有以隐藏安装参数替代官方契约。
