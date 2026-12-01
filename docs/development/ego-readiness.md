@@ -1,0 +1,129 @@
+# Ego 只读就绪探针
+
+本模块是 [#5](https://github.com/Olsondy/dsh-in-transition/issues/5) 的部分交付，遵守 [ADR 0003](../decisions/0003-use-ego-and-official-platform-login.md) 与 [ADR 0008](../decisions/0008-run-foreground-tasks-with-persistent-recovery.md)。已实现有界检测、状态分类、测试和安装后的 Host/Client 集成；自动准备 Ego、完整生命周期及健康连接适配器尚未完成。
+
+## Host 导出契约
+
+文件：[ego-readiness.js](../prototypes/workbench/ego-readiness.js)。导出 `probeEgoReadiness(options)`、同名默认导出以及冻结的 `READINESS_STATUS` 常量。模块导入没有检测、进程或定时器副作用，无外部依赖。
+
+```js
+import { probeEgoReadiness } from './ego-readiness.js';
+
+const result = await probeEgoReadiness({ timeoutMs: 2000, retries: 1 });
+```
+
+配置只接受可信 Host 提供的选项，不得直接接受 Client 请求中的可执行文件路径、函数或版本策略：
+
+| 选项 | 默认值 | 契约 |
+| --- | --- | --- |
+| `command` | `ego-browser` | 原生可执行文件或 PATH 名称；不接受 `.cmd`、`.bat`、`.ps1` 包装器，无需让用户填写路径 |
+| `timeoutMs` | `2000` | 每个检测阶段 `1..10000` 毫秒 |
+| `retries` | `1` | 内部额外重试 `0..2` 次，最大尝试次数为 `retries + 1` |
+| `minVersion` | 不设 | 可选的、由 Host 根据兼容证据制定的最低版本，三段或四段数字；不猜官方最低版本 |
+| `readOnlyHealth` | 不设 | Host 已核实不会自动启动浏览器、模型或任务的只读连接适配器 |
+| `spawnImpl` | Node `spawn` | 测试注入点，不向 Client 暴露 |
+
+每次尝试依次执行版本和健康阶段，最坏返回时间约为 `2 × timeoutMs × (retries + 1)`，默认约 8 秒，上限约 60 秒，另加本地事件循环延迟。超时、输出超限和缺少已验证健康通道立即结束本轮调用，不内部重复；没有后台计时重试或持久任务。该函数只在一次调用内串行，Host 若允许多个请求同时检测，应在路由层合并并发调用。
+
+返回结构：
+
+```js
+{
+  status: 'ready',
+  version: { cli: '0.6.3.17', browser: '0.6.3.17' },
+  retry: { attempts: 1, maxAttempts: 2, retryable: false, exhausted: false }
+}
+```
+
+失败时另有 `error: { code, message, phase }`；`phase` 为 `version` 或 `health`。错误码均以 `EGO_PROBE_` 开头。权限错误保留白名单 `systemCode`，异常退出保留 `exitCode`/`signal`，已知断连保留 `sourceCode`。不透传异常消息、stdout、stderr、资料路径、任务列表、标签页标题或适配器的其他字段。参数配置错误抛 `TypeError`；检测失败通过结果返回。
+
+| `status` | 含义 |
+| --- | --- |
+| `not-installed` | `spawn` 返回 `ENOENT`；准确含义是当前 Host 环境无法发现 CLI，也可能是首次引导未结束或旧进程 PATH 未刷新，不是全盘未安装的证明 |
+| `incompatible` | CLI 版本格式无法识别、低于显式最低版本、适配器报告缺少 API，或 CLI/宿主版本不一致而未有兼容证明 |
+| `disconnected` | 健康适配器报告 `connected: false`，或返回已知断连错误码 |
+| `ready` | 本地 CLI 可执行、版本检查通过，且可信适配器报告 API 可用、宿主连接正常、版本匹配 |
+| `error` | 进程/权限失败、超时、输出超限、无效健康结果、未知健康错误，或缺少安全健康通道 |
+
+`ready` 只证明上述技术连接条件，不能证明浏览器窗口可见、前台会话有效、用户在线、平台账号身份/登录/意向/附件/操作能力；这些按 ADR 分层核对。没有设置最低版本也不代表所有版本兼容。
+
+失败结果保留尝试次数。只有瞬时连接或一般错误会内部重试；超时会结束调用，避免上一次未停止的适配器与自动重试重叠。修复环境后的显式重新检测可再次调用同一函数，不会启动或恢复任何业务。
+
+## 无启动健康适配器的限制
+
+默认只执行本地 `ego-browser --version`，使用 `spawn(command, ['--version'], { shell: false, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })`。没有 shell 命令拼接、凭证读取、服务启停、安装、升级、`nodejs`、任务或页面操作。stdout/stderr 合计上限为 16 KiB；Windows 本机版本命令实际写入 stderr，因此两条流都纳入版本解析，但原始输出不返回。超时或超限只终止该 CLI 子进程。
+
+本轮没有证明官方 `ego-browser nodejs` 入口在宿主停止时一定不会自动拉起浏览器，因此默认探针不执行它。CLI 版本成功但未注入安全通道时，返回：
+
+```js
+{
+  status: 'error',
+  error: {
+    code: 'EGO_PROBE_HEALTH_UNVERIFIED',
+    message: '尚无已核实不会启动浏览器的只读健康通道。',
+    phase: 'health'
+  },
+  version: { cli: '0.6.3.17' },
+  retry: { attempts: 1, maxAttempts: 2, retryable: false, exhausted: false }
+}
+```
+
+不能将此状态改写成已就绪、未安装或已确认断连。主线程可先接入该真实失败结果；无启动健康通道仍需后续官方证据和实现，不能把注入的测试替身当作生产就绪验证。
+
+`readOnlyHealth({ signal })` 的契约是返回或 resolve：
+
+```js
+{ apiAvailable: true, connected: true, browserVersion: '0.6.3.17' }
+```
+
+也可以返回 `{ apiAvailable: false }` 或 `{ connected: false }`。适配器必须使用已核实的官方只读能力、响应 `AbortSignal` 并清理自身资源，不创建运行时/浏览器/模型/任务，不列出或读取凭证。未知错误脱敏；仅 `EGO_BROWSER_UNAVAILABLE`、`EGO_TASK_HOST_DISCONNECTED`、`EGO_CDP_CHANNEL_UNAVAILABLE`、`ECONNREFUSED`、`ECONNRESET`、`EPIPE` 归为断连。Promise 超时只能约束本函数返回，不能强制停止不合作的外部适配器，因此适配器的清理是 Host 必须验证的工程契约。
+
+## 官方依据与调研结果
+
+核对日期：2026-11-30。读取了项目 AGENTS、PRODUCT、CONTEXT、阅读地图、ADR 0003/0008、Host 入口及包清单，并通过 `gh issue view 5 --repo Olsondy/dsh-in-transition` 读取工单正文。现有安装 skill 为 `2.2.1`；公开仓库本轮解析到提交 `56589ea8b98fd3b17a5d2316bfd8ff7b803d3293`，以下链接固定到该提交。
+
+| 核对项 | 官方证据和结论 |
+| --- | --- |
+| 分发 | [README](https://github.com/citrolabs/ego-lite/blob/56589ea8b98fd3b17a5d2316bfd8ff7b803d3293/README.md) 链接官方 CDN 的 Windows x64 `.exe`、macOS arm64/x64 `.dmg`，官网为 [lite.ego.app](https://lite.ego.app/)；`npx skills add citrolabs/ego-lite` 只安装 skill，不安装浏览器 |
+| Windows 安装 | [Windows 参考](https://github.com/citrolabs/ego-lite/blob/56589ea8b98fd3b17a5d2316bfd8ff7b803d3293/skills/ego-browser/references/install-windows.md) 明确没有安装脚本；下载安装器、打开应用、完成 GUI onboarding，之后新进程才获得 PATH。未给出官方静默参数或插件自动初始化 API |
+| macOS 安装 | [macOS 参考](https://github.com/citrolabs/ego-lite/blob/56589ea8b98fd3b17a5d2316bfd8ff7b803d3293/skills/ego-browser/references/install-macos.md) 与 [脚本](https://github.com/citrolabs/ego-lite/blob/56589ea8b98fd3b17a5d2316bfd8ff7b803d3293/skills/ego-browser/scripts/install.sh) 提供 DMG 下载、安装并打开应用；脚本会处理 quarantine，部分路径可能使用 sudo；仍有 GUI onboarding。本轮仅阅读，未执行 |
+| 系统支持 | README 为 macOS/Windows，Linux 在 roadmap；未取得最低系统版本、Windows ARM 原生包或正式跨版本兼容矩阵 |
+| 许可 | [LICENSE](https://github.com/citrolabs/ego-lite/blob/56589ea8b98fd3b17a5d2316bfd8ff7b803d3293/LICENSE) 是 MIT、版权 CitroLabs 2026；README 明确“仓库内容 MIT，浏览器是单独的免费分发”。不能由此推断浏览器二进制、安装器和全部依赖也具有整体 MIT 再分发许可 |
+| 版本/健康 | [Native Bindings API](https://github.com/citrolabs/ego-lite/blob/56589ea8b98fd3b17a5d2316bfd8ff7b803d3293/docs/native-bindings-api.md) 记录 `ego.getBrowserVersion()` 非 task-scoped、不会启动更新，旧版本可能没有；`ego.listTaskSpaces()` 是只读，不选择或接管 Space。不能据此证明 CLI 启动路径也不自动启动浏览器 |
+| 生命周期 | 本机 `help nodejs` 描述 embedded Node runtime；使用 `--session` 会保留 runtime、超时会终止该 runtime。[SDK 生命周期文档](https://github.com/citrolabs/ego-lite/blob/56589ea8b98fd3b17a5d2316bfd8ff7b803d3293/docs/native-sdk-lifecycle-requirement.md) 约束 SDK dispose，不是 OS 服务生命周期契约。没有证据支持独立 `status`/`health`/start/stop 或插件重启自动恢复 |
+| 升级 | 本机 `help upgrade` 说明它经过 browser-side updater 检查、下载和安装，可能弹窗并重启。只读检测不调用 upgrade，本轮没有升级 |
+
+本机只读 CLI 证据：
+
+```text
+ego-browser --version
+ego-browser 0.6.3.17
+  chromium 156.0.8078.96
+  node v24.22.1
+
+ego-browser help status
+Unknown help topic: status
+
+ego-browser help health
+Unknown help topic: health
+```
+
+本轮还在当时可连接的现有环境中，用 `nodejs -e` 调用 `getBrowserVersion()` 和 `listTaskSpaces()`，仅输出 API 存在性、版本和数量，未创建/选择/接管 Space，得到版本 `0.6.3.17`、`updateAvailable: false`、只读列表数量 `2`。这证明当时 API 可调用；不证明宿主关闭时的启动行为，也不证明任何平台登录或前台窗口状态。正式探针因此没有采用该启动路径。没有停浏览器来测试断连，不读取浏览器资料或凭证。
+
+## 验证与剩余交付
+
+测试入口：[ego-readiness.test.mjs](../../tests/ego-readiness.test.mjs)，独立使用 Node 内置测试，不要求 DSH 存储或外部测试框架：
+
+```powershell
+node --check docs/prototypes/workbench/ego-readiness.js
+node --check tests/ego-readiness.test.mjs
+node --test tests/ego-readiness.test.mjs
+```
+
+17 项测试覆盖：spawn 同步/异步 ENOENT、权限错误、退出码和 signal、版本分片/空输出/格式/最低版本、Windows stderr 版本输出、stdout 与 stderr 合计超限、版本子进程超时和终止、健康超时与 AbortSignal、晚到拒绝、不兼容/无效健康结果、白名单断连错误、有限重试和恢复、脱敏、固定 argv、无 shell 与零业务副作用。`ready`/`disconnected` 的健康适配器目前是测试替身证据。没有视觉和实际点击验证，也没有声称已完成这些验证。
+
+真实本机调用 `probeEgoReadiness({ retries: 0 })` 已返回 `error / EGO_PROBE_HEALTH_UNVERIFIED`，并保留 `version.cli: '0.6.3.17'`；该调用只执行版本命令，符合当前缺少安全健康通道的事实。
+
+后续 `0.1.7` 已将本模块纳入 `files`，通过本人认证的 `ego/readiness` 精确路由接入状态条与设置页，并合并并发检测。2026-12-01 在真实 DSH 内点击重新检测，得到 CLI `0.6.4.23` 和连接未核实状态；没有把版本成功标为浏览器可交互。安装、Host 生效与 live Client 证据见原工单。
+
+#5 尚未解决：Windows 官方自动安装/初始化路径、浏览器安装包及依赖的完整再分发许可、兼容矩阵、无自动启动的健康连接适配器、服务启停与重启生命周期、干净机器路径及安装 disclosure。这些是工程证据与集成工作，不增加产品确认步骤，也不构成真实平台动作授权。版本探针的有界产品 retry 已接入，不等于安装器或连接恢复已完成。
