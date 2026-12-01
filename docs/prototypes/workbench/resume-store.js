@@ -1,5 +1,8 @@
 import { createHash } from 'node:crypto';
 import { extname, resolve } from 'node:path';
+import { join, sep } from 'node:path';
+import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { z } from 'zod';
 
 export const MAX_RESUME_BYTES = 10 * 1024 * 1024;
@@ -16,6 +19,7 @@ const mediaTypes = {
   '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
 };
 const referenceSchema = z.object({ id: uuid, version: version.refine(value => value > 0) }).strict();
+const visibleSelectionSchema = z.object({ kind: z.literal('visible-slot'), ordinal: z.number().int().nonnegative().max(19), description: z.string().min(1).max(500), catalogDigest: digest, selectionKey: digest }).strict();
 const targetSchema = z.object({ platform: label, accountId }).strict();
 const fileRefSchema = z.object({
   attachmentId: z.string().regex(/^sha256:[a-f0-9]{64}$/), name: label,
@@ -33,7 +37,7 @@ const recordSchema = z.discriminatedUnion('origin', [
   }).strict(),
   z.object({
     ...baseFields, origin: z.literal('platform-attachment'), platform: label, accountId,
-    platformAttachmentId: label, platformVersion: label,
+    platformAttachmentId: label.nullable(), platformVersion: label.nullable(), selection: visibleSelectionSchema.optional(),
     contentDigest: z.null(), bytes: z.null(), mediaType: z.null(),
   }).strict(),
 ]);
@@ -190,6 +194,21 @@ export async function openResumeStore(facility, profile, attachmentCapability) {
       cancelled(signal);
       return { record: metadata(record), data: Buffer.concat(chunks) };
     },
+    async withLocalFile(reference, signal, operation) {
+      const { record, data } = await store.readLocalContent(reference, signal);
+      const directory = await mkdtemp(join(tmpdir(), 'job-workbench-delivery-'));
+      try {
+        const filename = record.name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_');
+        const path = resolve(directory, filename);
+        if (!path.startsWith(resolve(directory) + sep)) fail('invalid-name', '附件临时文件名无效，未写入。');
+        await writeFile(path, data, { mode: 0o600 }); cancelled(signal);
+        return await operation(path);
+      } finally {
+        const absolute = resolve(directory), root = resolve(tmpdir()) + sep;
+        if (!absolute.startsWith(root) || !absolute.includes('job-workbench-delivery-')) throw new Error('invalid attachment temporary directory');
+        await rm(absolute, { recursive: true, force: true });
+      }
+    },
     import(payload, signal) {
       const input = parse(importSchema, payload);
       // Decode only after schema's encoded-length bound has passed.
@@ -236,6 +255,16 @@ export async function openResumeStore(facility, profile, attachmentCapability) {
         return metadata(record);
       });
     },
+    recordPlatformSelection(observation, signal) {
+      const input = parse(z.object({ id: uuid, expectedVersion: version, name: label, platform: label, accountId, observedAt: z.string().datetime(), selection: visibleSelectionSchema }).strict(), observation);
+      return enqueue(async () => {
+        cancelled(signal);
+        const previous = predecessor(input, 'platform-attachment');
+        if (previous?.selection?.selectionKey === input.selection.selectionKey) return metadata(previous);
+        const record = recordSchema.parse({ id: input.id, version: input.expectedVersion + 1, name: input.name, origin: 'platform-attachment', platform: input.platform, accountId: input.accountId, observedAt: input.observedAt, createdAt: new Date().toISOString(), platformAttachmentId: null, platformVersion: null, selection: input.selection, contentDigest: null, bytes: null, mediaType: null });
+        await table.put(record.id + ':' + record.version, record); return metadata(record);
+      });
+    },
     /** Host-only resolution returns a verified reference, never a path or parsed content.
      * A platform verifier must freshly observe the exact account/version in the visible browser.
      */
@@ -255,6 +284,10 @@ export async function openResumeStore(facility, profile, attachmentCapability) {
       if (typeof verifyPlatformAttachment !== 'function') fail('platform-observation-required', '平台附件需要在本次在线前台会话中重新核对账号、附件和版本。');
       const observed = await verifyPlatformAttachment(structuredClone(record), signal);
       cancelled(signal);
+      if (record.selection) {
+        if (observed?.available !== true || observed.platform !== record.platform || observed.accountId !== record.accountId || observed.selectionKey !== record.selection.selectionKey || observed.catalogDigest !== record.selection.catalogDigest) fail('platform-source-unavailable', '本次页面附件目录或所选位置已变化，请重新读取选择；未自动替换来源。');
+        return { reference: { id: record.id, version: record.version }, origin: record.origin, platform: record.platform, accountId: record.accountId, name: record.name, selection: structuredClone(record.selection) };
+      }
       if (observed?.available !== true || observed.platform !== record.platform || observed.accountId !== record.accountId ||
         observed.attachmentId !== record.platformAttachmentId || observed.version !== record.platformVersion) {
         fail('platform-source-unavailable', '本次未确认所选平台附件版本可用，不能改用其他来源。');
