@@ -3,727 +3,3195 @@ window.__ModuleLoader__.load({
   factory(require) {
     const R = require('react'), h = R.createElement;
     const css = `
-.jw{height:100%;min-height:0;overflow:auto;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font:14px/1.6 system-ui,"Microsoft YaHei",sans-serif;scrollbar-color:var(--dsw-alias-border-l2) transparent;--jw-line:var(--dsw-alias-border-l1)}
-.jw *{box-sizing:border-box}.jw ::selection{background:var(--dsw-alias-brand-primary);color:var(--dsw-alias-bg-base)}
-.jw button,.jw input,.jw select,.jw textarea{font:inherit;color:inherit;accent-color:var(--dsw-alias-brand-primary);caret-color:var(--dsw-alias-brand-primary)}
-.jw button{cursor:pointer}.jw button:disabled{cursor:default;opacity:.45}.jw :focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:3px}
-.jw button{transition:background .16s ease-out,border-color .16s ease-out}.jw button:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2)}
-.jw-head{padding:24px 32px 0;border-bottom:1px solid var(--jw-line);background:var(--dsw-alias-bg-layer-1)}
-.jw-top,.jw-row,.jw-between{display:flex;align-items:center;gap:12px}.jw-between{justify-content:space-between}.jw-wrap{flex-wrap:wrap}.jw h1{font-size:24px;line-height:1.3;margin:0;font-weight:650;letter-spacing:-.025em}.jw h2{font-size:18px;margin:0 0 6px;font-weight:620}.jw h3{font-size:15px;margin:0 0 4px;font-weight:620}.jw p{margin:0 0 12px}.jw-sub,.jw small{color:var(--dsw-alias-label-secondary)}.jw-sub{font-size:13px}.jw small{font-size:12px}.jw-title-icon{width:40px;height:40px;color:var(--dsw-alias-brand-primary);display:grid;place-items:center;background:var(--dsw-alias-bg-layer-2);border-radius:12px}
-.jw-btn{border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);border-radius:7px;padding:7px 12px;min-height:36px;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;text-decoration:none}.jw .jw-primary{background:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-bg-base);font-weight:600}.jw .jw-primary:hover:not(:disabled){background:var(--dsw-alias-brand-primary);filter:brightness(.92)}.jw-ghost{border:0;background:transparent;color:var(--dsw-alias-label-secondary);padding:6px;display:inline-flex;align-items:center;gap:6px}
-.jw-badge{font-size:11px;line-height:1.7;border-radius:5px;background:var(--dsw-alias-bg-layer-2);padding:2px 7px;white-space:nowrap;color:var(--dsw-alias-label-secondary)}.jw-badge.warn{color:var(--dsw-alias-state-warn-primary)}.jw-badge.good{color:var(--dsw-alias-state-success-primary)}.jw-badge.brand{color:var(--dsw-alias-brand-primary)}
-.jw-notice{margin:18px 0 0;font-size:12px;color:var(--dsw-alias-label-secondary);display:flex;gap:8px;align-items:center}.jw-nav{display:flex;gap:24px;margin-top:18px;overflow-x:auto}.jw-nav button{flex-shrink:0;border:0;border-bottom:2px solid transparent;padding:12px 0;background:transparent;color:var(--dsw-alias-label-secondary)}.jw-nav button[aria-selected=true]{border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-label-primary);font-weight:600}.jw-count{font-size:11px;margin-left:7px;font-variant-numeric:tabular-nums;color:var(--dsw-alias-label-secondary)}
-.jw-body{max-width:1460px;margin:auto;padding:28px 32px 40px}.jw-grid{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(270px,1fr);gap:24px}.jw-surface{border:1px solid var(--jw-line);border-radius:12px;background:var(--dsw-alias-bg-layer-1);overflow:hidden}.jw-pad{padding:20px}.jw-section{margin-bottom:26px}.jw-sectionhead{margin-bottom:16px}.jw-item{padding:18px 20px;border-top:1px solid var(--jw-line);display:flex;align-items:flex-start;gap:14px}.jw-item:first-child{border-top:0}.jw-item>div.jw-grow{min-width:0;flex:1}.jw-item p{font-size:13px;color:var(--dsw-alias-label-secondary);margin:4px 0 10px}.jw-symbol{width:34px;height:34px;flex-shrink:0;display:grid;place-items:center;background:var(--dsw-alias-bg-layer-2);border-radius:9px;color:var(--dsw-alias-label-secondary)}.jw-time{font-size:12px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}.jw-divider{border:0;border-top:1px solid var(--jw-line);margin:18px 0}.jw-link{border:0;background:transparent;color:var(--dsw-alias-brand-primary);padding:0;text-align:left;font-weight:550}.jw-timeline{display:grid;grid-template-columns:44px 1fr;gap:12px;margin-top:20px}.jw-timeline time{font-variant-numeric:tabular-nums;font-size:13px;color:var(--dsw-alias-label-secondary)}
-.jw-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:18px}.jw input:not([type=checkbox]),.jw select,.jw textarea{border:1px solid var(--dsw-alias-border-l2);border-radius:7px;background:var(--dsw-alias-bg-base);padding:8px 10px;min-width:0}.jw textarea{width:100%;resize:vertical;min-height:130px;line-height:1.8}.jw input::placeholder,.jw textarea::placeholder{color:var(--dsw-alias-label-secondary)}.jw-search{flex:1;max-width:340px}.jw-fields{display:grid;grid-template-columns:1fr 1fr;gap:16px}.jw-field{display:flex;flex-direction:column;gap:6px;font-size:13px}.jw-field.wide{grid-column:1/-1}.jw-checkbox{display:inline-flex;align-items:center;gap:8px;min-height:32px}.jw-split{display:grid;grid-template-columns:minmax(240px,.85fr) minmax(0,1.5fr);gap:20px}.jw-chatlist button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--jw-line);border-radius:0;padding:18px;background:transparent}.jw-chatlist button[aria-pressed=true]{background:var(--dsw-alias-bg-layer-2);box-shadow:inset 2px 0 var(--dsw-alias-brand-primary)}.jw-chatlist button:last-child{border-bottom:0}.jw-chat{display:flex;flex-direction:column;gap:16px;margin:24px 0}.jw-bubble{max-width:90%;padding:12px 15px;background:var(--dsw-alias-bg-layer-2);border-radius:10px;white-space:pre-wrap;font-size:13px}.jw-bubble.mine{margin-left:auto;background:var(--dsw-alias-bg-base);border:1px solid var(--jw-line)}.jw-tagline{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.jw-empty{padding:40px 24px;text-align:center;color:var(--dsw-alias-label-secondary)}.jw-tablewrap{overflow:auto}.jw table{width:100%;border-collapse:collapse;font-size:13px}.jw th{text-align:left;font-size:12px;color:var(--dsw-alias-label-secondary);font-weight:500;padding:12px 16px;background:var(--dsw-alias-bg-layer-2);white-space:nowrap}.jw td{padding:17px 16px;border-top:1px solid var(--jw-line);vertical-align:middle}.jw td:nth-child(3){font-variant-numeric:tabular-nums;white-space:nowrap}.jw-table-actions{display:flex;gap:10px;align-items:center}.jw-state{padding:12px 16px;margin-bottom:18px;border:1px solid var(--jw-line);border-radius:8px;font-size:13px;background:var(--dsw-alias-bg-layer-2)}.jw-rule{font-size:13px;padding:12px 0;border-top:1px solid var(--jw-line)}.jw-task{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center;padding:20px;border-top:1px solid var(--jw-line)}.jw-task:first-child{border-top:0}.jw-switch{width:42px;height:24px;border-radius:20px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-2);padding:3px;display:inline-flex;align-items:center}.jw-switch span{width:16px;height:16px;border-radius:50%;background:var(--dsw-alias-label-secondary);display:block;transition:transform .16s ease-out}.jw-switch[aria-checked=true]{background:var(--dsw-alias-brand-primary)}.jw-switch[aria-checked=true] span{transform:translateX(17px);background:var(--dsw-alias-bg-base)}.jw-footer{margin-top:28px;font-size:12px;color:var(--dsw-alias-label-secondary)}.jw-result{white-space:pre-wrap;font-size:13px;line-height:1.9}.jw svg{flex-shrink:0}
-@media(max-width:1050px){.jw-grid{grid-template-columns:1fr}.jw-split{grid-template-columns:minmax(200px,.8fr) minmax(0,1.3fr)}.jw-head{padding:20px 22px 0}.jw-body{padding:22px}.jw-nav{gap:18px}}
-@media(max-width:650px){.jw-head{padding:18px 16px 0}.jw-body{padding:20px 16px}.jw h1{font-size:21px}.jw-top{align-items:flex-start;flex-wrap:wrap}.jw-top>.jw-row:last-child{margin-left:auto}.jw-nav{gap:20px}.jw-split,.jw-fields{grid-template-columns:1fr}.jw-field.wide{grid-column:auto}.jw-item{padding:16px 14px}.jw-grid{gap:18px}.jw-item .jw-btn{padding:6px 9px}.jw-item .jw-symbol{display:none}.jw-toolbar input{max-width:none;width:100%}.jw-search{flex-basis:100%}.jw-pad{padding:16px}.jw-task{padding:16px}}
+    :host {
+      --jw-warn-ink: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 55%, var(--dsw-alias-label-primary));
+      --jw-success-ink: color-mix(in srgb, var(--dsw-alias-state-success-primary) 55%, var(--dsw-alias-label-primary));
+      --jw-error-ink: color-mix(in srgb, var(--dsw-alias-state-error-primary) 55%, var(--dsw-alias-label-primary));
+    }
+    *, *::before, *::after { box-sizing: border-box; }
 
-.jw-grow{min-width:0;flex:1}.jw-section-actions{margin-top:16px}.jw-steps{list-style:none;margin:0;padding:0}.jw-setup-step{display:flex;align-items:center;gap:16px;padding:24px;border-top:1px solid var(--jw-line)}.jw-setup-step:first-child{border-top:0}.jw-setup-step p{margin:5px 0 0;max-width:62ch}.jw-step-number{width:30px;height:30px;flex-shrink:0;display:grid;place-items:center;border:1px solid var(--dsw-alias-border-l2);border-radius:50%;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}.jw-account-row{display:flex;align-items:center;gap:20px;padding:18px 0;border-top:1px solid var(--jw-line)}.jw-account-row h3{margin:0}.jw-inline-empty{padding:22px 0;color:var(--dsw-alias-label-secondary)}.jw-inline-empty h3{color:var(--dsw-alias-label-primary)}.jw-source-policy{padding-bottom:18px}.jw-source-policy p{margin:4px 0 0;max-width:65ch}.jw-sync-list{border-top:1px solid var(--jw-line)}.jw-sync-row{padding:22px 0;border-bottom:1px solid var(--jw-line);display:grid;gap:14px}.jw-sync-row .jw-field{max-width:520px}.jw-sync-row p{margin:0}.jw-source-result{overflow-wrap:anywhere;font-size:13px}.jw-source-result strong{display:block;font-weight:600}.jw-field-error{font-size:13px;color:var(--dsw-alias-state-warn-primary);margin:10px 0}.jw-setup-footer{padding:6px 0 20px;gap:16px}.jw-fieldset{border:0;margin:0;padding:0;min-width:0;font-size:13px}.jw-task-targets{list-style:none;margin:14px 0;padding:0}.jw-task-targets li{padding:14px 0;border-top:1px solid var(--jw-line)}.jw-sync-job{padding:20px 0;border-top:1px solid var(--jw-line)}.jw-sync-job:first-child{border-top:0}.jw-sync-job h3{margin:0}.jw select{max-width:100%}.jw p,.jw .jw-sub,.jw small{overflow-wrap:anywhere}.jw-section:focus{outline:none}.jw-section:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:4px}
-@media(max-width:650px){.jw-setup-step{padding:18px 16px;gap:12px;flex-wrap:wrap}.jw-setup-step>.jw-btn{margin-left:42px}.jw-account-row{flex-wrap:wrap}.jw-account-row .jw-grow{flex-basis:60%}.jw-source-policy{align-items:flex-start}.jw-source-policy>div{flex:1;min-width:0}.jw-task{grid-template-columns:1fr}.jw-setup-footer>.jw-btn{width:100%}}
-.jw-setup-footer{position:sticky;bottom:0;padding:16px 0;background:var(--dsw-alias-bg-layer-1);border-top:1px solid var(--jw-line);z-index:1}
-@media(prefers-reduced-motion:reduce){.jw *{transition:none!important;scroll-behavior:auto!important}}
+    ::selection {
+      background: var(--dsw-alias-brand-primary);
+      color: var(--dsw-alias-bg-base);
+    }
+    button, input, select, textarea {
+      font: inherit;
+      color: inherit;
+      accent-color: var(--dsw-alias-brand-primary);
+      caret-color: var(--dsw-alias-brand-primary);
+    }
+    button {
+      cursor: pointer;
+      transition: background 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out, opacity 150ms ease-out;
+    }
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.45;
+    }
+    :focus-visible {
+      outline: 2px solid var(--dsw-alias-brand-primary);
+      outline-offset: 2px;
+    }
+    svg { flex-shrink: 0; display: inline-block; vertical-align: middle; }
+    h1, h2, h3, h4, p { margin: 0; }
+    .num { font-variant-numeric: tabular-nums; }
+    .sub { color: var(--dsw-alias-label-secondary); font-size: 13px; }
+    .muted { color: var(--dsw-alias-label-muted); font-size: 12px; }
+    .prose { max-width: 68ch; }
+
+    /* ==========================================================================
+       工作台主结构
+       ========================================================================== */
+    .jw-app {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    /* 紧凑顶栏 */
+    .jw-header {
+      background: var(--dsw-alias-bg-layer-1);
+      border-bottom: 1px solid var(--dsw-alias-border-l1);
+      padding: 14px 28px 0;
+      flex-shrink: 0;
+    }
+    .jw-header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .jw-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .jw-brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--dsw-alias-brand-soft);
+      color: var(--dsw-alias-brand-primary);
+      display: grid;
+      place-items: center;
+    }
+    .jw-brand h1 {
+      font-size: 18px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+    }
+    .jw-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Ego 前台会话与平台在线态条（ADR 0003 / 0008） */
+    .jw-live-bar {
+      margin-top: 12px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: var(--dsw-alias-bg-base);
+      border: 1px solid var(--dsw-alias-border-l1);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+    }
+    .jw-live-bar.running {
+      background: var(--dsw-alias-brand-soft);
+      border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 35%, var(--dsw-alias-border-l1));
+    }
+    .jw-live-bar.offline {
+      background: var(--dsw-alias-state-warn-soft);
+      border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 35%, var(--dsw-alias-border-l1));
+    }
+    .jw-status-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .jw-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--dsw-alias-border-l1);
+      background: var(--dsw-alias-bg-layer-1);
+      font-size: 12px;
+      color: var(--dsw-alias-label-primary);
+    }
+    .jw-pill-btn:hover { background: var(--dsw-alias-bg-layer-2); }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--dsw-alias-label-muted);
+      flex-shrink: 0;
+    }
+    .dot.ok { background: var(--dsw-alias-state-success-primary); }
+    .dot.warn { background: var(--dsw-alias-state-warn-primary); }
+    .dot.err { background: var(--dsw-alias-state-error-primary); }
+    .dot.brand { background: var(--dsw-alias-brand-primary); }
+    .dot.pulse {
+      background: var(--dsw-alias-brand-primary);
+      animation: jw-pulse 1.4s ease-in-out infinite;
+    }
+    @keyframes jw-pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.82); }
+    }
+
+    /* 主导航 Tabs */
+    .jw-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 10px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .jw-tabs::-webkit-scrollbar { display: none; }
+    .jw-tab {
+      position: relative;
+      flex-shrink: 0;
+      border: 0;
+      background: transparent;
+      color: var(--dsw-alias-label-secondary);
+      padding: 10px 12px;
+      font-size: 13.5px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      border-bottom: 2px solid transparent;
+    }
+    .jw-tab:hover { color: var(--dsw-alias-label-primary); }
+    .jw-tab[aria-selected="true"] {
+      color: var(--dsw-alias-label-primary);
+      font-weight: 600;
+      border-bottom-color: var(--dsw-alias-brand-primary);
+    }
+    .jw-tab-count {
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--dsw-alias-bg-layer-2);
+      color: var(--dsw-alias-label-secondary);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.4;
+    }
+    .jw-tab[aria-selected="true"] .jw-tab-count {
+      background: var(--dsw-alias-brand-soft);
+      color: var(--dsw-alias-brand-primary);
+    }
+
+    /* 内容滚动区 */
+    .jw-scroll {
+      flex: 1;
+      overflow: auto;
+      padding: 22px 28px 40px;
+    }
+    .jw-container {
+      max-width: 1380px;
+      margin: 0 auto;
+    }
+
+    /* ==========================================================================
+       通用控件：按钮、徽章、表面、表单
+       ========================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 32px;
+      padding: 6px 12px;
+      border-radius: 7px;
+      border: 1px solid var(--dsw-alias-border-l2);
+      background: var(--dsw-alias-bg-layer-1);
+      color: var(--dsw-alias-label-primary);
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) { background: var(--dsw-alias-bg-layer-2); }
+    .btn-primary {
+      background: var(--dsw-alias-brand-primary);
+      border-color: var(--dsw-alias-brand-primary);
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .btn-primary:hover:not(:disabled) { filter: brightness(0.92); background: var(--dsw-alias-brand-primary); }
+    .btn-soft {
+      background: var(--dsw-alias-brand-soft);
+      border-color: transparent;
+      color: var(--dsw-alias-brand-primary);
+      font-weight: 600;
+    }
+    .btn-soft:hover:not(:disabled) { filter: brightness(0.96); }
+    .btn-ghost {
+      border-color: transparent;
+      background: transparent;
+      color: var(--dsw-alias-label-secondary);
+      padding: 6px 8px;
+    }
+    .btn-ghost:hover:not(:disabled) { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); }
+    .btn-danger-ghost {
+      border-color: transparent;
+      background: transparent;
+      color: var(--jw-error-ink);
+      padding: 6px 8px;
+    }
+    .btn-danger-ghost:hover:not(:disabled) { background: var(--dsw-alias-state-error-soft); }
+    .btn-sm { min-height: 28px; padding: 4px 10px; font-size: 12.5px; }
+    .btn-link {
+      border: 0;
+      background: transparent;
+      color: var(--dsw-alias-brand-primary);
+      padding: 0;
+      font-size: 13px;
+      font-weight: 550;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .btn-link:hover { text-decoration: underline; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      line-height: 1.5;
+      padding: 2px 8px;
+      border-radius: 5px;
+      background: var(--dsw-alias-bg-layer-2);
+      color: var(--dsw-alias-label-secondary);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .badge.brand { background: var(--dsw-alias-brand-soft); color: var(--dsw-alias-brand-primary); }
+    .badge.ok { background: var(--dsw-alias-state-success-soft); color: var(--jw-success-ink); }
+    .badge.warn { background: var(--dsw-alias-state-warn-soft); color: var(--jw-warn-ink); }
+    .badge.err { background: var(--dsw-alias-state-error-soft); color: var(--jw-error-ink); }
+
+    .surface {
+      background: var(--dsw-alias-bg-layer-1);
+      border: 1px solid var(--dsw-alias-border-l1);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .surface-pad { padding: 18px 20px; }
+    .surface-head {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--dsw-alias-border-l1);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .surface-head h2, .surface-head h3 {
+      font-size: 15px;
+      font-weight: 620;
+    }
+
+    .row { display: flex; align-items: center; gap: 10px; }
+    .row-wrap { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .between { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .grow { flex: 1; min-width: 0; }
+    .stack-sm { display: flex; flex-direction: column; gap: 8px; }
+    .stack { display: flex; flex-direction: column; gap: 14px; }
+    .stack-lg { display: flex; flex-direction: column; gap: 20px; }
+    .divider { border: 0; border-top: 1px solid var(--dsw-alias-border-l1); margin: 14px 0; }
+
+    .section-title {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .section-title h2 {
+      font-size: 17px;
+      font-weight: 650;
+      letter-spacing: -0.015em;
+    }
+
+    /* 表单输入 */
+    .input, .select, .textarea {
+      border: 1px solid var(--dsw-alias-border-l2);
+      border-radius: 7px;
+      background: var(--dsw-alias-bg-base);
+      color: var(--dsw-alias-label-primary);
+      padding: 7px 10px;
+      font-size: 13px;
+      min-width: 0;
+    }
+    .textarea {
+      width: 100%;
+      resize: vertical;
+      line-height: 1.75;
+      min-height: 120px;
+    }
+    .input::placeholder, .textarea::placeholder { color: var(--dsw-alias-label-muted); }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12.5px;
+      color: var(--dsw-alias-label-secondary);
+    }
+    .field-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .field-wide { grid-column: 1 / -1; }
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      color: var(--dsw-alias-label-primary);
+      cursor: pointer;
+    }
+
+    /* Switch 控件 */
+    .switch {
+      width: 38px;
+      height: 22px;
+      border-radius: 999px;
+      border: 1px solid var(--dsw-alias-border-l2);
+      background: var(--dsw-alias-bg-layer-2);
+      padding: 2px;
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .switch span {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--dsw-alias-label-secondary);
+      transition: transform 160ms ease-out, background 160ms ease-out;
+    }
+    .switch[aria-checked="true"] {
+      background: var(--dsw-alias-brand-primary);
+      border-color: var(--dsw-alias-brand-primary);
+    }
+    .switch[aria-checked="true"] span {
+      transform: translateX(16px);
+      background: #ffffff;
+    }
+
+    /* 状态提示条 */
+    .banner {
+      padding: 11px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--dsw-alias-border-l1);
+      background: var(--dsw-alias-bg-layer-1);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      margin-bottom: 16px;
+    }
+    .banner.warn { background: var(--dsw-alias-state-warn-soft); border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 28%, transparent); }
+    .banner.info { background: var(--dsw-alias-brand-soft); border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 25%, transparent); }
+    .banner.ok { background: var(--dsw-alias-state-success-soft); border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 25%, transparent); }
+
+    /* ==========================================================================
+       页面专属布局
+       ========================================================================== */
+    .grid-main-aside {
+      display: grid;
+      grid-template-columns: minmax(0, 1.75fr) minmax(290px, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    /* 列表项行 */
+    .list-row {
+      padding: 16px 20px;
+      border-top: 1px solid var(--dsw-alias-border-l1);
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+    }
+    .list-row:first-child { border-top: 0; }
+    .list-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: var(--dsw-alias-bg-layer-2);
+      color: var(--dsw-alias-label-secondary);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .list-icon.warn { background: var(--dsw-alias-state-warn-soft); color: var(--jw-warn-ink); }
+    .list-icon.brand { background: var(--dsw-alias-brand-soft); color: var(--dsw-alias-brand-primary); }
+    .list-icon.ok { background: var(--dsw-alias-state-success-soft); color: var(--jw-success-ink); }
+
+    /* 岗位与投递：平台意向条 + Master-Detail */
+    .intent-strip {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .intent-item {
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: var(--dsw-alias-bg-layer-1);
+      border: 1px solid var(--dsw-alias-border-l1);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .intent-item.blocked {
+      border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 40%, var(--dsw-alias-border-l1));
+      background: var(--dsw-alias-state-warn-soft);
+    }
+
+    .jobs-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.95fr);
+      gap: 16px;
+      align-items: start;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left;
+      font-size: 12px;
+      font-weight: 550;
+      color: var(--dsw-alias-label-secondary);
+      background: var(--dsw-alias-bg-base);
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--dsw-alias-border-l1);
+      white-space: nowrap;
+    }
+    td {
+      padding: 13px 14px;
+      border-top: 1px solid var(--dsw-alias-border-l1);
+      vertical-align: middle;
+    }
+    tbody tr { cursor: pointer; transition: background 120ms ease-out; }
+    tbody tr:hover { background: var(--dsw-alias-bg-base); }
+    tbody tr.selected { background: var(--dsw-alias-brand-soft); }
+
+    /* 回执三项条 */
+    .receipt-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .receipt-cell {
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--dsw-alias-bg-base);
+      border: 1px solid var(--dsw-alias-border-l1);
+      font-size: 12px;
+    }
+    .receipt-cell strong { display: block; margin-top: 2px; font-size: 12.5px; }
+
+    /* 沟通收件箱三栏 */
+    .inbox-layout {
+      display: grid;
+      grid-template-columns: 270px minmax(0, 1.4fr) 270px;
+      gap: 16px;
+      align-items: start;
+    }
+    .chat-list-btn {
+      display: block;
+      width: 100%;
+      text-align: left;
+      border: 0;
+      border-top: 1px solid var(--dsw-alias-border-l1);
+      background: transparent;
+      padding: 13px 15px;
+    }
+    .chat-list-btn:first-child { border-top: 0; }
+    .chat-list-btn:hover { background: var(--dsw-alias-bg-base); }
+    .chat-list-btn.active { background: var(--dsw-alias-brand-soft); }
+    .chat-thread {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 16px 0;
+    }
+    .bubble {
+      max-width: 88%;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: var(--dsw-alias-bg-layer-2);
+      font-size: 13px;
+      line-height: 1.65;
+      white-space: pre-wrap;
+    }
+    .bubble.mine {
+      margin-left: auto;
+      background: var(--dsw-alias-brand-soft);
+      border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 24%, transparent);
+    }
+    .decision-box {
+      padding: 14px;
+      border-radius: 9px;
+      background: var(--dsw-alias-state-warn-soft);
+      border: 1px solid color-mix(in srgb, var(--dsw-alias-state-warn-primary) 30%, transparent);
+    }
+
+    /* 面试与复盘：左右对照 */
+    .interview-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    .cue-chip {
+      border: 1px solid var(--dsw-alias-border-l2);
+      background: var(--dsw-alias-bg-base);
+      color: var(--dsw-alias-label-secondary);
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 12px;
+    }
+    .cue-chip:hover { color: var(--dsw-alias-label-primary); border-color: var(--dsw-alias-brand-primary); }
+
+    /* 任务进度步骤条 */
+    .step-track {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .step-node {
+      font-size: 11.5px;
+      padding: 2px 8px;
+      border-radius: 5px;
+      background: var(--dsw-alias-bg-base);
+      border: 1px solid var(--dsw-alias-border-l1);
+      color: var(--dsw-alias-label-muted);
+    }
+    .step-node.done {
+      background: var(--dsw-alias-state-success-soft);
+      border-color: transparent;
+      color: var(--jw-success-ink);
+    }
+    .step-node.active {
+      background: var(--dsw-alias-brand-soft);
+      border-color: var(--dsw-alias-brand-primary);
+      color: var(--dsw-alias-brand-primary);
+      font-weight: 600;
+    }
+    .step-node.warn {
+      background: var(--dsw-alias-state-warn-soft);
+      border-color: transparent;
+      color: var(--jw-warn-ink);
+    }
+
+    /* 设置页字段差异预览 */
+    .diff-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      margin-top: 10px;
+      border: 1px solid var(--dsw-alias-border-l1);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .diff-table th { padding: 8px 10px; font-size: 11.5px; }
+    .diff-table td { padding: 9px 10px; }
+
+    /* 页内锚点条 */
+    .sub-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    /* 底部诚实演示边界条 */
+    .jw-footer-bar {
+      padding: 10px 28px;
+      border-top: 1px solid var(--dsw-alias-border-l1);
+      background: var(--dsw-alias-bg-layer-1);
+      font-size: 12px;
+      color: var(--dsw-alias-label-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    /* 响应式断点 */
+    @media (max-width: 1160px) {
+      .inbox-layout { grid-template-columns: 240px minmax(0, 1fr); }
+      .inbox-context { grid-column: 1 / -1; }
+      .jobs-split { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 960px) {
+      .grid-main-aside, .interview-grid, .intent-strip { grid-template-columns: 1fr; }
+      .jw-header { padding: 12px 16px 0; }
+      .jw-scroll { padding: 16px 16px 32px; }
+      .jw-footer-bar { padding: 10px 16px; }
+    }
+    @media (max-width: 700px) {
+      .inbox-layout { grid-template-columns: 1fr; }
+      .field-grid { grid-template-columns: 1fr; }
+      .receipt-grid { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+
+:host{display:block;height:100%;min-height:0;min-width:0;color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-base);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;--jw-brand-soft:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,var(--dsw-alias-bg-layer-1));--dsw-alias-brand-soft:var(--jw-brand-soft);--dsw-alias-label-muted:var(--dsw-alias-label-secondary);--dsw-alias-state-warn-soft:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 10%,var(--dsw-alias-bg-layer-1));--dsw-alias-state-success-soft:color-mix(in srgb,var(--dsw-alias-state-success-primary) 10%,var(--dsw-alias-bg-layer-1));--dsw-alias-state-error-soft:color-mix(in srgb,var(--dsw-alias-state-error-primary) 10%,var(--dsw-alias-bg-layer-1))}
+.jw-v2-mount{height:100%;display:flex;flex-direction:column;min-height:0;overflow:hidden}.jw-scroll{min-height:0;scrollbar-color:var(--dsw-alias-border-l2) transparent}.jw-container>*{min-width:0}.btn-primary{color:var(--dsw-alias-bg-base)}.session-picker{max-width:100%;display:flex;gap:6px;flex-wrap:wrap}.interview-meta{display:grid;grid-template-columns:1fr 1.2fr .8fr;gap:8px}.interview-meta .input{width:100%}.interview-review{min-height:420px}.save-scope{font-size:12px;line-height:1.6;color:var(--dsw-alias-label-secondary)}.review-section{padding-top:14px;border-top:1px solid var(--dsw-alias-border-l1)}.review-section ul{padding-left:18px;margin:8px 0 0}.review-section li{margin:6px 0}.cue-chip{min-height:28px}.cue-chip:focus-visible{outline-offset:2px}.btn[aria-pressed=true]{background:var(--dsw-alias-brand-soft);color:var(--dsw-alias-brand-primary)}.field-error{color:var(--dsw-alias-state-warn-primary);font-size:13px}.sub,.muted,.save-scope{overflow-wrap:anywhere}.jw-footer-bar{font-size:11px}.jw-live-bar .muted{max-width:68ch}.list-row{min-width:0}.receipt-cell strong{overflow-wrap:anywhere}.list-row>.btn{white-space:normal}.jw-header{max-height:48%;overflow:auto}.jw-tabs{min-height:44px}.section-title{align-items:flex-start}.surface-pad{min-width:0}
+@media(max-width:700px){.interview-meta{grid-template-columns:1fr 1fr}.interview-meta .field:last-child{grid-column:1/-1}.jw-header-top{gap:8px}.jw-header-actions{margin-left:auto}.jw-live-bar{padding:7px 9px;gap:6px}.jw-status-group{gap:6px}.jw-brand-mark{width:30px;height:30px}.jw-brand h1{font-size:18px}.jw-footer-bar>span:last-child{display:none}.list-row{flex-wrap:wrap}.field-grid{min-width:0}.jw-footer-bar{padding:7px 16px}.session-picker .btn{white-space:normal;text-align:left}.jw-header{max-height:44%}.jw-header-actions .btn-ghost{display:none}.row-wrap>.input{max-width:100%!important}.interview-review{min-height:320px}}
+
 `;
-    const paths = { bag:'M7 7V4h10v3M3 7h18v14H3zM3 12l9 4 9-4M12 13v5', inbox:'M3 4h18v16H3zM3 14h5l2 3h4l2-3h5', arrow:'M5 12h14M13 6l6 6-6 6', chat:'M21 11a8 8 0 0 1-8 8H5l-3 3V11a9 9 0 0 1 19 0Z', calendar:'M7 2v5M17 2v5M3 10h18M3 5h18v16H3z', bolt:'m13 2-9 12h7l-1 8 10-12h-7z', check:'m5 12 4 4L19 6', plus:'M12 5v14M5 12h14', close:'m6 6 12 12M18 6 6 18', search:'M21 21l-5-5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0', note:'M4 3h16v18H4zM8 8h8M8 12h8M8 16h5', sliders:'M4 7h16M4 17h16M8 4v6M16 14v6' };
-    function Icon({name='bag',size=18}){return h('svg',{width:size,height:size,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.7,strokeLinecap:'round',strokeLinejoin:'round','aria-hidden':true},h('path',{d:paths[name]||paths.bag}));}
-    const jobsSeed = [
-      {id:1,company:'云岫科技',role:'高级前端工程师',pay:'25–35K · 14薪',place:'上海',platform:'BOSS 直聘',stage:'沟通中',reason:'React 与复杂业务经验匹配，需确认团队职责',skills:'React / TypeScript / 性能优化'},
-      {id:2,company:'拾光智能',role:'AI 应用开发工程师',pay:'28–40K · 14薪',place:'杭州',platform:'智联招聘',stage:'待确认投递',reason:'方向接近，需进一步确认 Agent 项目经验要求',skills:'AI 应用 / Node.js / Agent'},
-      {id:3,company:'远山数字',role:'前端研发工程师',pay:'22–32K · 13薪',place:'远程',platform:'BOSS 直聘',stage:'待跟进',reason:'已沟通三天，建议询问简历评估进展',skills:'Vue / TypeScript / 工程化'},
-      {id:4,company:'青禾软件',role:'前端技术专家',pay:'30–45K · 15薪',place:'北京',platform:'智联招聘',stage:'待确认投递',reason:'技术方向相关，需确认管理职责和办公方式',skills:'React / 架构 / 团队协作'}
-    ];
-    const messages = [
-      {id:1,company:'云岫科技',person:'林女士 · 招聘负责人',platform:'BOSS 直聘',role:'高级前端工程师',status:'需要你决定',text:'你好，方便告知目前的期望薪资，以及最快可以到岗的时间吗？',hint:'期望薪资与到岗时间尚未设置，AI 暂停回复，等待你的决定。',draft:'您好，感谢关注。我对这个岗位很感兴趣，想先了解一下团队目前的业务方向和岗位职责。'},
-      {id:2,company:'拾光智能',person:'陈先生 · 招聘经理',platform:'智联招聘',role:'AI 应用开发工程师',status:'AI 可回复',text:'你好，想了解你是否有 TypeScript 和 React 相关经验？',hint:'演示资料中有 React / TypeScript 项目经历，可据此准备常规回复。',draft:'您好，有的。我有 React 和 TypeScript 项目经验，可以进一步介绍相关项目。也想了解这个岗位中 AI 应用开发的具体工作内容。'},
-      {id:3,company:'远山数字',person:'周女士 · HR',platform:'BOSS 直聘',role:'前端研发工程师',status:'建议跟进',text:'简历收到啦，我先和业务负责人沟通一下。',hint:'距离上一条沟通已三天，可礼貌询问进展。',draft:'您好，想跟进一下前端研发岗位的评估进展。如果需要补充项目资料，我可以配合提供。谢谢。'}
-    ];
-    function useFeedback(ctx) {
-      const fresh = () => ({id:crypto.randomUUID(),company:'',role:'',round:'',raw:'',saved:null,scopeConfirmed:false});
-      const fromRecord = record => ({...record,saved:record,latestSaved:record,scopeConfirmed:true});
-      const matches = (draft, record) => !!record && ['company','role','round','raw'].every(key=>draft[key]===record[key]);
-      const dirty = draft => draft.saved ? !matches(draft,draft.saved) : ['company','role','round','raw'].some(key=>!!draft[key]);
-      const [state,setState]=R.useState(()=>{const draft=fresh();return {selected:draft.id,drafts:{[draft.id]:draft}};});
-      const [scope,setScope]=R.useState(null);
-      const consent=state.drafts[state.selected].scopeConfirmed;
-      const [loading,setLoading]=R.useState(true),[loaded,setLoaded]=R.useState(false);
-      const [saving,setSaving]=R.useState(false),[error,setError]=R.useState(''),[message,setMessage]=R.useState('');
-      const mounted=R.useRef(true),initialLoaded=R.useRef(false),generation=R.useRef(0),requests=R.useRef(new Set());
-      const call=R.useCallback(async(endpoint,payload)=>{
-        const controller=new AbortController();
-        requests.current.add(controller);
-        try {
-          const result=await ctx.connection.rpc.call('/api','jobWorkbench/'+endpoint,payload,controller.signal);
-          if(!result.ok)throw new Error(result.error.message);
-          return result.value;
-        } finally { requests.current.delete(controller); }
-      },[ctx]);
-      const reload=R.useCallback(async()=>{
-        const requestGeneration=++generation.current;
-        setLoading(true);setError('');setMessage('');
-        try {
-          const result=await call('feedback/list',{});
-          if(!mounted.current||requestGeneration!==generation.current)return;
-          const first=!initialLoaded.current;
-          initialLoaded.current=true;
-          setScope(result.scope);setLoaded(true);
-          setState(current=>{
-            const drafts={...current.drafts};
-            for(const record of result.records){
-              const local=drafts[record.id];
-              if(local?.saved&&record.revision<local.saved.revision)continue;
-              // Reconcile an acknowledged-lost save without discarding subsequent edits.
-              drafts[record.id]=!local||!dirty(local)||matches(local,record)
-                ?fromRecord(record):{...local,latestSaved:record};
+function mountWorkbench(root, ctx) {
+      'use strict';
+
+      /* ========================================================================
+         图标集（统一 1.7px 线宽，零 emoji）
+         ======================================================================== */
+      const ICONS = {
+        bag: '<path d="M7 7V4h10v3M3 7h18v14H3zM3 12l9 4 9-4M12 13v5"/>',
+        today: '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+        inbox: '<path d="M4 4h16v14H4z"/><path d="M4 13h5l2 3h2l2-3h5"/>',
+        jobs: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+        interview: '<path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/>',
+        tasks: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+        settings: '<path d="M4 7h16M4 17h16M9 4v6M15 14v6"/>',
+        arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+        play: '<polygon points="6 4 20 12 6 20 6 4"/>',
+        pause: '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>',
+        check: '<path d="M5 12l4 4L19 6"/>',
+        alert: '<path d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>',
+        close: '<path d="M6 6l12 12M18 6 6 18"/>',
+        plus: '<path d="M12 5v14M5 12h14"/>',
+        refresh: '<path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/>',
+        sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+        moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+        browser: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/>',
+        file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>',
+        spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/>',
+        chat: '<path d="M21 11a8 8 0 0 1-8 8H5l-3 3V11a9 9 0 0 1 19 0z"/>',
+        external: '<path d="M14 3h7v7M10 14L21 3M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/>'
+      };
+
+      function icon(name, size = 16) {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ICONS.bag}</svg>`;
+      }
+
+      function esc(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function nowClock() {
+        return new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+      }
+
+      /* ========================================================================
+         状态工厂（支持「已就绪日常态」与「首次进入引导态」一键切换，方便评审）
+         ======================================================================== */
+      const PLATFORMS = ['BOSS 直聘', '智联招聘'];
+
+      function createInitialState(mode) {
+        const ready = mode === 'ready';
+        return {
+          tab: 'today',
+          setupCompleted: ready,
+          toast: null,
+
+          /* Ego 浏览器在线态（与平台登录态独立：ADR 0003 / 0008） */
+          egoOnline: true,
+
+          /* 平台账号、平台求职意向、平台已有附件 */
+          accounts: {
+            'BOSS 直聘': {
+              loggedIn: ready,
+              accountLabel: '陈明 · 138****6214',
+              checkedAt: ready ? '10:18' : '',
+              intentStatus: ready ? 'ok' : 'unknown', // ok | missing | unknown
+              intent: {
+                role: '前端 / AI 全栈工程师',
+                city: '上海',
+                salary: '25–40K',
+                readAt: '10:18'
+              },
+              attachment: {
+                id: 'plat-boss-v1',
+                name: 'BOSS专用-前端与AI全栈_2026Q4.pdf',
+                readable: true,
+                updatedAt: '11-24'
+              },
+              onlineSyncChoice: 'default', // default | workbench | platform
+              applyAttachChoice: 'workbench', // workbench | platform
+              lastSyncAt: ready ? '昨天 19:20' : ''
+            },
+            '智联招聘': {
+              loggedIn: ready,
+              accountLabel: '陈明 · m.chen@demo.cn',
+              checkedAt: ready ? '10:19' : '',
+              /* 默认演示智联缺少必需求职意向，让评审直观看到 ADR 0002 的逐平台拦截与引导 */
+              intentStatus: ready ? 'missing' : 'unknown',
+              intent: {
+                role: '',
+                city: '',
+                salary: '',
+                readAt: '10:19'
+              },
+              attachment: {
+                id: 'plat-zl-v1',
+                name: '智联旧版附件_202609.pdf',
+                readable: false, // 故意演示：可投递，但无法直接读取正文做在线同步（ADR 0007）
+                updatedAt: '09-12'
+              },
+              onlineSyncChoice: 'default',
+              applyAttachChoice: 'platform',
+              lastSyncAt: ''
             }
-            const selectedDraft=current.drafts[current.selected];
-            if(first&&result.records.length&&!selectedDraft.saved&&!dirty(selectedDraft)){
-              delete drafts[current.selected];
-              return {selected:result.records[0].id,drafts};
+          },
+
+          /* 工作台附件库（上传文件不解析正文也可用于投递，与在线同步解耦：ADR 0007） */
+          workbenchResumes: ready ? [
+            {
+              id: 'wb-sample-1',
+              name: '前端与AI应用开发_通用主版（示例）.pdf',
+              readable: true,
+              uploadedAt: '11-28 09:40',
+              summary: '已解析结构化要点：6 年前端与全栈经历、React/TypeScript、Node.js 与 Agent 应用落地。'
             }
-            return {...current,drafts};
-          });
-        } catch (failure) {
-          if(mounted.current&&requestGeneration===generation.current)setError('手记载入失败，当前草稿未改动。'+failure.message);
-        } finally {
-          if(mounted.current&&requestGeneration===generation.current)setLoading(false);
-        }
-      },[call]);
-      R.useEffect(()=>{
-        mounted.current=true;
-        reload();
-        const stop=ctx.on('connection/reset',()=>reload());
-        return ()=>{
-          mounted.current=false;stop();
-          for(const request of requests.current)request.abort();
+          ] : [],
+          activeWorkbenchResumeId: ready ? 'wb-sample-1' : '',
+          preferWorkbenchForOnlineSync: true, // 明确仅作用于“在线简历同步”
+          syncDiffOpen: { 'BOSS 直聘': true, '智联招聘': false },
+          syncSelectedPlatforms: ['BOSS 直聘', '智联招聘'],
+
+          /* 已确认的个人资料事实（辅助回复依据，不混同于简历文件：ADR 0007） */
+          facts: [
+            { id: 'f-stack', label: '核心技术栈', value: 'React / TypeScript / Node.js / AI Agent 应用开发', scope: '全部平台', confirmed: true },
+            { id: 'f-exp', label: '工作年限与亮点', value: '6 年研发经验，主导过复杂前端工作台与内部 AI 工具流', scope: '全部平台', confirmed: true },
+            { id: 'f-salary', label: '期望薪资', value: '', scope: '未确认（遇到询问将转交本人）', confirmed: false },
+            { id: 'f-onboard', label: '最快到岗时间', value: '', scope: '未确认（遇到询问将转交本人）', confirmed: false }
+          ],
+
+          /* 工作台执行规则（独立于平台意向：ADR 0002） */
+          rules: {
+            actionScope: 'confirm', // collect | confirm | scoped
+            maxBatchCount: 10,
+            excludeKeywords: '外包, 驻场, 纯维护',
+            maxFollowUps: 2,
+            escalateCommitments: true
+          },
+
+          /* 岗位列表（分别记录沟通、在线提交、附件发送三项回执：ADR 0004） */
+          jobFilterPlatform: '全部平台',
+          jobSearch: '',
+          tempFilterOpen: false,
+          tempFilter: { keyword: '', remoteOnly: false },
+          selectedJobIds: [2],
+          activeJobId: 2,
+          jobs: [
+            {
+              id: 1,
+              company: '云岫科技',
+              role: '高级前端工程师',
+              pay: '25–35K · 14薪',
+              city: '上海',
+              platform: 'BOSS 直聘',
+              stage: '沟通中',
+              reason: 'React 与复杂工作台经验高度匹配，招聘方已发来薪资与到岗询问。',
+              skills: ['React', 'TypeScript', '工作台架构'],
+              receipt: { contacted: '已沟通（今天 09:50）', onlineSubmitted: '已发送在线简历', attachmentSent: '未发送附件' },
+              attachMode: 'workbench',
+              endedReason: ''
+            },
+            {
+              id: 2,
+              company: '拾光智能',
+              role: 'AI 应用开发工程师',
+              pay: '30–42K · 14薪',
+              city: '上海',
+              platform: 'BOSS 直聘',
+              stage: '待确认投递',
+              reason: '技术栈与 AI Agent 方向一致，薪资落在 BOSS 已读意向区间内。',
+              skills: ['AI Agent', 'TypeScript', 'Node.js'],
+              receipt: { contacted: '未联系', onlineSubmitted: '未提交', attachmentSent: '未发出' },
+              attachMode: 'workbench',
+              endedReason: ''
+            },
+            {
+              id: 3,
+              company: '远山数字',
+              role: '前端研发工程师',
+              pay: '24–32K · 13薪',
+              city: '远程 / 上海',
+              platform: 'BOSS 直聘',
+              stage: '待跟进',
+              reason: '已沟通 3 天，对方表示转业务负责人评估，可礼貌跟进一次。',
+              skills: ['TypeScript', '工程化', '组件库'],
+              receipt: { contacted: '已沟通（3 天前）', onlineSubmitted: '已发送在线简历', attachmentSent: '已发 BOSS 平台附件' },
+              attachMode: 'platform',
+              endedReason: ''
+            },
+            {
+              id: 4,
+              company: '青禾软件',
+              role: '前端技术专家',
+              pay: '30–45K · 15薪',
+              city: '杭州',
+              platform: '智联招聘',
+              stage: '待确认投递',
+              reason: '方向匹配，但智联招聘当前缺少平台必需求职意向，补齐后可投递。',
+              skills: ['前端架构', 'React', '跨端'],
+              receipt: { contacted: '未联系', onlineSubmitted: '未提交', attachmentSent: '未发出' },
+              attachMode: 'platform',
+              endedReason: ''
+            },
+            {
+              id: 5,
+              company: '星衡数据',
+              role: '全栈研发工程师（AI 方向）',
+              pay: '28–38K · 14薪',
+              city: '上海',
+              platform: 'BOSS 直聘',
+              stage: '结果待核对',
+              reason: '上次前台任务点击发送附件时页面短暂卡顿，需核对实际投递结果，勿盲目重投。',
+              skills: ['React', 'Node.js', 'LLM 工具链'],
+              receipt: { contacted: '已打开对话', onlineSubmitted: '已提交', attachmentSent: '结果未知 · 需核对页面' },
+              attachMode: 'workbench',
+              endedReason: ''
+            }
+          ],
+
+          /* 沟通收件箱 */
+          inboxFilter: 'all', // all | decide | ai | followup
+          activeMsgId: 1,
+          decisionSalaryInput: '32–36K',
+          decisionOnboardInput: '两周内可到岗',
+          decisionSaveAsFact: false,
+          messages: [
+            {
+              id: 1,
+              jobId: 1,
+              company: '云岫科技',
+              person: '林女士 · 招聘负责人',
+              platform: 'BOSS 直聘',
+              role: '高级前端工程师',
+              status: '需要你决定',
+              kind: 'decide',
+              hint: '「期望薪资」与「最快到岗时间」尚未确认，AI 已暂停自动起草承诺，等待你的决定。',
+              usedFacts: ['核心技术栈'],
+              draft: '',
+              thread: [
+                { mine: false, time: '09:50', text: '你好，看了你的简历，我们在做 AI 协作工作台方向。方便告知目前的期望薪资，以及最快可以到岗的时间吗？' }
+              ]
+            },
+            {
+              id: 2,
+              jobId: 2,
+              company: '拾光智能',
+              person: '陈先生 · 研发经理',
+              platform: 'BOSS 直聘',
+              role: 'AI 应用开发工程师',
+              status: 'AI 可准备草稿',
+              kind: 'ai',
+              hint: '问题属于已确认事实范围（技术栈与项目经历），可基于已确认资料准备常规草稿。',
+              usedFacts: ['核心技术栈', '工作年限与亮点'],
+              aiSampleDraft: '您好！我有 6 年研发经验，主力技术栈是 React / TypeScript 和 Node.js，近期主要做复杂工作台与 AI Agent 应用集成。方便的话可以发您一份完整附件，也想进一步了解团队目前的业务场景。',
+              draft: '',
+              thread: [
+                { mine: false, time: '10:05', text: '你好，看你做过工作台和 AI 工具流，想确认下是否熟悉 React / TypeScript 和 Node.js 工程实践？' }
+              ]
+            },
+            {
+              id: 3,
+              jobId: 3,
+              company: '远山数字',
+              person: '周女士 · HR',
+              platform: 'BOSS 直聘',
+              role: '前端研发工程师',
+              status: '建议跟进',
+              kind: 'followup',
+              hint: '距上次对话已 3 天，当前已跟进 0 / 2 次，可礼貌询问业务评估进展。',
+              usedFacts: ['核心技术栈'],
+              aiSampleDraft: '周女士您好，打扰一下，想跟进下前端研发岗位的业务评估进展。如需补充项目案例或预约时间沟通，我随时配合，谢谢！',
+              draft: '',
+              thread: [
+                { mine: true, time: '3 天前', text: '您好，已发送附件简历，期待进一步沟通。' },
+                { mine: false, time: '3 天前', text: '简历收到啦，我先转给业务负责人看一下，有进展同步你。' }
+              ]
+            }
+          ],
+
+          /* 面试与复盘（多场切换 + 原始手记与 AI 复盘分离：ADR 0005） */
+          activeInterviewId: 1,
+          interviews: [
+            {
+              id: 1,
+              company: '云岫科技',
+              role: '高级前端工程师',
+              round: '技术一面',
+              date: '今天 14:00',
+              raw: '',
+              savedRaw: '',
+              reviewGenerated: false,
+              adoptedActions: []
+            },
+            {
+              id: 2,
+              company: '远山数字',
+              role: '前端研发工程师',
+              round: '业务初面',
+              date: '11-26 16:00',
+              raw: '主要聊了之前主导的插件化架构和状态同步问题。\n1. 问到大规模列表渲染和跨模块事件通信，举了之前的性能优化案例，数据答得比较顺。\n2. 追问了浏览器自动化异常恢复的设计边界，当时讲得有点散，没把“页面核对后再重试”说透。\n3. 团队大概 15 人，节奏偏务实，对方说三天内给复试反馈。',
+              savedRaw: '主要聊了之前主导的插件化架构和状态同步问题。\n1. 问到大规模列表渲染和跨模块事件通信，举了之前的性能优化案例，数据答得比较顺。\n2. 追问了浏览器自动化异常恢复的设计边界，当时讲得有点散，没把“页面核对后再重试”说透。\n3. 团队大概 15 人，节奏偏务实，对方说三天内给复试反馈。',
+              reviewGenerated: true,
+              adoptedActions: ['把异常恢复与幂等核对整理成 2 分钟 STAR 案例']
+            }
+          ],
+
+          /* 可复用求职计划（无执行频率、无后台开关：ADR 0002 / 0008） */
+          planFormOpen: false,
+          planDraft: {
+            name: '',
+            platforms: ['BOSS 直聘'],
+            actionScope: 'confirm',
+            maxCount: 8,
+            maxFollowUps: 2,
+            exclusions: '',
+            replyRules: '',
+            useOverrides: false,
+            attachSource: 'workbench'
+          },
+          plans: [
+            {
+              id: 101,
+              name: 'BOSS 沟通梳理与新岗筛选',
+              platforms: ['BOSS 直聘'],
+              actionScope: 'confirm',
+              maxCount: 10,
+              attachSource: 'workbench',
+              lastRunAt: ready ? '今天 10:18' : '尚未执行'
+            },
+            {
+              id: 102,
+              name: '双平台候选整理（不自动投递）',
+              platforms: ['BOSS 直聘', '智联招聘'],
+              actionScope: 'collect',
+              maxCount: 15,
+              attachSource: 'platform',
+              lastRunAt: '尚未执行'
+            }
+          ],
+
+          /* 前台执行任务记录（含来源快照、字段冲突待处理、结果未知核对：ADR 0007 / 0008） */
+          tasks: ready ? [
+            {
+              id: 9001,
+              kind: 'sync',
+              title: '在线简历同步',
+              createdAt: '今天 10:15',
+              paused: false,
+              snapshotRule: '默认优先工作台简历 · 保留来源未涉及字段',
+              targets: [
+                {
+                  platform: 'BOSS 直聘',
+                  sourceLabel: '工作台上传 · 前端与AI应用开发_通用主版（示例）.pdf',
+                  readable: true,
+                  status: 'waiting_user', // queued | running | waiting_user | unknown | blocked | failed | complete
+                  step: 2,
+                  reason: '检测到「上一段项目经历」在平台有手动补充的业绩数字，与来源条目不完全一致。请决定保留方式后手动继续。',
+                  conflictResolved: false
+                },
+                {
+                  platform: '智联招聘',
+                  sourceLabel: '工作台上传 · 前端与AI应用开发_通用主版（示例）.pdf',
+                  readable: true,
+                  status: 'complete',
+                  step: 3,
+                  reason: '已完成 4 个字段核对并保存；平台独有字段「到岗状态」已原样保留。',
+                  conflictResolved: true
+                }
+              ]
+            }
+          ] : []
         };
-      },[ctx,reload]);
-      const update=(key,value)=>setState(current=>({...current,drafts:{
-        ...current.drafts,[current.selected]:{...current.drafts[current.selected],[key]:value}
-      }}));
-      async function save(){
-        const draft=state.drafts[state.selected];
-        if(saving||!loaded||!consent||!draft.raw.trim())return;
-        setSaving(true);setError('');setMessage('');
+      }
+
+      let state = createInitialState('ready');
+      let tickTimer = null;
+
+      // The v2 composition is independent of the Host persistence contract.
+      // Only an explicit save writes raw notes; AI/demo state never enters it.
+      const requests = new Set();
+      let disposed = false, loadGeneration = 0, firstLoad = true;
+      const freshNote = () => ({id:crypto.randomUUID(),company:'',role:'',round:'',raw:'',saved:null,reviewGenerated:false,adoptedActions:[]});
+      const firstNote = freshNote();
+      const feedback = {drafts:new Map([[firstNote.id,firstNote]]),selected:firstNote.id,scope:null,loaded:false,loading:true,saving:false,error:'',message:''};
+      const plansState={loaded:false,loading:true,saving:false,scope:null,error:'',message:'',records:[],rules:null,rulesDraft:null,editing:null};
+      const defaultRules={actionScope:'confirm',maxBatch:10,maxFollowUps:2,exclusions:[],replyRules:[]};
+      const resumesState={loaded:false,loading:true,importing:false,scope:null,records:[],error:'',message:'',appendTo:null};
+      const browserState={loading:false,result:null,error:''};
+      async function probeBrowser(){
+        if(browserState.loading)return;browserState.loading=true;browserState.error='';render();
+        try{const result=await callHost('ego/readiness',{});if(!disposed)browserState.result=result;}
+        catch(error){if(!disposed)browserState.error='浏览器状态检测失败，请重新检测。';}
+        finally{if(!disposed){browserState.loading=false;render();}}
+      }
+      function browserLabel(){
+        if(browserState.loading)return '正在检测';
+        if(browserState.error)return '检测失败';
+        const result=browserState.result;if(!result)return '状态未核实';
+        return {ready:'连接可用（前台状态待核对）','not-installed':'当前 Host 未发现安装',incompatible:'版本需核对',disconnected:'已断开',error:result.version?'CLI 已发现 · 连接未核实':'检测未完成'}[result.status];
+      }
+      async function loadResumes(){
+        resumesState.loading=true;
+        try{const result=await callHost('resumes/list',{});if(disposed)return;resumesState.scope=result.scope;resumesState.records=result.records;resumesState.loaded=true;resumesState.error='';}
+        catch(error){if(!disposed)resumesState.error='附件列表载入失败，未替换任何版本。'+error.message;}
+        finally{if(!disposed){resumesState.loading=false;render();}}
+      }
+      async function importResume(file){
+        if(resumesState.importing||!file)return;
+        if(!resumesState.loaded){resumesState.error='请先载入附件保存范围。';render();return;}
+        if(!file.size||file.size>10*1024*1024){resumesState.error='文件不能为空且不能超过 10 MiB。';render();return;}
+        const mediaTypes={pdf:'application/pdf',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'};
+        const mediaType=mediaTypes[file.name.split('.').pop().toLowerCase()];
+        if(!mediaType){resumesState.error='请选择 PDF、DOC 或 DOCX 简历原件。';render();return;}
+        resumesState.importing=true;resumesState.error='';resumesState.message='';render();
+        try{
+          const bytes=new Uint8Array(await file.arrayBuffer());
+          const sha256=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(x=>x.toString(16).padStart(2,'0')).join('');
+          let binary='';for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode(...bytes.subarray(i,i+32768));
+          const previous=resumesState.appendTo;
+          const record=await callHost('resumes/import',{id:previous?.id||crypto.randomUUID(),expectedVersion:previous?.version||0,name:file.name,mediaType,data:btoa(binary),sha256});
+          if(disposed)return;resumesState.records=[record,...resumesState.records];resumesState.appendTo=null;
+          resumesState.message='原文件字节已保存至 DSH 附件存储，并完成摘要回读核对。正文尚未解析；未发送到招聘平台。';
+        }catch(error){if(!disposed)resumesState.error='附件导入未确认。已有版本保留，请重新载入核对。'+error.message;}
+        finally{if(!disposed){resumesState.importing=false;render();}}
+      }
+      async function loadPlans(){
+        if(plansState.loading && plansState.loaded)return;
+        plansState.loading=true;plansState.error='';
+        try{
+          const result=await callHost('plans/list',{});if(disposed)return;
+          plansState.scope=result.scope;plansState.rules=result.rules;plansState.records=result.plans;
+          if(!plansState.rulesDraft)plansState.rulesDraft=structuredClone(result.rules);
+          plansState.loaded=true;
+        }catch(error){if(!disposed)plansState.error='计划与规则载入失败。'+error.message;}
+        finally{if(!disposed){plansState.loading=false;render();}}
+      }
+      function rulesFor(plan){return {...(plansState.rules||defaultRules),...(plan?.overrides||{})};}
+      async function savePlan(){
+        if(!plansState.loaded||plansState.saving)return;
+        const d=state.planDraft;
+        if(!d.name.trim()){plansState.error='请填写计划名称。';render();return;}
+        const overrides=d.useOverrides?{actionScope:d.actionScope,maxBatch:Number(d.maxCount),maxFollowUps:Number(d.maxFollowUps),exclusions:d.exclusions.split(/[,，\n]/).map(x=>x.trim()).filter(Boolean),replyRules:d.replyRules.split('\n').map(x=>x.trim()).filter(Boolean)}:undefined;
+        plansState.saving=true;plansState.error='';render();
+        try{
+          const previous=plansState.editing;
+          const record=await callHost('plans/save',{id:previous?.id||crypto.randomUUID(),name:d.name,platformReferences:d.platforms.map(platform=>previous?.platformReferences.find(ref=>ref.platform===platform)||{platform,accountId:'unknown',intentReference:'unknown'}),materialReferences:d.materialReferences||previous?.materialReferences||[],...(overrides?{overrides}:{}),expectedRevision:previous?.revision||0,scopeConfirmed:true});
+          if(disposed)return;
+          plansState.records=[record,...plansState.records.filter(x=>x.id!==record.id)];state.planFormOpen=false;plansState.editing=null;
+          plansState.message='求职计划已保存至 DSH。账号、意向和资料前提待接入；保存未发起任何执行。';
+        }catch(error){if(!disposed)plansState.error='计划保存未确认，表单已保留。'+error.message;}
+        finally{if(!disposed){plansState.saving=false;render();}}
+      }
+      async function saveRules(){
+        if(!plansState.loaded||plansState.saving)return;
+        const d=plansState.rulesDraft;
+        plansState.saving=true;plansState.error='';render();
+        try{
+          const record=await callHost('rules/save',{rules:{actionScope:d.actionScope,maxBatch:Number(d.maxBatch),maxFollowUps:Number(d.maxFollowUps),exclusions:[...d.exclusions],replyRules:[...d.replyRules]},expectedRevision:plansState.rules.revision,scopeConfirmed:true});
+          if(disposed)return;plansState.rules=record;plansState.rulesDraft=structuredClone(record);plansState.message='工作台规则已保存至 DSH；各计划覆盖、临时筛选与平台意向未改动，未发起执行。';
+        }catch(error){if(!disposed)plansState.error='规则保存未确认，当前编辑已保留。'+error.message;}
+        finally{if(!disposed){plansState.saving=false;render();}}
+      }
+      function editPlan(id){
+        const record=plansState.records.find(p=>p.id===id);if(!record)return;
+        const rules=rulesFor(record);plansState.editing=record;
+        state.planDraft={name:record.name,platforms:record.platformReferences.map(x=>x.platform),materialReferences:structuredClone(record.materialReferences),useOverrides:!!record.overrides,actionScope:rules.actionScope,maxCount:rules.maxBatch,maxFollowUps:rules.maxFollowUps,exclusions:rules.exclusions.join(', '),replyRules:rules.replyRules.join('\n')};
+        state.planFormOpen=true;render();
+      }
+      const equalNote = (a,b) => !!b && ['company','role','round','raw'].every(k=>a[k]===b[k]);
+      const dirtyNote = a => a.saved ? !equalNote(a,a.saved) : ['company','role','round','raw'].some(k=>!!a[k]);
+      async function callHost(endpoint,payload){
+        const request = new AbortController(); requests.add(request);
         try {
-          const record=await call('feedback/save',{
-            id:draft.id,company:draft.company,role:draft.role,round:draft.round,raw:draft.raw,
-            expectedRevision:draft.saved?.revision??0,scopeConfirmed:consent
+          const result = await ctx.connection.rpc.call('/api','jobWorkbench/'+endpoint,payload,request.signal);
+          if(!result.ok) throw new Error(result.error.message);
+          return result.value;
+        } finally { requests.delete(request); }
+      }
+      async function reloadFeedback(){
+        const generation = ++loadGeneration;
+        feedback.loading=true;feedback.error='';feedback.message='';render();
+        try {
+          const result=await callHost('feedback/list',{});
+          if(disposed || generation!==loadGeneration)return;
+          feedback.scope=result.scope;feedback.loaded=true;
+          for(const record of result.records){
+            const local=feedback.drafts.get(record.id);
+            if(local?.saved && record.revision<local.saved.revision)continue;
+            feedback.drafts.set(record.id,!local||!dirtyNote(local)||equalNote(local,record)
+              ? {...local,...record,saved:record,latestSaved:record,reviewGenerated:local?.reviewGenerated||false,adoptedActions:local?.adoptedActions||[]}
+              : {...local,latestSaved:record});
+          }
+          const selected=feedback.drafts.get(feedback.selected);
+          if(firstLoad && result.records.length && !selected.saved && !dirtyNote(selected)){
+            feedback.drafts.delete(feedback.selected);feedback.selected=result.records[0].id;
+          }
+          firstLoad=false;
+        } catch(error){if(!disposed && generation===loadGeneration)feedback.error='手记载入失败，当前草稿未改动。'+error.message;}
+        finally {if(!disposed && generation===loadGeneration){feedback.loading=false;render();}}
+      }
+      async function saveFeedback(){
+        const draft=feedback.drafts.get(feedback.selected);
+        if(feedback.saving || !feedback.loaded || !feedback.scope || !draft.raw.trim())return;
+        feedback.saving=true;feedback.error='';feedback.message='';render();
+        try{
+          const record=await callHost('feedback/save',{id:draft.id,company:draft.company,role:draft.role,round:draft.round,raw:draft.raw,expectedRevision:draft.saved?.revision??0,scopeConfirmed:true});
+          if(disposed)return;
+          // Preserve edits made while this request was in flight.
+          const current=feedback.drafts.get(record.id);
+          feedback.drafts.set(record.id,{...current,saved:record,latestSaved:record});
+          feedback.message='原始手记已保存至 DSH，刷新或重新打开后可继续查看。';
+        }catch(error){if(!disposed)feedback.error='保存未确认，当前草稿已保留。'+error.message;}
+        finally{if(!disposed){feedback.saving=false;render();}}
+      }
+      function refreshFeedbackEditor(){
+        const iv=feedback.drafts.get(feedback.selected),latest=iv.latestSaved??iv.saved;
+        const outdated=!!latest&&latest.revision!==(iv.saved?.revision??0);
+        const save=root.querySelector('[data-action="save-iv:'+iv.id+'"]');
+        if(save)save.disabled=!feedback.loaded||feedback.saving||!iv.raw.trim()||!dirtyNote(iv)||outdated;
+        const generate=root.querySelector('[data-action="gen-iv-review:'+iv.id+'"]');
+        if(generate)generate.disabled=!iv.raw.trim();
+        const restore=root.querySelector('[data-action="revert-iv:'+iv.id+'"]');
+        if(restore)restore.disabled=feedback.saving||(!dirtyNote(iv)&&!outdated);
+        const badge=root.querySelector('[aria-label="我的原始面试手记"] .badge');
+        if(badge){badge.textContent=dirtyNote(iv)?'有未保存修改':iv.saved?'已保存原文':'待填写';badge.className='badge '+(dirtyNote(iv)||!iv.saved?'warn':'ok');}
+        const picker=root.querySelector('[data-action="select-iv:'+iv.id+'"]');
+        if(picker)picker.textContent=(iv.company||'未命名面试')+' · '+(iv.round||'待补轮次')+(dirtyNote(iv)?' · 未保存':'');
+      }
+
+      /* ========================================================================
+         领域规则计算函数（严格按用途拆分前提：ADR 0002 / 0007）
+         ======================================================================== */
+      function getWorkbenchResume() {
+        return state.workbenchResumes.find(r => r.id === state.activeWorkbenchResumeId) || null;
+      }
+
+      /* 1. 在线简历同步的来源与前提（要求正文可读取） */
+      function resolveOnlineSyncSource(platform) {
+        const acc = state.accounts[platform];
+        const choice = acc.onlineSyncChoice || 'default';
+        const kind = choice === 'default' ? (state.preferWorkbenchForOnlineSync ? 'workbench' : 'platform') : choice;
+        const resume = kind === 'workbench' ? getWorkbenchResume() : acc.attachment;
+        let issue = '';
+        if (!state.egoOnline) issue = 'Ego 有界面浏览器未连接';
+        else if (!acc.loggedIn) issue = `请先在 Ego 中完成 ${platform} 官方登录`;
+        else if (!resume) issue = kind === 'workbench' ? '尚未选择工作台简历，可上传或改用平台附件' : `${platform} 尚未检测到平台已有附件`;
+        else if (!resume.readable) issue = `所选简历「${resume.name}」尚未解析正文，无法映射在线表单（不阻塞附件投递）`;
+        return { kind, label: kind === 'workbench' ? '工作台上传' : '平台已有附件', resume, issue };
+      }
+
+      /* 2. 附件投递的来源与前提（不要求正文已解析！但受平台求职意向约束） */
+      function resolveApplyPrereq(platform, attachMode) {
+        const acc = state.accounts[platform];
+        const kind = attachMode || acc.applyAttachChoice || 'workbench';
+        const resume = kind === 'workbench' ? getWorkbenchResume() : acc.attachment;
+        const issues = [];
+        if (!state.egoOnline) issues.push('Ego 浏览器未连接');
+        if (!acc.loggedIn) issues.push(`尚未登录 ${platform}`);
+        if (acc.loggedIn && acc.intentStatus !== 'ok') issues.push(`${platform} 缺少投递必需的求职意向，请前往平台补齐`);
+        if (!resume) issues.push(kind === 'workbench' ? '未上传工作台附件简历' : `${platform} 无可用平台附件`);
+        return { kind, resume, issues, ok: issues.length === 0 };
+      }
+
+      /* 3. 辅助回复的前提（只看已确认个人事实与登录态，不强制和同步用同份简历） */
+      function resolveReplyPrereq(platform) {
+        const acc = state.accounts[platform];
+        if (!state.egoOnline) return 'Ego 有界面浏览器未连接，暂停发送';
+        if (!acc.loggedIn) return `请先登录 ${platform} 后再发送`;
+        return '';
+      }
+
+      function getReadyPlatformsCount() {
+        return PLATFORMS.filter(p => state.accounts[p].loggedIn && (getWorkbenchResume() || state.accounts[p].attachment)).length;
+      }
+
+      function getActiveRunningTask() {
+        return state.tasks.find(t => !t.paused && t.targets.some(r => r.status === 'queued' || r.status === 'running')) || null;
+      }
+
+      function getPendingActionItems() {
+        const items = [];
+        // 1. 沟通中需要本人决定
+        state.messages.filter(m => m.kind === 'decide').forEach(m => {
+          items.push({
+            id: 'msg-' + m.id,
+            priority: 1,
+            icon: 'chat',
+            tone: 'warn',
+            tag: '需要本人决定',
+            source: `${m.platform} · ${m.company} · ${m.role}`,
+            title: '招聘方询问薪资与到岗时间，AI 已暂停回复',
+            desc: m.hint,
+            cta: '去对话处理',
+            action: `goto-msg:${m.id}`
           });
-          if(!mounted.current)return;
-          setState(current=>({...current,drafts:{...current.drafts,[record.id]:{
-            ...current.drafts[record.id],saved:record,latestSaved:record
-          }}}));
-          setMessage('原始手记已保存至 DSH，刷新或重新打开后可继续查看。');
-        } catch (failure) {
-          if(mounted.current)setError('保存未确认，当前草稿已保留。'+failure.message);
-        } finally { if(mounted.current)setSaving(false); }
-      }
-      function create(){
-        const draft=fresh();
-        setState(current=>({selected:draft.id,drafts:{...current.drafts,[draft.id]:draft}}));
-        setError('');setMessage('');
-      }
-      function select(id){setState(current=>({...current,selected:id}));setError('');setMessage('');}
-      function restore(){
-        setState(current=>{
-          const draft=current.drafts[current.selected],record=draft.latestSaved??draft.saved;
-          return record?{...current,drafts:{...current.drafts,[draft.id]:fromRecord(record)}}:current;
         });
-        setError('');setMessage('已恢复已保存的原始手记。');
+
+        // 2. 前台任务阻塞 / 同步冲突待处理
+        state.tasks.forEach(task => {
+          task.targets.filter(t => t.status === 'waiting_user' || t.status === 'unknown').forEach(target => {
+            items.push({
+              id: `task-${task.id}-${target.platform}`,
+              priority: 2,
+              icon: 'alert',
+              tone: 'warn',
+              tag: target.status === 'waiting_user' ? '同步差异待确认' : '结果未知需核对',
+              source: `前台任务 · ${task.title} · ${target.platform}`,
+              title: `${target.platform} 执行暂停，等待本人处理后继续`,
+              desc: target.reason,
+              cta: '处理并回到原任务',
+              action: 'goto-tab:tasks'
+            });
+          });
+        });
+
+        // 3. 岗位投递结果未知需核对
+        state.jobs.filter(j => j.stage === '结果待核对').forEach(j => {
+          items.push({
+            id: 'job-check-' + j.id,
+            priority: 2,
+            icon: 'alert',
+            tone: 'warn',
+            tag: '投递结果待核对',
+            source: `${j.platform} · ${j.company} · ${j.role}`,
+            title: '附件发送结果未确认，请先核对页面现状',
+            desc: j.reason,
+            cta: '去核对岗位',
+            action: `goto-job:${j.id}`
+          });
+        });
+
+        // 4. 平台缺少必需求职意向
+        PLATFORMS.forEach(p => {
+          const acc = state.accounts[p];
+          if (acc.loggedIn && acc.intentStatus === 'missing') {
+            items.push({
+              id: 'intent-' + p,
+              priority: 3,
+              icon: 'external',
+              tone: 'warn',
+              tag: '平台意向缺项',
+              source: `${p} · ${acc.accountLabel}`,
+              title: `${p} 缺少投递必需求职意向，已阻断该平台投递`,
+              desc: '工作台不伪造平台必填条件，请前往平台补齐后重新读取。',
+              cta: '去岗位页查看并补齐',
+              action: 'goto-tab:jobs'
+            });
+          }
+        });
+
+        // 5. 待确认投递
+        const pendingJobs = state.jobs.filter(j => j.stage === '待确认投递');
+        if (pendingJobs.length) {
+          items.push({
+            id: 'jobs-pending',
+            priority: 4,
+            icon: 'jobs',
+            tone: 'brand',
+            tag: `${pendingJobs.length} 个待确认`,
+            source: pendingJobs.map(j => `${j.company}（${j.platform}）`).join('、'),
+            title: '评估候选岗位并选择本次投递附件',
+            desc: '逐个查看匹配理由、平台意向与附件来源后再确认投递。',
+            cta: '评估岗位',
+            action: 'goto-tab:jobs'
+          });
+        }
+
+        // 6. 面试反馈待补写
+        const pendingInterview = state.interviews.find(i => !i.savedRaw.trim());
+        if (pendingInterview) {
+          items.push({
+            id: 'iv-' + pendingInterview.id,
+            priority: 5,
+            icon: 'interview',
+            tone: 'brand',
+            tag: '面试手记待填写',
+            source: `${pendingInterview.company} · ${pendingInterview.round} · ${pendingInterview.date}`,
+            title: '趁记忆清晰，先记录你的原始面试回忆',
+            desc: '原始记录单独保留，需要时再让 AI 做结构化整理与追问。',
+            cta: '写面试手记',
+            action: `goto-iv:${pendingInterview.id}`
+          });
+        }
+
+        // 7. 建议跟进
+        state.messages.filter(m => m.kind === 'followup').forEach(m => {
+          items.push({
+            id: 'fu-' + m.id,
+            priority: 6,
+            icon: 'chat',
+            tone: 'ok',
+            tag: '建议跟进',
+            source: `${m.platform} · ${m.company} · ${m.role}`,
+            title: '三天前已发简历，可礼貌询问评估进展',
+            desc: m.hint,
+            cta: '去准备跟进',
+            action: `goto-msg:${m.id}`
+          });
+        });
+
+        return items.sort((a, b) => a.priority - b.priority);
       }
-      return {...state,scope,consent,setConsent:value=>update('scopeConfirmed',value),loading,loaded,saving,error,message,
-        current:state.drafts[state.selected],isDirty:dirty(state.drafts[state.selected]),
-        update,save,create,select,restore,reload};
+
+      /* ========================================================================
+         前台串行任务模拟推进（仅在 Ego 在线且未暂停时推进：ADR 0008）
+         ======================================================================== */
+      function scheduleTaskEngine() {
+        if (tickTimer) {
+          clearTimeout(tickTimer);
+          tickTimer = null;
+        }
+        const task = getActiveRunningTask();
+        if (!task || !state.egoOnline) return;
+
+        tickTimer = setTimeout(() => {
+          const target = task.targets.find(r => r.status === 'queued' || r.status === 'running');
+          if (!target) { render(); return; }
+          if (!state.accounts[target.platform].loggedIn) {
+            target.status = 'failed';
+            target.reason = `${target.platform} 登录已失效，停止派发新动作。重新登录后可恢复核对。`;
+            showToast(`${target.platform} 登录失效，前台任务已停止该平台动作。`, 'warn');
+            render();
+            return;
+          }
+          if (target.status === 'queued') {
+            target.status = 'running';
+            target.step = 0;
+          } else if (target.step < 3) {
+            target.step += 1;
+          } else {
+            target.status = 'complete';
+            target.reason = task.kind === 'sync'
+              ? `已核对保存结果（${nowClock()}），来源未涉及的平台字段保持原样。`
+              : `已完成本次前台范围操作并核对页面回执（${nowClock()}）。`;
+            if (task.kind === 'sync') {
+              state.accounts[target.platform].lastSyncAt = '今天 ' + nowClock();
+            }
+          }
+          render();
+        }, 950);
+      }
+
+      function showToast(text, tone = 'info') {
+        state.toast = { text, tone };
+      }
+
+      /* ========================================================================
+         各页面视图渲染
+         ======================================================================== */
+      function renderLiveBar() {
+        const runningTask = getActiveRunningTask();
+        const activeRow = runningTask ? runningTask.targets.find(r => r.status === 'running' || r.status === 'queued') : null;
+        const stepLabels = runningTask && runningTask.kind === 'sync'
+          ? ['读取在线简历现状', '映射字段与经历', '分段保存表单', '重新读取核对']
+          : ['核对账号与意向', '浏览目标页面', '执行范围内动作', '核对页面回执'];
+
+        const barClass = !state.egoOnline ? 'jw-live-bar offline' : runningTask ? 'jw-live-bar running' : 'jw-live-bar';
+
+        return `
+          <div class="${barClass}" role="region" aria-label="前台执行与平台状态">
+            <div class="jw-status-group">
+              <button type="button" class="jw-pill-btn" data-action="goto-tab:settings" title="查看 Ego 检测结果与重新检测">
+                <span class="dot ${browserState.result?.status==='ready' ? 'ok' : 'warn'}"></span>
+                <span>Ego 有界面浏览器：<strong>${esc(browserLabel())}</strong></span>
+              </button>
+              ${PLATFORMS.map(p => {
+                const acc = state.accounts[p];
+                const dotCls = !acc.loggedIn ? '' : acc.intentStatus === 'missing' ? 'warn' : 'ok';
+                const statusTxt = !acc.loggedIn ? '演示未登录' : acc.intentStatus === 'missing' ? '演示已登录 · 缺意向' : '演示已登录';
+                return `
+                  <button type="button" class="jw-pill-btn" data-action="goto-tab:settings" title="前往平台与规则设置">
+                    <span class="dot ${dotCls}"></span>
+                    <span>${esc(p)}：${statusTxt}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+            <div class="row-wrap">
+              ${runningTask && state.egoOnline && activeRow ? `
+                <span class="row" style="gap:7px">
+                  <span class="dot pulse"></span>
+                  <strong>前台执行中：</strong>
+                  <span>${esc(runningTask.title)} · ${esc(activeRow.platform)} · ${stepLabels[activeRow.step] || '排队中'}</span>
+                </span>
+                <button type="button" class="btn btn-sm" data-action="pause-task:${runningTask.id}">${icon('pause', 13)} 暂停</button>
+                <button type="button" class="btn btn-sm btn-soft" data-action="goto-tab:tasks">查看进度</button>
+              ` : !state.egoOnline ? `
+                <span class="sub" style="color:var(--jw-warn-ink)">浏览器不可交互时不会在后台继续执行，重连后由你主动恢复。</span>
+                <button type="button" class="btn btn-sm" data-action="toggle-ego">模拟重新连接 Ego</button>
+              ` : `
+                <span class="muted">平台状态为虚构演示。真实操作仅在本人在线发起后通过 Ego 前台执行。</span>
+              `}
+            </div>
+          </div>
+        `;
+      }
+
+      /* -------------------- Tab 1: 今日推进 -------------------- */
+      function renderToday() {
+        if (!state.setupCompleted) {
+          const step1Done = PLATFORMS.some(p => state.accounts[p].loggedIn);
+          const step2Done = !!getWorkbenchResume() || PLATFORMS.some(p => state.accounts[p].loggedIn && state.accounts[p].attachment);
+          const readyCount = getReadyPlatformsCount();
+          return `
+            <div class="banner info">
+              <span>当前处于<strong>首次进入引导态</strong>。你可以按步骤体验，或一键载入已配置演示态直接评审日常工作流。</span>
+              <button type="button" class="btn btn-sm btn-primary" data-action="load-ready-demo">一键载入已配置演示态</button>
+            </div>
+            <div class="grid-main-aside">
+              <section class="surface">
+                <div class="surface-head">
+                  <div>
+                    <h2>先完成一个平台的登录与简历准备</h2>
+                    <p class="sub">按平台分别判断前提，只配置你当前要用的平台即可开始；完成设置不会自动发起同步或投递。</p>
+                  </div>
+                </div>
+                <div>
+                  <div class="list-row">
+                    <div class="list-icon ${step1Done ? 'ok' : ''}">${step1Done ? icon('check') : '1'}</div>
+                    <div class="grow">
+                      <div class="row-wrap"><strong>在 Ego 中登录招聘平台</strong><span class="badge ${step1Done ? 'ok' : ''}">${step1Done ? '已登录' : '待完成'}</span></div>
+                      <p class="sub" style="margin-top:4px">通过平台官方页扫码或验证码登录，并读取该账号已有的求职意向和平台附件。</p>
+                    </div>
+                    <button type="button" class="btn" data-action="goto-tab:settings">去登录平台</button>
+                  </div>
+                  <div class="list-row">
+                    <div class="list-icon ${step2Done ? 'ok' : ''}">${step2Done ? icon('check') : '2'}</div>
+                    <div class="grow">
+                      <div class="row-wrap"><strong>准备附件简历与已确认资料</strong><span class="badge ${step2Done ? 'ok' : ''}">${step2Done ? '已准备' : '待完成'}</span></div>
+                      <p class="sub" style="margin-top:4px">可上传本地简历到工作台跨平台投递，也可直接使用目标平台已有附件（不强求正文先解析）。</p>
+                    </div>
+                    <button type="button" class="btn" data-action="goto-tab:settings">准备资料</button>
+                  </div>
+                  <div class="list-row">
+                    <div class="list-icon">3</div>
+                    <div class="grow">
+                      <div class="row-wrap"><strong>确认在线简历同步来源与工作台规则</strong><span class="badge">可选确认</span></div>
+                      <p class="sub" style="margin-top:4px">在线同步默认优先使用工作台简历；附件投递、在线同步和辅助回复各自独立检查前提。</p>
+                    </div>
+                    <button type="button" class="btn" data-action="goto-tab:settings">检查来源</button>
+                  </div>
+                </div>
+                <div class="surface-pad" style="border-top:1px solid var(--dsw-alias-border-l1)">
+                  <div class="between row-wrap">
+                    <span class="sub">当前已就绪平台：<strong class="num">${readyCount}</strong> / ${PLATFORMS.length}</span>
+                    <button type="button" class="btn btn-primary" data-action="complete-setup" ${readyCount === 0 ? 'disabled' : ''}>完成基础设置，进入今日推进</button>
+                  </div>
+                </div>
+              </section>
+
+              <aside class="stack">
+                <section class="surface surface-pad stack-sm">
+                  <div class="between">
+                    <h3>现在也可以先记录面试</h3>
+                    <span class="badge ok">无需登录平台</span>
+                  </div>
+                  <p class="sub">面试反馈与复盘独立运行。面试刚结束时可以直接记下原始回忆，稍后再做 AI 结构化整理。</p>
+                  <div><button type="button" class="btn" data-action="goto-tab:interviews">填写面试手记 ${icon('arrow', 14)}</button></div>
+                </section>
+              </aside>
+            </div>
+          `;
+        }
+
+        const pendingItems = getPendingActionItems();
+        const latestTask = state.tasks[0];
+        const nextInterview = state.interviews[0];
+        const partialWarnings = PLATFORMS.filter(p => !state.accounts[p].loggedIn || state.accounts[p].intentStatus === 'missing');
+
+        return `
+          ${partialWarnings.length ? `
+            <div class="banner warn">
+              <span><strong>局部前提提醒：</strong>${partialWarnings.map(p => !state.accounts[p].loggedIn ? `${p} 未登录` : `${p} 缺少投递必需求职意向`).join('；')}。已就绪平台的沟通、同步和投递不受影响。</span>
+              <button type="button" class="btn btn-sm" data-action="goto-tab:settings">检查平台设置</button>
+            </div>
+          ` : ''}
+
+          <div class="grid-main-aside">
+            <section class="surface">
+              <div class="surface-head">
+                <div>
+                  <h2>今日推进</h2>
+                  <p class="sub">汇总需要你做决定、核对结果、补齐前提或继续跟进的事项，每项都关联原始流程。</p>
+                </div>
+                <span class="badge brand num">${pendingItems.length} 项待处理</span>
+              </div>
+              ${pendingItems.length ? `
+                <div>
+                  ${pendingItems.map(item => `
+                    <article class="list-row">
+                      <div class="list-icon ${item.tone}">${icon(item.icon)}</div>
+                      <div class="grow">
+                        <div class="row-wrap" style="gap:8px">
+                          <strong>${esc(item.title)}</strong>
+                          <span class="badge ${item.tone}">${esc(item.tag)}</span>
+                        </div>
+                        <div class="muted" style="margin-top:3px">${esc(item.source)}</div>
+                        <p class="sub prose" style="margin-top:6px">${esc(item.desc)}</p>
+                      </div>
+                      <button type="button" class="btn btn-sm" data-action="${item.action}">${esc(item.cta)} ${icon('arrow', 13)}</button>
+                    </article>
+                  `).join('')}
+                </div>
+              ` : `
+                <div class="surface-pad" style="text-align:center; padding:42px 20px">
+                  <h3>当前没有待你决定的阻塞事项</h3>
+                  <p class="sub" style="margin:6px 0 16px">你可以前往「计划与任务」发起一次新的在线执行，或在「岗位与投递」继续评估机会。</p>
+                  <button type="button" class="btn btn-primary" data-action="goto-tab:tasks">发起在线求职任务</button>
+                </div>
+              `}
+            </section>
+
+            <aside class="stack">
+              <section class="surface surface-pad stack-sm">
+                <div class="between">
+                  <h3>最近前台执行</h3>
+                  <button type="button" class="btn-link" data-action="goto-tab:tasks">全部任务</button>
+                </div>
+                ${latestTask ? `
+                  <div style="padding:10px 12px; border-radius:8px; background:var(--dsw-alias-bg-base); border:1px solid var(--dsw-alias-border-l1)">
+                    <div class="between">
+                      <strong>${esc(latestTask.title)}</strong>
+                      <span class="muted num">${esc(latestTask.createdAt)}</span>
+                    </div>
+                    <div class="stack-sm" style="margin-top:8px">
+                      ${latestTask.targets.map(t => `
+                        <div class="between" style="font-size:12.5px">
+                          <span>${esc(t.platform)}</span>
+                          <span class="badge ${t.status === 'complete' ? 'ok' : t.status === 'running' ? 'brand' : 'warn'}">${taskStatusText(t.status)}</span>
+                        </div>
+                      `).join('')}
+                    </div>
+                  </div>
+                ` : `<p class="sub">尚未查看计划与任务。需要时从已保存的求职计划直接启动。</p>`}
+                <div class="row-wrap">
+                  <button type="button" class="btn btn-sm btn-primary" data-action="run-plan:101">${icon('play', 13)} 运行示例计划（模拟）</button>
+                  <button type="button" class="btn btn-sm" data-action="goto-tab:tasks">管理计划</button>
+                </div>
+              </section>
+
+              <section class="surface surface-pad stack-sm">
+                <div class="between">
+                  <h3>面试手记</h3>
+                  <span class="badge">${esc(nextInterview.date)}</span>
+                </div>
+                <div>
+                  <strong>${esc(nextInterview.company)} · ${esc(nextInterview.round)}</strong>
+                  <p class="sub" style="margin-top:4px">${nextInterview.savedRaw ? '已保存原始手记，可继续补充或查看 AI 复盘。' : '面试已结束，等待写下你的原始回忆。'}</p>
+                </div>
+                <div>
+                  <button type="button" class="btn btn-sm" data-action="goto-iv:${nextInterview.id}">${nextInterview.savedRaw ? '查看手记与复盘' : '写下今天的面试'}</button>
+                </div>
+              </section>
+
+              <section class="surface surface-pad stack-sm">
+                <h3>已确认个人事实（回复依据）</h3>
+                <div class="stack-sm">
+                  ${state.facts.map(f => `
+                    <div class="between" style="font-size:12.5px; gap:8px">
+                      <span class="sub">${esc(f.label)}</span>
+                      <span class="badge ${f.confirmed ? 'ok' : 'warn'}">${f.confirmed ? '已确认' : '未设 · 转交本人'}</span>
+                    </div>
+                  `).join('')}
+                </div>
+                <div><button type="button" class="btn-link" data-action="goto-tab:settings">在设置中维护个人事实 ${icon('arrow', 13)}</button></div>
+              </section>
+            </aside>
+          </div>
+        `;
+      }
+
+      /* -------------------- Tab 2: 岗位与投递 -------------------- */
+      function renderJobs() {
+        const filtered = state.jobs.filter(j => {
+          if (state.jobFilterPlatform !== '全部平台' && j.platform !== state.jobFilterPlatform) return false;
+          const q = (state.jobSearch || '').trim().toLowerCase();
+          if (q && ![j.company, j.role, j.city, j.skills.join(' ')].join(' ').toLowerCase().includes(q)) return false;
+          if (state.tempFilter.remoteOnly && !j.city.includes('远程')) return false;
+          if (state.tempFilter.keyword.trim() && ![j.company, j.role, j.skills.join(' ')].join(' ').toLowerCase().includes(state.tempFilter.keyword.trim().toLowerCase())) return false;
+          return true;
+        });
+
+        const activeJob = filtered.find(j => j.id === state.activeJobId) || filtered[0] || null;
+        if (activeJob && state.activeJobId !== activeJob.id) state.activeJobId = activeJob.id;
+
+        const batchTargets = state.jobs.filter(j => state.selectedJobIds.includes(j.id) && j.stage === '待确认投递');
+        const batchBlocked = batchTargets.filter(j => !resolveApplyPrereq(j.platform, j.attachMode).ok);
+
+        return `
+          <div class="section-title">
+            <div>
+              <h2>岗位与投递</h2>
+              <p class="sub">优先读取各平台账号已有求职意向；附件投递可选工作台附件或平台已有附件，不要求先解析正文。</p>
+            </div>
+            <div class="row-wrap">
+              <button type="button" class="btn btn-sm" data-action="refresh-intents">${icon('refresh', 13)} 重新读取平台意向（模拟）</button>
+            </div>
+          </div>
+
+          <!-- 平台已有求职意向底座（ADR 0002） -->
+          <div class="intent-strip">
+            ${PLATFORMS.map(p => {
+              const acc = state.accounts[p];
+              const isMissing = acc.loggedIn && acc.intentStatus === 'missing';
+              const isOk = acc.loggedIn && acc.intentStatus === 'ok';
+              return `
+                <div class="intent-item ${isMissing ? 'blocked' : ''}">
+                  <div class="grow">
+                    <div class="row-wrap" style="gap:8px">
+                      <strong>${esc(p)} · 平台求职意向</strong>
+                      <span class="badge ${isOk ? 'ok' : isMissing ? 'warn' : ''}">${!acc.loggedIn ? '未登录 · 状态未知' : isOk ? '已读取 · ' + acc.intent.readAt : '缺少投递必需意向'}</span>
+                    </div>
+                    <div class="sub" style="margin-top:4px">
+                      ${!acc.loggedIn
+                        ? '登录后从该平台账号读取，不在此处手填替代。'
+                        : isOk
+                          ? `${esc(acc.intent.role)} · ${esc(acc.intent.city)} · ${esc(acc.intent.salary)}`
+                          : '目标平台尚未完善必填意向，已阻断该平台投递。请前往平台补齐后重新读取。'}
+                    </div>
+                  </div>
+                  ${!acc.loggedIn
+                    ? `<button type="button" class="btn btn-sm" data-action="goto-tab:settings">去登录</button>`
+                    : isMissing
+                      ? `<button type="button" class="btn btn-sm btn-primary" data-action="fix-platform-intent:${p}">${icon('external', 13)} 查看模拟补齐结果</button>`
+                      : `<button type="button" class="btn btn-sm btn-ghost" data-action="break-platform-intent:${p}" title="演示缺少平台意向时的拦截状态">模拟缺失</button>`
+                  }
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- 工具栏与本次临时筛选 -->
+          <div class="row-wrap" style="margin-bottom:14px">
+            <select class="select" aria-label="按平台筛选岗位" data-change="job-platform">
+              ${['全部平台', ...PLATFORMS].map(p => `<option value="${esc(p)}" ${state.jobFilterPlatform === p ? 'selected' : ''}>${esc(p)}</option>`).join('')}
+            </select>
+            <input class="input" style="flex:1; max-width:320px" placeholder="搜索岗位、公司、城市或技术栈" value="${esc(state.jobSearch)}" data-input="job-search" />
+            <button type="button" class="btn" data-action="toggle-temp-filter">本次临时筛选 ${state.tempFilter.remoteOnly || state.tempFilter.keyword ? '· 已生效' : ''}</button>
+            <div class="grow"></div>
+            <span class="sub num">已勾选 ${batchTargets.length} 个待投递</span>
+            <button type="button" class="btn btn-primary" data-action="batch-apply" ${batchTargets.length === 0 || batchBlocked.length > 0 ? 'disabled' : ''}>确认并模拟批量投递</button>
+          </div>
+
+          ${state.tempFilterOpen ? `
+            <div class="surface surface-pad" style="margin-bottom:14px">
+              <div class="between" style="margin-bottom:10px">
+                <strong>本次临时筛选</strong>
+                <span class="muted">仅缩小当前候选展示，不会改写平台求职意向或覆盖已保存计划。</span>
+              </div>
+              <div class="row-wrap">
+                <input class="input" placeholder="本次额外包含关键词（例如 Agent）" value="${esc(state.tempFilter.keyword)}" data-input="temp-keyword" style="width:260px" />
+                <label class="check-label"><input type="checkbox" ${state.tempFilter.remoteOnly ? 'checked' : ''} data-change="temp-remote" /> 仅看支持远程</label>
+                <button type="button" class="btn btn-sm btn-ghost" data-action="clear-temp-filter">清空临时筛选</button>
+              </div>
+            </div>
+          ` : ''}
+
+          ${batchBlocked.length ? `
+            <div class="banner warn">
+              <span><strong>批量投递受阻：</strong>${[...new Set(batchBlocked.flatMap(j => resolveApplyPrereq(j.platform, j.attachMode).issues))].join('；')}。</span>
+              <button type="button" class="btn btn-sm" data-action="goto-tab:settings">检查前置设置</button>
+            </div>
+          ` : ''}
+
+          <!-- 左侧岗位表 + 右侧详情面板 -->
+          <div class="jobs-split">
+            <section class="surface">
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th style="width:36px">选</th>
+                      <th>岗位 / 公司</th>
+                      <th>薪资</th>
+                      <th>平台 / 地区</th>
+                      <th>状态</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${filtered.length ? filtered.map(j => {
+                      const isSel = activeJob && activeJob.id === j.id;
+                      const badgeCls = j.stage === '待确认投递' ? 'brand'
+                        : j.stage === '结果待核对' ? 'warn'
+                        : j.stage === '已模拟投递' ? 'ok'
+                        : j.stage.startsWith('已结束') ? '' : 'ok';
+                      return `
+                        <tr class="${isSel ? 'selected' : ''}" data-action="select-job:${j.id}">
+                          <td>
+                            <input type="checkbox" aria-label="勾选 ${esc(j.company)}" ${state.selectedJobIds.includes(j.id) ? 'checked' : ''} ${j.stage !== '待确认投递' ? 'disabled' : ''} data-stop-click="1" data-change="toggle-job-check:${j.id}" />
+                          </td>
+                          <td>
+                            <strong>${esc(j.role)}</strong>
+                            <div class="sub">${esc(j.company)}</div>
+                          </td>
+                          <td class="num" style="white-space:nowrap">${esc(j.pay)}</td>
+                          <td>
+                            <div>${esc(j.platform)}</div>
+                            <div class="muted">${esc(j.city)}</div>
+                          </td>
+                          <td><span class="badge ${badgeCls}">${esc(j.stage)}</span></td>
+                        </tr>
+                      `;
+                    }).join('') : `
+                      <tr><td colspan="5" style="text-align:center; padding:36px" class="sub">当前筛选条件下没有匹配岗位。</td></tr>
+                    `}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <aside class="surface surface-pad">
+              ${activeJob ? renderJobDetail(activeJob) : `<div class="sub" style="padding:24px 0; text-align:center">选择左侧任意岗位查看匹配理由、回执与附件选择。</div>`}
+            </aside>
+          </div>
+        `;
+      }
+
+      function renderJobDetail(job) {
+        const prereq = resolveApplyPrereq(job.platform, job.attachMode);
+        const wb = getWorkbenchResume();
+        const platAtt = state.accounts[job.platform].attachment;
+        const linkedMsg = state.messages.find(m => m.jobId === job.id);
+        const isEnded = job.stage.startsWith('已结束');
+
+        return `
+          <div class="stack">
+            <div class="between" style="align-items:flex-start">
+              <div>
+                <h3 style="font-size:16px">${esc(job.role)}</h3>
+                <div class="sub" style="margin-top:2px">${esc(job.company)} · ${esc(job.city)} · <span class="num">${esc(job.pay)}</span></div>
+              </div>
+              <span class="badge brand">${esc(job.platform)}</span>
+            </div>
+
+            <div class="row-wrap" style="gap:6px">
+              ${job.skills.map(s => `<span class="badge">${esc(s)}</span>`).join('')}
+            </div>
+
+            <div>
+              <div class="muted" style="margin-bottom:4px">评估与推进说明</div>
+              <p class="sub" style="color:var(--dsw-alias-label-primary)">${esc(job.reason)}</p>
+            </div>
+
+            <!-- 分别记录沟通、在线简历提交与附件发出（ADR 0004） -->
+            <div>
+              <div class="muted" style="margin-bottom:6px">分项核对回执（点击不等于成功，已沟通不等于已发附件）</div>
+              <div class="receipt-grid">
+                <div class="receipt-cell"><span class="muted">沟通状态</span><strong>${esc(job.receipt.contacted)}</strong></div>
+                <div class="receipt-cell"><span class="muted">在线简历</span><strong>${esc(job.receipt.onlineSubmitted)}</strong></div>
+                <div class="receipt-cell"><span class="muted">附件发出</span><strong>${esc(job.receipt.attachmentSent)}</strong></div>
+              </div>
+            </div>
+
+            ${job.stage === '结果待核对' ? `
+              <div class="decision-box stack-sm">
+                <strong>投递结果未知 · 请先核对页面</strong>
+                <p class="sub">上次动作发出后未取得回执。系统不会盲目重复投递；请先在 Ego 浏览器观察实际页面状态。</p>
+                <div class="row-wrap">
+                  <button type="button" class="btn btn-sm btn-primary" data-action="verify-job-sent:${job.id}">核对结果：页面已发出附件</button>
+                  <button type="button" class="btn btn-sm" data-action="verify-job-unsent:${job.id}">核对结果：未发出，退回待投递</button>
+                </div>
+              </div>
+            ` : ''}
+
+            ${!isEnded && job.stage === '待确认投递' ? `
+              <div class="stack-sm" style="padding:12px; border-radius:9px; background:var(--dsw-alias-bg-base); border:1px solid var(--dsw-alias-border-l1)">
+                <strong style="font-size:13px">本次投递附件来源（与在线同步开关独立）</strong>
+                <label class="check-label">
+                  <input type="radio" name="job-attach-${job.id}" value="workbench" ${job.attachMode === 'workbench' ? 'checked' : ''} data-change="set-job-attach:${job.id}:workbench" />
+                  <span>工作台上传附件：${wb ? esc(wb.name) + (wb.readable ? '' : '（未解析正文·可直接投递）') : '尚未上传'}</span>
+                </label>
+                <label class="check-label">
+                  <input type="radio" name="job-attach-${job.id}" value="platform" ${job.attachMode === 'platform' ? 'checked' : ''} data-change="set-job-attach:${job.id}:platform" />
+                  <span>${esc(job.platform)} 已有附件：${platAtt ? esc(platAtt.name) + (platAtt.readable ? '' : '（未解析正文·可直接投递）') : '未检测到'}</span>
+                </label>
+                ${!prereq.ok ? `<div style="color:var(--jw-warn-ink); font-size:12.5px">阻断原因：${esc(prereq.issues.join('；'))}</div>` : ''}
+                <div class="row-wrap" style="margin-top:4px">
+                  <button type="button" class="btn btn-primary btn-sm" data-action="apply-single:${job.id}" ${!prereq.ok ? 'disabled' : ''}>确认投递此岗位（模拟）</button>
+                </div>
+              </div>
+            ` : ''}
+
+            <div class="row-wrap" style="border-top:1px solid var(--dsw-alias-border-l1); padding-top:12px">
+              ${linkedMsg ? `<button type="button" class="btn btn-sm" data-action="goto-msg:${linkedMsg.id}">${icon('chat', 13)} 查看关联沟通</button>` : ''}
+              ${!isEnded
+                ? `<button type="button" class="btn btn-sm btn-danger-ghost" data-action="end-job:${job.id}">不再考虑（结束跟进）</button>`
+                : `<button type="button" class="btn btn-sm" data-action="reopen-job:${job.id}">撤销本地结束标记</button><span class="muted">撤销不代表平台拒绝已撤销</span>`
+              }
+            </div>
+          </div>
+        `;
+      }
+
+      /* -------------------- Tab 3: 沟通收件箱 -------------------- */
+      function renderInbox() {
+        const list = state.messages.filter(m => state.inboxFilter === 'all' || m.kind === state.inboxFilter);
+        const cur = list.find(m => m.id === state.activeMsgId) || list[0] || null;
+        if (cur && state.activeMsgId !== cur.id) state.activeMsgId = cur.id;
+        const sendErr = cur ? resolveReplyPrereq(cur.platform) : '';
+        const linkedJob = cur ? state.jobs.find(j => j.id === cur.jobId) : null;
+
+        return `
+          <div class="section-title">
+            <div>
+              <h2>沟通收件箱</h2>
+              <p class="sub">依据已确认的个人事实准备常规草稿；薪资、到岗时间与面试承诺交由你本人决定。</p>
+            </div>
+            <div class="row-wrap">
+              ${[['all', '全部对话'], ['decide', '需本人决定'], ['ai', 'AI 可起草'], ['followup', '建议跟进']].map(([k, label]) => `
+                <button type="button" class="btn btn-sm ${state.inboxFilter === k ? 'btn-soft' : ''}" data-action="inbox-filter:${k}">${label}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="inbox-layout">
+            <!-- 左：对话列表 -->
+            <section class="surface">
+              ${list.length ? list.map(m => `
+                <button type="button" class="chat-list-btn ${cur && cur.id === m.id ? 'active' : ''}" data-action="select-msg:${m.id}">
+                  <div class="between" style="gap:6px">
+                    <strong style="font-size:13.5px">${esc(m.company)}</strong>
+                    <span class="badge ${m.kind === 'decide' ? 'warn' : m.kind === 'done' ? 'ok' : 'brand'}">${esc(m.status)}</span>
+                  </div>
+                  <div class="sub" style="margin-top:2px">${esc(m.role)}</div>
+                  <div class="muted" style="margin-top:3px">${esc(m.platform)} · ${esc(m.person)}</div>
+                </button>
+              `).join('') : `<div class="surface-pad sub" style="text-align:center">此分类下暂无对话。</div>`}
+            </section>
+
+            <!-- 中：对话与决策 -->
+            <section class="surface surface-pad">
+              ${cur ? `
+                <div class="between row-wrap">
+                  <div>
+                    <h3 style="font-size:16px">${esc(cur.company)} · ${esc(cur.role)}</h3>
+                    <div class="sub">${esc(cur.person)} · ${esc(cur.platform)}</div>
+                  </div>
+                  <span class="badge ${cur.kind === 'decide' ? 'warn' : cur.kind === 'done' ? 'ok' : 'brand'}">${esc(cur.status)}</span>
+                </div>
+
+                <div class="chat-thread">
+                  ${cur.thread.map(msg => `
+                    <div class="bubble ${msg.mine ? 'mine' : ''}">
+                      <div class="muted" style="margin-bottom:4px">${msg.mine ? '我（模拟发送）' : esc(cur.person)} · <span class="num">${esc(msg.time)}</span></div>
+                      <div>${esc(msg.text)}</div>
+                    </div>
+                  `).join('')}
+                </div>
+
+                ${cur.kind === 'decide' ? `
+                  <div class="decision-box stack-sm" style="margin-bottom:14px">
+                    <strong>需要你作出新决定（AI 不会替你承诺薪资或到岗时间）</strong>
+                    <div class="field-grid">
+                      <label class="field">本次答复的期望薪资
+                        <input class="input" value="${esc(state.decisionSalaryInput)}" data-input="decision-salary" placeholder="例如 32–36K" />
+                      </label>
+                      <label class="field">最快到岗时间
+                        <input class="input" value="${esc(state.decisionOnboardInput)}" data-input="decision-onboard" placeholder="例如 两周内可到岗" />
+                      </label>
+                    </div>
+                    <label class="check-label">
+                      <input type="checkbox" ${state.decisionSaveAsFact ? 'checked' : ''} data-change="decision-save-fact" />
+                      <span>同时沉淀为「已确认个人事实」（不覆盖各平台求职意向，仅作后续沟通参考）</span>
+                    </label>
+                    <div class="row-wrap">
+                      <button type="button" class="btn btn-sm btn-primary" data-action="apply-decision:${cur.id}">填入回复草稿</button>
+                    </div>
+                  </div>
+                ` : `
+                  <div class="banner info" style="margin-bottom:14px">
+                    <span>${esc(cur.hint)}</span>
+                    ${cur.aiSampleDraft ? `<button type="button" class="btn btn-sm" data-action="fill-ai-draft:${cur.id}">${icon('spark', 13)} 按已确认事实生成草稿</button>` : ''}
+                  </div>
+                `}
+
+                ${sendErr ? `<div class="banner warn" style="margin-bottom:12px"><span>${esc(sendErr)}</span><button type="button" class="btn btn-sm" data-action="goto-tab:settings">处理前提</button></div>` : ''}
+
+                <label class="field">回复草稿（发送前可自由编辑）
+                  <textarea class="textarea" data-input="msg-draft:${cur.id}" placeholder="输入回复内容，或点击上方辅助填入草稿...">${esc(cur.draft)}</textarea>
+                </label>
+                <div class="between row-wrap" style="margin-top:12px">
+                  <span class="muted">准备草稿与实际发送分开；发送后仅更新本页演示状态。</span>
+                  <button type="button" class="btn btn-primary" data-action="send-msg:${cur.id}" ${sendErr || !cur.draft.trim() ? 'disabled' : ''}>模拟发送回复</button>
+                </div>
+              ` : `<div class="sub">请选择一段对话查看详情。</div>`}
+            </section>
+
+            <!-- 右：上下文与本次引用的已确认事实 -->
+            <aside class="surface surface-pad inbox-context stack">
+              ${cur ? `
+                <div>
+                  <h3 style="font-size:14px; margin-bottom:6px">关联岗位与资料</h3>
+                  <div class="sub">${esc(cur.company)} · ${esc(cur.role)}</div>
+                  ${linkedJob ? `
+                    <div class="muted num" style="margin-top:4px">${esc(linkedJob.pay)} · ${esc(linkedJob.city)}</div>
+                    <div style="margin-top:8px"><button type="button" class="btn-link" data-action="goto-job:${linkedJob.id}">打开岗位详情 ${icon('arrow', 13)}</button></div>
+                  ` : ''}
+                </div>
+                <hr class="divider" style="margin:2px 0" />
+                <div>
+                  <h3 style="font-size:14px; margin-bottom:8px">本次可引用个人事实</h3>
+                  <div class="stack-sm">
+                    ${state.facts.map(f => `
+                      <div style="padding:8px 10px; border-radius:8px; background:var(--dsw-alias-bg-base); border:1px solid var(--dsw-alias-border-l1)">
+                        <div class="between">
+                          <strong style="font-size:12.5px">${esc(f.label)}</strong>
+                          <span class="badge ${f.confirmed ? 'ok' : 'warn'}">${f.confirmed ? '已确认' : '缺失'}</span>
+                        </div>
+                        <div class="sub" style="margin-top:3px; font-size:12px">${f.confirmed ? esc(f.value) : '未设置，AI 不可代答'}</div>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              ` : ''}
+            </aside>
+          </div>
+        `;
+      }
+
+      /* -------------------- Tab 4: 面试与复盘 -------------------- */
+      function renderInterviews() {
+        const iv=feedback.drafts.get(feedback.selected);
+        const latest=iv.latestSaved??iv.saved;
+        const outdated=!!latest && latest.revision!==(iv.saved?.revision??0);
+        const cues=['被问到的问题与我的回答：','答得顺的地方与卡住的地方：','了解到的团队/业务新信息：','下一轮安排与反馈时间约定：'];
+        const actions=['整理一个回答卡点的具体案例','补充项目中的量化结果与个人贡献','记下需要本人决定的下一步安排'];
+        return `
+          <div class="section-title">
+            <div><h2>面试与复盘</h2><p class="sub">自主手记保留原文；AI 整理、追问与可采纳行动在右栏独立呈现。</p></div>
+            <div class="session-picker" role="group" aria-label="切换面试场次">
+              ${[...feedback.drafts.values()].map(item=>`<button type="button" class="btn btn-sm ${item.id===iv.id?'btn-soft':''}" aria-pressed="${item.id===iv.id}" data-action="select-iv:${item.id}">${esc(item.company||'未命名面试')} · ${esc(item.round||'待补轮次')}${dirtyNote(item)?' · 未保存':''}</button>`).join('')}
+              <button type="button" class="btn btn-sm" data-action="new-iv">${icon('plus',13)} 新建记录</button>
+              <button type="button" class="btn btn-sm btn-ghost" data-action="reload-feedback" ${feedback.loading||feedback.saving?'disabled':''}>${icon('refresh',13)} ${feedback.loading?'正在载入…':'重新载入'}</button>
+            </div>
+          </div>
+          <div class="interview-grid">
+            <section class="surface surface-pad stack" aria-label="我的原始面试手记">
+              <div class="between row-wrap"><h3>我的原始面试手记</h3><span class="badge ${feedback.saving||dirtyNote(iv)||!iv.saved?'warn':'ok'}">${feedback.saving?'正在保存…':dirtyNote(iv)?'有未保存修改':iv.saved?'已保存原文':'待填写'}</span></div>
+              <div class="interview-meta">
+                ${[['company','公司'],['role','岗位'],['round','轮次']].map(([key,label])=>`<label class="field">${label}<input class="input" aria-label="面试${label}" maxlength="160" value="${esc(iv[key])}" placeholder="可稍后补充" data-input="iv-meta:${key}" /></label>`).join('')}
+              </div>
+              <div><div class="muted" style="margin-bottom:6px">点击插入回忆线索（不必填满）</div><div class="row-wrap" style="gap:6px">${cues.map((cue,i)=>`<button type="button" class="cue-chip" data-action="insert-cue:${iv.id}:${i}">+ ${esc(cue.slice(0,-1))}</button>`).join('')}</div></div>
+              <label class="field">原始记录 · AI 不会改写此处<textarea class="textarea" aria-label="我的原始面试手记" maxlength="200000" style="min-height:280px" data-input="iv-raw:${iv.id}" placeholder="写下被问到的问题、自己的回答、哪里卡住了，以及对团队的真实感受……">${esc(iv.raw)}</textarea></label>
+              <div class="save-scope">${feedback.scope?'保存至当前 DSH 配置「'+esc(feedback.scope.name)+'」，本配置内各工作空间共享，其他配置隔离。点击「保存原始手记」即按此范围保存；未保存的编辑只在当前页面。':'正在确认 DSH 保存范围；可先写手记，载入后保存。'}</div>
+              ${feedback.error?`<div class="field-error" role="alert">${esc(feedback.error)}</div>`:''}
+              ${outdated?'<div class="field-error" role="alert">发现另一页面保存的新版本。草稿仍保留，请先核对，或恢复已保存版本。</div>':''}
+              ${feedback.message?`<div class="sub" role="status">${esc(feedback.message)}</div>`:''}
+              <div class="between row-wrap"><div class="row-wrap"><button type="button" class="btn btn-primary" data-action="save-iv:${iv.id}" ${!feedback.loaded||feedback.saving||!iv.raw.trim()||!dirtyNote(iv)||outdated?'disabled':''}>${feedback.saving?'正在保存…':'保存原始手记'}</button>${latest?`<button type="button" class="btn btn-sm btn-ghost" data-action="revert-iv:${iv.id}" ${feedback.saving||(!dirtyNote(iv)&&!outdated)?'disabled':''}>恢复已保存版本</button>`:''}</div>${iv.saved?`<span class="muted num">最近保存 ${esc(new Date(iv.saved.updatedAt).toLocaleString())}</span>`:''}</div>
+            </section>
+            <section class="surface surface-pad stack interview-review" aria-label="AI 辅助复盘区">
+              <div class="between row-wrap"><h3>AI 辅助复盘区</h3><span class="badge">按需触发 · 演示</span></div>
+              <p class="sub">结构化整理、补充追问、逐项采纳行动。当前展示固定结构示例，未调用模型，也不对你的手记作分析或推测面试官评价。</p>
+              <div><button type="button" class="btn btn-soft" data-action="gen-iv-review:${iv.id}" ${!iv.raw.trim()?'disabled':''}>${icon('spark',14)} ${iv.reviewGenerated?'更新复盘结构示例':'查看复盘结构示例'}</button></div>
+              ${iv.reviewGenerated?`
+                <div class="review-section"><strong>结构化整理</strong><p class="sub" style="margin-top:6px">整理维度：问题与回答、表达顺畅处、需要补强的信息、团队新信息。实际内容须等待模型接口确认后基于原文生成。</p></div>
+                <div class="review-section"><strong>补充追问</strong><ul class="sub"><li>卡住的问题具体问到了哪一层细节？</li><li>能补充哪些结果、数据或个人贡献？</li><li>下一轮与反馈时间是否有明确约定？</li></ul></div>
+                <div class="review-section stack-sm"><strong>可采纳的后续行动 · 示例</strong><p class="muted">采纳仅加入此页准备清单，不创建执行任务、不改平台意向。</p>${actions.map((act,i)=>`<div class="between" style="gap:10px;padding:9px 0"><span class="sub">${esc(act)}</span><button type="button" class="btn btn-sm ${iv.adoptedActions.includes(act)?'btn-ghost':'btn-soft'}" aria-pressed="${iv.adoptedActions.includes(act)}" data-action="toggle-adopt:${iv.id}:${i}">${iv.adoptedActions.includes(act)?'已采纳':'采纳'}</button></div>`).join('')}</div>
+              `:'<div class="sub" style="padding:30px 0">先在左侧写下原始回忆，再按需打开右侧复盘结构。原文与辅助内容分别保留。</div>'}
+            </section>
+          </div>`;
+      }
+
+      /* -------------------- Tab 5: 计划与前台任务 -------------------- */
+      function taskStatusText(status) {
+        return {
+          queued: '排队中',
+          running: '前台执行中',
+          waiting_user: '等待本人处理',
+          unknown: '结果未知 · 需核对',
+          blocked: '前提阻塞',
+          failed: '已中断',
+          complete: '已模拟完成'
+        }[status] || status;
+      }
+
+      function actionScopeText(scope) {
+        return {
+          collect: '只整理候选，不对外发送',
+          confirm: '整理并准备草稿，确认后操作',
+          scoped: '在本次允许范围内执行常规操作'
+        }[scope] || scope;
+      }
+
+      function renderTasks() {
+        const busy = !!getActiveRunningTask();
+        return `
+          <div class="section-title">
+            <div>
+              <h2>计划与前台任务</h2>
+              <p class="sub">求职计划是可复用的配置模板（无定时开关）；每次由你在线点击发起，在 Ego 前台串行运行。</p>
+            </div>
+            <button type="button" class="btn btn-primary" data-action="toggle-plan-form">${icon('plus', 14)} 新建求职计划</button>
+          </div>
+
+          ${plansState.error?`<div class="banner warn" role="alert"><span>${esc(plansState.error)}</span><button type="button" class="btn btn-sm" data-action="reload-plans">重新载入核对</button></div>`:''}
+          ${plansState.message?`<div class="banner info" role="status">${esc(plansState.message)}</div>`:''}
+          ${state.planFormOpen?`
+            <form class="surface surface-pad stack" style="margin-bottom:20px" id="plan-form">
+              <div class="between row-wrap"><h3>${plansState.editing?'编辑':'新建'}可复用求职计划</h3><span class="muted">前提不完整也可先保存，平台意向不在此手填。</span></div>
+              <label class="field">计划名称<input class="input" aria-label="计划名称" maxlength="160" value="${esc(state.planDraft.name)}" data-input="plan-name" /></label>
+              <div class="field"><span>目标平台 · 真实账号与意向尚待接入</span><div class="row-wrap">${PLATFORMS.map(p=>`<label class="check-label"><input type="checkbox" ${state.planDraft.platforms.includes(p)?'checked':''} data-change="plan-plat:${p}" />${esc(p)}</label>`).join('')}</div></div>
+              <label class="check-label"><input type="checkbox" data-change="plan-overrides" ${state.planDraft.useOverrides?'checked':''}/>仅此计划覆盖全局规则</label>
+              ${state.planDraft.useOverrides?`<div class="field-grid">
+                <label class="field">本计划动作范围<select class="select" aria-label="本计划动作范围" data-change="plan-scope">${['collect','confirm','scoped'].map(value=>`<option value="${value}" ${state.planDraft.actionScope===value?'selected':''}>${actionScopeText(value)}</option>`).join('')}</select></label>
+                <label class="field">本计划单次处理上限<input class="input" aria-label="本计划单次处理上限" type="number" min="1" max="100" value="${state.planDraft.maxCount}" data-input="plan-max" /></label>
+                <label class="field">本计划同岗跟进上限<input class="input" aria-label="本计划同岗跟进上限" type="number" min="0" max="10" value="${state.planDraft.maxFollowUps}" data-input="plan-followups" /></label>
+                <label class="field">本计划排除条件<input class="input" aria-label="本计划排除条件" value="${esc(state.planDraft.exclusions)}" data-input="plan-exclusions" placeholder="逗号分隔" /></label>
+                <label class="field field-wide">本计划回复规则<textarea class="textarea" aria-label="本计划回复规则" data-input="plan-reply">${esc(state.planDraft.replyRules)}</textarea></label>
+              </div>`: '<p class="sub">跟随已保存的全局规则，后续全局修改不覆盖其他计划的专属规则。</p>'}
+              <div class="sub">资料版本引用：${state.planDraft.materialReferences?.length?'已选择固定版本':'尚未选择，可先保存草稿；不会用演示附件填补。'}</div>
+              <div class="field"><span>固定资料版本（新导入版本不会替换已有引用）</span><div class="stack-sm">${resumesState.records.filter(x=>x.origin==='workbench-upload').map(record=>`<label class="check-label"><input type="checkbox" data-change="plan-material:${record.id}:${record.version}" ${state.planDraft.materialReferences?.some(ref=>ref.id===record.id&&String(ref.version)===String(record.version))?'checked':''} />${esc(record.name)} · v${record.version}</label>`).join('')||'<span class="muted">可稍后在附件库导入真实文件，再编辑计划关联。</span>'}</div></div>
+              <p class="save-scope">保存到当前 DSH 配置内，各工作空间共享；其他配置隔离。保存不会发起在线任务。</p>
+              <div class="row-wrap"><button type="submit" class="btn btn-primary" ${!plansState.loaded||plansState.saving?'disabled':''}>${plansState.saving?'正在保存…':'保存可复用计划'}</button><button type="button" class="btn" data-action="toggle-plan-form">取消</button></div>
+            </form>`:''}
+
+          <div class="grid-main-aside">
+            <!-- 左：前台执行任务记录 -->
+            <section class="surface">
+              <div class="surface-head">
+                <div>
+                  <h3>前台执行任务</h3>
+                  <p class="sub">记录发起时的来源快照与规则依据；切 Tab 不打断，断连或暂停后先核对页面现状再由你手动恢复。</p>
+                </div>
+                <span class="badge num">${state.tasks.length} 条记录</span>
+              </div>
+
+              ${state.tasks.length ? state.tasks.map(task => {
+                const isActive = task.targets.some(r => r.status === 'queued' || r.status === 'running');
+                const steps = task.kind === 'sync'
+                  ? ['读取在线简历', '比对字段与经历', '分段保存', '重读核对']
+                  : ['核对账号意向', '读取页面现状', '执行范围内动作', '核对回执'];
+                return `
+                  <article class="list-row" style="flex-direction:column; gap:12px">
+                    <div class="between row-wrap" style="width:100%">
+                      <div>
+                        <div class="row-wrap" style="gap:8px">
+                          <strong>${esc(task.title)}</strong>
+                          <span class="badge ${isActive && !task.paused ? 'brand' : task.paused ? 'warn' : ''}">
+                            ${isActive ? (task.paused ? '用户已暂停' : '前台串行运行中') : '已停止 / 待核对'}
+                          </span>
+                        </div>
+                        <div class="muted" style="margin-top:3px">发起时间：<span class="num">${esc(task.createdAt)}</span> · 固定依据：${esc(task.snapshotRule)}</div>
+                      </div>
+                      <div class="row-wrap">
+                        ${isActive ? `
+                          <button type="button" class="btn btn-sm" data-action="pause-task:${task.id}">${task.paused ? icon('play', 13) + ' 手动继续' : icon('pause', 13) + ' 暂停'}</button>
+                          <button type="button" class="btn btn-sm" data-action="sim-captcha:${task.id}">模拟验证码中断</button>
+                          <button type="button" class="btn btn-sm" data-action="sim-unknown:${task.id}">模拟结果未知</button>
+                        ` : ''}
+                      </div>
+                    </div>
+
+                    <div class="stack-sm" style="width:100%">
+                      ${task.targets.map((row, rIdx) => `
+                        <div style="padding:12px 14px; border-radius:9px; background:var(--dsw-alias-bg-base); border:1px solid var(--dsw-alias-border-l1)">
+                          <div class="between row-wrap">
+                            <strong>${esc(row.platform)}</strong>
+                            <span class="badge ${row.status === 'complete' ? 'ok' : row.status === 'running' ? 'brand' : 'warn'}">${taskStatusText(row.status)}</span>
+                          </div>
+                          <div class="muted" style="margin-top:3px">固定来源快照：${esc(row.sourceLabel)}</div>
+                          <div class="step-track">
+                            ${steps.map((s, idx) => {
+                              const cls = row.status === 'complete' || idx < row.step ? 'done'
+                                : (row.status === 'running' && idx === row.step) ? 'active'
+                                : ((row.status === 'waiting_user' || row.status === 'unknown' || row.status === 'failed') && idx === row.step) ? 'warn' : '';
+                              return `<span class="step-node ${cls}">${idx + 1}. ${s}</span>`;
+                            }).join('')}
+                          </div>
+                          ${row.reason ? `<p class="sub" style="margin-top:8px; color:${row.status === 'complete' ? 'var(--dsw-alias-label-secondary)' : 'var(--jw-warn-ink)'}">${esc(row.reason)}</p>` : ''}
+
+                          ${row.status === 'waiting_user' ? `
+                            <div class="row-wrap" style="margin-top:10px">
+                              <button type="button" class="btn btn-sm btn-primary" data-action="resolve-conflict:${task.id}:${rIdx}:keep">保留平台原有业绩数字，仅更新其余字段</button>
+                              <button type="button" class="btn btn-sm" data-action="resolve-conflict:${task.id}:${rIdx}:overwrite">按工作台版本覆盖此条目</button>
+                            </div>
+                          ` : ''}
+                          ${row.status === 'unknown' ? `
+                            <div class="row-wrap" style="margin-top:10px">
+                              <button type="button" class="btn btn-sm btn-primary" data-action="resolve-unknown:${task.id}:${rIdx}:done">已核对页面：实际已保存</button>
+                              <button type="button" class="btn btn-sm" data-action="resolve-unknown:${task.id}:${rIdx}:retry" ${busy ? 'disabled' : ''}>已核对页面：未保存，重新执行此平台</button>
+                            </div>
+                          ` : ''}
+                          ${row.status === 'failed' ? `
+                            <div class="row-wrap" style="margin-top:10px">
+                              <button type="button" class="btn btn-sm btn-primary" data-action="retry-target:${task.id}:${rIdx}" ${busy || !state.egoOnline ? 'disabled' : ''}>核对现状并手动恢复此平台</button>
+                            </div>
+                          ` : ''}
+                        </div>
+                      `).join('')}
+                    </div>
+                  </article>
+                `;
+              }).join('') : `
+                <div class="surface-pad" style="text-align:center; padding:38px 20px">
+                  <h3>还没有前台执行记录</h3>
+                  <p class="sub" style="margin:6px 0 14px">可以从右侧选择一份求职计划发起本次执行，或在「平台与规则」发起一次在线简历同步。</p>
+                </div>
+              `}
+            </section>
+
+            <!-- 右：可复用求职计划模板 -->
+            <aside class="surface">
+              <div class="surface-head">
+                <div>
+                  <h3>可复用求职计划</h3>
+                  <p class="sub">点击发起才运行一次，不设开关与后台定时器。</p>
+                </div>
+              </div>
+              <div>
+                ${plansState.loading?'<div class="surface-pad sub" role="status">正在载入已保存计划…</div>':plansState.records.length?plansState.records.map(plan=>{
+                  const rules=rulesFor(plan);
+                  return `<article class="list-row" style="flex-direction:column;gap:10px"><div class="between row-wrap" style="width:100%"><strong>${esc(plan.name)}</strong><span class="badge warn">前提待完善</span></div><div class="sub">目标平台：${plan.platformReferences.map(x=>esc(x.platform)).join(' / ')||'待选择'}</div><div class="sub">${actionScopeText(rules.actionScope)} · 单次 ${rules.maxBatch} · 同岗跟进 ${rules.maxFollowUps} 次</div><div class="muted">${plan.overrides?'含本计划专属规则':'跟随全局规则'} · 账号、意向及资料须在运行前核对</div><div class="row-wrap"><button type="button" class="btn btn-sm" data-action="edit-plan:${plan.id}">编辑计划</button><button type="button" class="btn btn-sm btn-primary" disabled title="前台执行能力尚未接入">在线发起本次执行</button></div></article>`;
+                }).join(''):'<div class="surface-pad sub">尚无已保存计划。可以先保存一份前提待完善的草稿。</div>'}
+
+              </div>
+            </aside>
+          </div>
+        `;
+      }
+
+      /* -------------------- Tab 6: 平台、简历与规则 -------------------- */
+      function renderSettings() {
+        const wb = getWorkbenchResume();
+        const busy = !!getActiveRunningTask();
+        const syncReadyList = state.syncSelectedPlatforms.filter(p => !resolveOnlineSyncSource(p).issue);
+
+        return `
+          <div class="section-title">
+            <div>
+              <h2>平台、简历与规则</h2>
+              <p class="sub">清晰区分浏览器状态与账号登录、按用途拆分简历来源，并独立维护工作台执行规则。</p>
+            </div>
+          </div>
+
+          <div class="sub-nav">
+            <a class="btn btn-sm" href="#sec-accounts">1. Ego 与平台账号</a>
+            <a class="btn btn-sm" href="#sec-resumes">2. 附件库与个人事实</a>
+            <a class="btn btn-sm" href="#sec-sync">3. 在线简历同步与字段预览</a>
+            <a class="btn btn-sm" href="#sec-rules">4. 工作台执行规则</a>
+          </div>
+
+          <div class="stack-lg">
+            <!-- 区块 1：Ego 与平台账号 -->
+            <section class="surface" id="sec-accounts">
+              <div class="surface-head">
+                <div>
+                  <h3>1. Ego 与平台账号</h3>
+                  <p class="sub">浏览器就绪不等于平台已登录；各平台账号、求职意向与附件分别管理。</p>
+                </div>
+                <button type="button" class="btn btn-sm" data-action="toggle-ego">
+                  ${icon('browser', 14)} ${state.egoOnline ? '模拟断开 Ego 浏览器' : '模拟连接 Ego 浏览器'}
+                </button>
+              </div>
+              <div class="surface-pad stack-sm"><div class="between row-wrap"><strong>Ego 运行环境：${esc(browserLabel())}</strong><button type="button" class="btn btn-sm" data-action="probe-browser" ${browserState.loading?'disabled':''}>${browserState.loading?'正在检测…':'重新检测浏览器'}</button></div><p class="sub">${browserState.result?.version?'已检测 CLI '+esc(browserState.result.version.cli)+'。':''}当前检查已有安装；自动准备环境及连接可用性尚未核实。检测和重连不启动同步、投递或模型。</p>${browserState.error?`<p role="alert" class="field-error">${esc(browserState.error)}</p>`:''}<div class="muted">下方账号与登录状态为虚构演示，与上方实际环境检测分开。</div></div>
+              <div>
+                ${PLATFORMS.map(p => {
+                  const acc = state.accounts[p];
+                  return `
+                    <div class="list-row">
+                      <div class="list-icon ${acc.loggedIn ? 'ok' : 'warn'}">${icon('browser')}</div>
+                      <div class="grow">
+                        <div class="row-wrap" style="gap:8px">
+                          <strong>${esc(p)}</strong>
+                          <span class="badge ${acc.loggedIn ? 'ok' : 'warn'}">${acc.loggedIn ? '模拟已登录' : '未登录'}</span>
+                          ${acc.loggedIn ? `<span class="badge ${acc.intentStatus === 'ok' ? 'ok' : 'warn'}">${acc.intentStatus === 'ok' ? '已读取平台意向' : '平台缺少必填意向'}</span>` : ''}
+                        </div>
+                        <div class="sub" style="margin-top:4px">
+                          ${acc.loggedIn
+                            ? `账号：${esc(acc.accountLabel)} · 上次核对 ${esc(acc.checkedAt)} · 平台附件：${esc(acc.attachment.name)}`
+                            : '点击模拟通过官网扫码/验证码登录，并读取该账号的意向与已有附件。'}
+                        </div>
+                      </div>
+                      <div class="row-wrap">
+                        ${acc.loggedIn
+                          ? `<button type="button" class="btn btn-sm" data-action="logout-platform:${p}">模拟登录失效</button>`
+                          : `<button type="button" class="btn btn-sm btn-primary" data-action="login-platform:${p}">模拟官方登录</button>`
+                        }
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </section>
+
+            <!-- 区块 2：附件库与已确认个人事实 -->
+            <section class="surface" id="sec-resumes">
+              <div class="surface-head">
+                <div>
+                  <h3>2. 附件简历库与已确认个人事实</h3>
+                  <p class="sub">附件投递不要求正文已解析；在线同步需要正文可读取；辅助回复仅使用下方已确认事实。</p>
+                </div>
+                <div class="row-wrap">
+                  <button type="button" class="btn btn-sm btn-primary" data-action="real-import" ${resumesState.importing||!resumesState.loaded?'disabled':''}>${icon('file',13)} ${resumesState.importing?'正在导入…':'导入本地 PDF / Word'}</button>
+                  <button type="button" class="btn btn-sm" data-action="reload-resumes">重新载入附件</button>
+                  <input type="file" id="real-resume-input" accept=".pdf,.doc,.docx" hidden />
+                </div>
+              </div>
+              <div class="surface-pad stack">
+                <p class="save-scope">导入的原文件保存至当前 DSH 配置内，各工作空间共享；其他配置隔离。最多 10 MiB，仅保存在 DSH，不向招聘平台发送。</p>
+                ${resumesState.error?`<div role="alert" class="field-error">${esc(resumesState.error)}</div>`:''}
+                ${resumesState.message?`<div role="status" class="sub">${esc(resumesState.message)}</div>`:''}
+                ${resumesState.appendTo?`<div class="banner info">正在为「${esc(resumesState.appendTo.name)}」导入下一版本；旧 v${resumesState.appendTo.version} 引用继续保留。</div>`:''}
+                <div class="stack-sm">
+                  ${resumesState.loading?'<div class="sub">正在载入附件元数据…</div>':resumesState.records.filter(x=>x.origin==='workbench-upload').map(record=>`<div class="between row-wrap" style="padding:12px 0;border-bottom:1px solid var(--dsw-alias-border-l1)"><div class="grow"><strong>${esc(record.name)} · v${record.version}</strong><div class="muted">工作台原件 · ${record.bytes} 字节 · ${esc(new Date(record.createdAt).toLocaleString())}</div><div class="row-wrap" style="margin-top:5px"><span class="badge ok">原文件已保存</span><span class="badge warn">正文未解析 · 在线同步待补前提</span></div><div class="muted" style="margin-top:5px;overflow-wrap:anywhere">SHA-256 ${esc(record.contentDigest.replace('sha256:',''))}</div></div><button type="button" class="btn btn-sm" data-action="append-resume:${record.id}:${record.version}" ${resumesState.importing?'disabled':''}>导入新版本</button></div>`).join('')||'<p class="sub">尚未导入工作台原件。平台附件可直接作为对应账号来源；真实账号读取尚待平台接入工单。</p>'}
+                </div>
+                <div class="sub">工作台附件、平台账号附件、在线简历与个人事实分别管理；附件存在不等于正文可读或事实已确认。平台附件不强制下载或重新上传，使用前须核对原账号与版本。</div>
+
+                <hr class="divider" style="margin:2px 0" />
+
+                <div>
+                  <div class="between" style="margin-bottom:8px">
+                    <strong style="font-size:13.5px">已确认个人事实（辅助回复依据，不自动修改平台意向）</strong>
+                    <span class="muted">缺失项遇到招聘方询问时会自动转交你决定</span>
+                  </div>
+                  <div class="field-grid">
+                    ${state.facts.map(f => `
+                      <label class="field">
+                        <span>${esc(f.label)} <span class="muted">（${f.confirmed ? '已确认' : '未确认'}）</span></span>
+                        <input class="input" value="${esc(f.value)}" placeholder="留空则由 AI 转交你本人决定" data-input="fact-val:${f.id}" />
+                      </label>
+                    `).join('')}
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- 区块 3：在线简历同步与字段差异预览 -->
+            <section class="surface" id="sec-sync">
+              <div class="surface-head">
+                <div>
+                  <h3>3. 在线简历同步（含字段映射预览）</h3>
+                  <p class="sub">按选定来源填写平台在线表单，保留来源未涉及的字段；此开关不影响「岗位与投递」的附件选择。</p>
+                </div>
+                <div class="row">
+                  <span style="font-size:13px">优先使用工作台简历</span>
+                  <button type="button" class="switch" role="switch" aria-label="在线同步优先使用工作台上传的简历" aria-checked="${state.preferWorkbenchForOnlineSync}" data-action="toggle-prefer-wb"><span></span></button>
+                </div>
+              </div>
+
+              <div>
+                ${PLATFORMS.map(p => {
+                  const acc = state.accounts[p];
+                  const resolved = resolveOnlineSyncSource(p);
+                  const conflictBoth = !!wb && acc.loggedIn && !!acc.attachment;
+                  const diffOpen = !!state.syncDiffOpen[p];
+                  return `
+                    <div class="list-row" style="flex-direction:column; gap:10px">
+                      <div class="between row-wrap" style="width:100%">
+                        <label class="check-label">
+                          <input type="checkbox" ${state.syncSelectedPlatforms.includes(p) ? 'checked' : ''} data-change="toggle-sync-plat:${p}" />
+                          <strong>${esc(p)}</strong>
+                          <span class="badge ${resolved.issue ? 'warn' : 'ok'}">${resolved.issue ? '需补齐前提' : '可发起同步'}</span>
+                        </label>
+                        <div class="row-wrap">
+                          <button type="button" class="btn btn-sm btn-ghost" data-action="toggle-sync-diff:${p}">${diffOpen ? '收起字段预览' : '预览字段映射与保留规则'}</button>
+                          <button type="button" class="btn btn-sm" data-action="start-sync-single:${p}" ${resolved.issue || busy ? 'disabled' : ''}>单独同步此平台（模拟）</button>
+                        </div>
+                      </div>
+
+                      <div class="field-grid" style="width:100%">
+                        <label class="field">${esc(p)} 的在线同步来源
+                          <select class="select" data-change="set-sync-source:${p}">
+                            <option value="default" ${acc.onlineSyncChoice === 'default' ? 'selected' : ''}>跟随默认（当前：${state.preferWorkbenchForOnlineSync ? '工作台上传' : '平台已有附件'}）</option>
+                            <option value="workbench" ${acc.onlineSyncChoice === 'workbench' ? 'selected' : ''}>固定使用：工作台上传简历</option>
+                            <option value="platform" ${acc.onlineSyncChoice === 'platform' ? 'selected' : ''}>固定使用：${esc(p)} 已有附件</option>
+                          </select>
+                        </label>
+                        <div class="field">
+                          <span>本次实际采用来源</span>
+                          <div style="padding:7px 10px; border-radius:7px; background:var(--dsw-alias-bg-base); border:1px solid var(--dsw-alias-border-l1); color:var(--dsw-alias-label-primary)">
+                            <strong>${esc(resolved.label)}</strong> · ${resolved.resume ? esc(resolved.resume.name) : '未选择可用简历'}
+                          </div>
+                        </div>
+                      </div>
+
+                      ${conflictBoth ? `<div class="muted">两份来源同时存在（平台另有：${esc(acc.attachment.name)}）。本次严格按上方所选来源填写，不自动混合或静默回退。</div>` : ''}
+                      ${resolved.issue ? `<div style="font-size:12.5px; color:var(--jw-warn-ink)">阻塞原因：${esc(resolved.issue)}</div>` : ''}
+
+                      ${diffOpen ? `
+                        <div style="width:100%">
+                          <table class="diff-table">
+                            <thead>
+                              <tr><th>平台在线字段 / 条目</th><th>策略</th><th>说明</th></tr>
+                            </thead>
+                            <tbody>
+                              <tr><td>个人优势与核心技能</td><td><span class="badge brand">按来源更新</span></td><td class="sub">按本次选定来源的已解析要点同步，保存后重新读取核对。</td></tr>
+                              <tr><td>工作与项目经历条目</td><td><span class="badge warn">匹配核对</span></td><td class="sub">先与平台已有条目配对更新（不重复新增）；若存在差异则转为待处理项交由你决定。</td></tr>
+                              <tr><td>平台独有字段（如到岗状态 / 隐藏公司）</td><td><span class="badge ok">原样保留</span></td><td class="sub">来源未涉及的内容不清空、不删除。</td></tr>
+                              <tr><td>平台已有附件简历文件</td><td><span class="badge ok">不替换</span></td><td class="sub">在线同步仅更新在线表单，不替换平台附件，也不向招聘方投递。</td></tr>
+                            </tbody>
+                          </table>
+                        </div>
+                      ` : ''}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+
+              <div class="surface-pad between row-wrap" style="border-top:1px solid var(--dsw-alias-border-l1)">
+                <span class="sub">已勾选 ${state.syncSelectedPlatforms.length} 个平台，其中 <strong class="num">${syncReadyList.length}</strong> 个满足同步条件；发起后在前台串行执行。</span>
+                <button type="button" class="btn btn-primary" data-action="start-sync-batch" ${syncReadyList.length === 0 || busy ? 'disabled' : ''}>${icon('play', 13)} 发起所选平台同步（模拟）</button>
+              </div>
+            </section>
+
+            <section class="surface surface-pad stack" id="sec-rules">
+              <div class="between row-wrap"><div><h3>工作台执行规则</h3><p class="sub">独立于平台意向；保存后用于后续计划，不发起执行。</p></div><span class="badge">真实 DSH 保存</span></div>
+              ${plansState.error?`<div role="alert" class="field-error">${esc(plansState.error)}</div>`:''}
+              ${plansState.message?`<div role="status" class="sub">${esc(plansState.message)}</div>`:''}
+              ${plansState.rulesDraft?`<div class="field-grid">
+                <label class="field">默认对外动作范围<select class="select" aria-label="默认对外动作范围" data-change="saved-rule:actionScope">${['collect','confirm','scoped'].map(value=>`<option value="${value}" ${plansState.rulesDraft.actionScope===value?'selected':''}>${actionScopeText(value)}</option>`).join('')}</select></label>
+                <label class="field">单次处理上限<input class="input" aria-label="单次处理上限" type="number" min="1" max="100" value="${plansState.rulesDraft.maxBatch}" data-input="saved-rule:maxBatch" /></label>
+                <label class="field">同一岗位主动跟进上限<input class="input" aria-label="同一岗位主动跟进上限" type="number" min="0" max="10" value="${plansState.rulesDraft.maxFollowUps}" data-input="saved-rule:maxFollowUps" /></label>
+                <label class="field">排除条件（逗号分隔）<input class="input" aria-label="排除条件" value="${esc(plansState.rulesDraft.exclusions.join(', '))}" data-input="saved-rule:exclusions" /></label>
+                <label class="field field-wide">回复规则（每行一条）<textarea class="textarea" aria-label="回复规则" data-input="saved-rule:replyRules">${esc(plansState.rulesDraft.replyRules.join('\n'))}</textarea></label>
+              </div>`:'<p class="sub">正在载入规则…</p>'}
+              <p class="sub">涉及薪资、到岗日期和面试时间的新承诺始终转交本人决定。</p>
+              <p class="save-scope">保存至当前 DSH 配置内，各工作空间共享；其他配置隔离。</p>
+              <div class="row-wrap"><button type="button" class="btn btn-primary" data-action="save-rules" ${!plansState.loaded||plansState.saving?'disabled':''}>保存工作台规则</button><button type="button" class="btn" data-action="reload-plans">重新载入核对</button></div>
+            </section>
+          </div>
+        `;
+      }
+
+      /* ========================================================================
+         主渲染函数
+         ======================================================================== */
+      function render() {
+        const app = root;
+        state.interviews=[...feedback.drafts.values()].map(item=>({...item,date:item.saved?new Date(item.saved.updatedAt).toLocaleDateString():'未保存',savedRaw:item.saved?.raw||''}));
+        state.activeInterviewId=feedback.selected;
+        const focused=root.getRootNode().activeElement;
+        const focusKey=focused?.getAttribute('data-input');
+        const focusAction=focused?.getAttribute('data-action');
+        const selection=focusKey&&typeof focused.selectionStart==='number'?[focused.selectionStart,focused.selectionEnd]:null;
+        const scroll=root.querySelector('#main-scroll')?.scrollTop||0;
+        const pendingCount = state.setupCompleted ? getPendingActionItems().length : null;
+        const tabs = [
+          { id: 'today', label: '今日推进', icon: 'today', count: pendingCount },
+          { id: 'jobs', label: '岗位与投递', icon: 'jobs', count: state.jobs.filter(j => !j.stage.startsWith('已结束')).length },
+          { id: 'inbox', label: '沟通收件箱', icon: 'inbox', count: state.messages.length },
+          { id: 'interviews', label: '面试与复盘', icon: 'interview', count: state.interviews.length },
+          { id: 'tasks', label: '计划与任务', icon: 'tasks', count: state.tasks.length + state.plans.length },
+          { id: 'settings', label: '平台与规则', icon: 'settings', count: null }
+        ];
+
+        const viewHtml = {
+          today: renderToday,
+          jobs: renderJobs,
+          inbox: renderInbox,
+          interviews: renderInterviews,
+          tasks: renderTasks,
+          settings: renderSettings
+        }[state.tab]();
+
+
+        app.innerHTML = `
+          <header class="jw-header">
+            <div class="jw-header-top">
+              <div class="jw-brand">
+                <div class="jw-brand-mark">${icon('bag', 19)}</div>
+                <div>
+                  <div class="row" style="gap:8px">
+                    <h1>求职工作台</h1>
+                    <span class="badge brand">v2 工作台</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="jw-header-actions">
+                <button type="button" class="btn btn-sm btn-ghost" data-action="switch-demo-mode">
+                  ${state.setupCompleted ? '切换：首次引导态' : '切换：已就绪日常态'}
+                </button>
+                <button type="button" class="btn btn-sm btn-primary" data-action="${state.setupCompleted ? 'goto-tab:tasks' : 'goto-tab:settings'}">
+                  ${state.setupCompleted ? icon('play', 13) + ' 查看计划与任务' : '继续基础设置'}
+                </button>
+              </div>
+            </div>
+
+            ${renderLiveBar()}
+
+            <nav class="jw-tabs" role="tablist" aria-label="工作台分区">
+              ${tabs.map(t => `
+                <button type="button" id="jw-tab-${t.id}" class="jw-tab" role="tab" aria-controls="jw-panel" tabindex="${state.tab===t.id?0:-1}" aria-selected="${state.tab === t.id}" data-action="goto-tab:${t.id}">
+                  ${icon(t.icon, 15)}
+                  <span>${t.label}</span>
+                  ${t.count != null ? `<span class="jw-tab-count">${t.count}</span>` : ''}
+                </button>
+              `).join('')}
+            </nav>
+          </header>
+
+          <main class="jw-scroll" id="main-scroll"><div id="jw-panel" role="tabpanel" aria-labelledby="jw-tab-${state.tab}" class="jw-container">
+            ${state.toast ? `
+                <div class="banner ${state.toast.tone}" role="status">
+                  <span>${esc(state.toast.text)}</span>
+                  <button type="button" class="btn btn-sm btn-ghost" data-action="close-toast" aria-label="关闭提示">${icon('close', 14)}</button>
+                </div>
+              ` : ''}
+              ${viewHtml}
+            </div>
+          </main>
+
+          <footer class="jw-footer-bar">
+            <span>面试手记、计划、规则与导入附件保存至 DSH · 招聘平台与 AI 为演示</span>
+            <span>平台功能待接入：平台意向优先 · 按用途拆来源 · 纯前台在线执行 · 原始手记与 AI 复盘分离</span>
+          </footer>
+        `;
+
+        if(focusKey){const next=[...root.querySelectorAll('[data-input]')].find(el=>el.getAttribute('data-input')===focusKey);if(next){next.focus({preventScroll:true});if(selection)next.setSelectionRange(...selection);}}
+        if(!focusKey&&focusAction){const next=[...root.querySelectorAll('[data-action]')].find(el=>el.getAttribute('data-action')===focusAction);next?.focus({preventScroll:true});}
+        const sc=root.querySelector('#main-scroll');if(sc)sc.scrollTop=scroll;
+        scheduleTaskEngine();
+      }
+
+      /* ========================================================================
+         事件委托处理（所有交互闭环）
+         ======================================================================== */
+      function startSyncTask(platforms) {
+        if (getActiveRunningTask()) {
+          showToast('当前已有前台任务在运行，同一共享 Ego 浏览器会话需依次执行。', 'warn');
+          return;
+        }
+        const targets = platforms.map(p => {
+          const res = resolveOnlineSyncSource(p);
+          return {
+            platform: p,
+            sourceLabel: res.resume ? `${res.label} · ${res.resume.name}` : '未确定来源',
+            readable: !!(res.resume && res.resume.readable),
+            status: res.issue ? 'blocked' : 'queued',
+            step: 0,
+            reason: res.issue || ''
+          };
+        });
+        if (!targets.some(t => t.status === 'queued')) {
+          showToast('所选平台均不满足在线同步前提，请先补齐登录与可读取的简历来源。', 'warn');
+          return;
+        }
+        state.tasks.unshift({
+          id: Date.now(),
+          kind: 'sync',
+          title: '在线简历同步',
+          createdAt: '今天 ' + nowClock(),
+          paused: false,
+          snapshotRule: `${state.preferWorkbenchForOnlineSync ? '默认优先工作台简历' : '默认优先平台附件'} · 保留未涉及字段`,
+          targets
+        });
+        state.tab = 'tasks';
+        showToast('已发起前台在线简历同步任务（来源快照已固定，在 Ego 会话中按平台串行模拟）。', 'ok');
+      }
+
+      function runPlan(planId) {
+        const plan = state.plans.find(p => p.id === planId);
+        if (!plan) return;
+        if (!state.egoOnline) {
+          showToast('Ego 有界面浏览器未连接，无法发起前台任务。', 'warn');
+          return;
+        }
+        if (getActiveRunningTask()) {
+          showToast('当前已有前台任务在运行，请等待完成或先暂停。', 'warn');
+          return;
+        }
+        const targets = plan.platforms.map(p => {
+          const acc = state.accounts[p];
+          let issue = '';
+          if (!acc.loggedIn) issue = `尚未登录 ${p}`;
+          else if (plan.actionScope !== 'collect' && acc.intentStatus === 'missing') issue = `${p} 缺少投递必需求职意向`;
+          return {
+            platform: p,
+            sourceLabel: acc.intentStatus === 'ok'
+              ? `平台意向：${acc.intent.role}（${acc.intent.city}） · 附件：${plan.attachSource === 'workbench' ? '工作台上传' : '平台已有'}`
+              : '平台意向待补齐',
+            readable: true,
+            status: issue ? 'blocked' : 'queued',
+            step: 0,
+            reason: issue
+          };
+        });
+        plan.lastRunAt = '今天 ' + nowClock();
+        state.tasks.unshift({
+          id: Date.now(),
+          kind: 'plan',
+          title: `计划执行 · ${plan.name}`,
+          createdAt: '今天 ' + nowClock(),
+          paused: false,
+          snapshotRule: `${actionScopeText(plan.actionScope)} · 单次上限 ${plan.maxCount}`,
+          targets
+        });
+        state.tab = 'tasks';
+        showToast(`已发起前台执行「${plan.name}」。切到其他页面查看资料不会打断当前执行。`, 'ok');
+      }
+
+      root.addEventListener('click', (e) => {
+        const anchor=e.target.closest('a[href^="#sec-"]');if(anchor){e.preventDefault();root.querySelector(anchor.getAttribute('href'))?.scrollIntoView({block:'start'});return;}
+        if (e.target.closest('[data-stop-click]')) return;
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const raw = btn.getAttribute('data-action');
+        const parts = raw.split(':');
+        const cmd = parts[0];
+
+        if (cmd === 'goto-tab') {
+          state.tab = parts[1];
+          state.toast = null;
+          render();
+          const sc = root.querySelector('#main-scroll');
+          if (sc) sc.scrollTop = 0;
+          return;
+        }
+        if (cmd === 'goto-msg') {
+          state.activeMsgId = Number(parts[1]);
+          state.inboxFilter = 'all';
+          state.tab = 'inbox';
+          state.toast = null;
+          render();
+          return;
+        }
+        if (cmd === 'goto-job') {
+          state.activeJobId = Number(parts[1]);
+          state.jobFilterPlatform = '全部平台';
+          state.tab = 'jobs';
+          state.toast = null;
+          render();
+          return;
+        }
+        if (cmd === 'goto-iv') {
+          feedback.selected = parts[1];
+          state.tab = 'interviews';
+          state.toast = null;
+          render();
+          return;
+        }
+        if (cmd === 'close-toast') {
+          state.toast = null;
+          render();
+          return;
+        }
+        if (cmd === 'switch-demo-mode') {
+          const nextMode = state.setupCompleted ? 'onboarding' : 'ready';
+          state = createInitialState(nextMode);
+          showToast(nextMode === 'ready' ? '已载入已配置演示态，可直接体验完整日常闭环。' : '已重置为首次进入引导态。', 'info');
+          render();
+          return;
+        }
+        if (cmd === 'load-ready-demo') {
+          state = createInitialState('ready');
+          showToast('已载入已配置演示态（BOSS 已就绪，智联演示缺意向，含待确认同步冲突与薪资决策）。', 'info');
+          render();
+          return;
+        }
+        if (cmd === 'complete-setup') {
+          if (getReadyPlatformsCount() > 0) {
+            state.setupCompleted = true;
+            state.tab = 'today';
+            showToast('基础设置已完成。未自动发起同步、投递或任何对外联系。', 'ok');
+            render();
+          }
+          return;
+        }
+        if (cmd === 'toggle-ego') {
+          state.egoOnline = !state.egoOnline;
+          if (!state.egoOnline) {
+            state.tasks.forEach(t => {
+              if (t.targets.some(r => r.status === 'running' || r.status === 'queued')) {
+                t.paused = true;
+                t.targets.forEach(r => {
+                  if (r.status === 'running') {
+                    r.status = 'unknown';
+                    r.reason = 'Ego 有界面浏览器已断开，已停止派发新动作。重连后请核对页面再手动恢复。';
+                  }
+                });
+              }
+            });
+            showToast('已模拟断开 Ego 浏览器：所有前台任务立即停止派发新动作，不在后台继续运行。', 'warn');
+          } else {
+            showToast('Ego 有界面浏览器已重连。暂停或中断的任务需由你手动确认恢复，不会自动重启。', 'ok');
+          }
+          render();
+          return;
+        }
+
+        /* 岗位页操作 */
+        if (cmd === 'select-job') {
+          state.activeJobId = Number(parts[1]);
+          render();
+          return;
+        }
+        if (cmd === 'toggle-temp-filter') {
+          state.tempFilterOpen = !state.tempFilterOpen;
+          render();
+          return;
+        }
+        if (cmd === 'clear-temp-filter') {
+          state.tempFilter = { keyword: '', remoteOnly: false };
+          render();
+          return;
+        }
+        if (cmd === 'refresh-intents') {
+          PLATFORMS.forEach(p => {
+            if (state.accounts[p].loggedIn) state.accounts[p].intent.readAt = nowClock();
+          });
+          showToast('已模拟从已登录平台账号重新读取求职意向。', 'info');
+          render();
+          return;
+        }
+        if (cmd === 'fix-platform-intent') {
+          const p = parts[1];
+          state.accounts[p].intentStatus = 'ok';
+          state.accounts[p].intent = { role: '前端架构 / AI 应用研发', city: '杭州', salary: '28–45K', readAt: nowClock() };
+          showToast(`已模拟在 ${p} 官网补齐必填求职意向并重新读取，现可继续该平台投递。`, 'ok');
+          render();
+          return;
+        }
+        if (cmd === 'break-platform-intent') {
+          const p = parts[1];
+          state.accounts[p].intentStatus = 'missing';
+          showToast(`已模拟 ${p} 缺少投递必需求职意向：该平台投递已被阻断。`, 'warn');
+          render();
+          return;
+        }
+        if (cmd === 'apply-single') {
+          const job = state.jobs.find(j => j.id === Number(parts[1]));
+          if (!job) return;
+          const prereq = resolveApplyPrereq(job.platform, job.attachMode);
+          if (!prereq.ok) return;
+          job.stage = '已模拟投递';
+          job.receipt = {
+            contacted: '已发起沟通（' + nowClock() + '）',
+            onlineSubmitted: '已核对提交',
+            attachmentSent: `已模拟发出：${prereq.resume.name}`
+          };
+          state.selectedJobIds = state.selectedJobIds.filter(id => id !== job.id);
+          showToast(`已完成「${job.company} · ${job.role}」模拟投递（使用${prereq.kind === 'workbench' ? '工作台' : '平台'}附件），未访问真实平台。`, 'ok');
+          render();
+          return;
+        }
+        if (cmd === 'batch-apply') {
+          const targets = state.jobs.filter(j => state.selectedJobIds.includes(j.id) && j.stage === '待确认投递');
+          targets.forEach(job => {
+            const prereq = resolveApplyPrereq(job.platform, job.attachMode);
+            if (!prereq.ok) return;
+            job.stage = '已模拟投递';
+            job.receipt = {
+              contacted: '已发起沟通（' + nowClock() + '）',
+              onlineSubmitted: '已核对提交',
+              attachmentSent: `已模拟发出：${prereq.resume.name}`
+            };
+          });
+          state.selectedJobIds = [];
+          showToast(`已完成 ${targets.length} 个岗位的模拟批量投递，并分别记录了沟通与附件回执。`, 'ok');
+          render();
+          return;
+        }
+        if (cmd === 'verify-job-sent') {
+          const job = state.jobs.find(j => j.id === Number(parts[1]));
+          if (job) {
+            job.stage = '已模拟投递';
+            job.receipt.attachmentSent = '已核对：页面确认已发出';
+            job.reason = '已通过页面核对确认附件实际发出，无需重复投递。';
+            showToast('已记录页面核对结果：附件已实际发出。', 'ok');
+            render();
+          }
+          return;
+        }
+        if (cmd === 'verify-job-unsent') {
+          const job = state.jobs.find(j => j.id === Number(parts[1]));
+          if (job) {
+            job.stage = '待确认投递';
+            job.receipt.attachmentSent = '已核对：未发出';
+            job.reason = '已核对页面尚未发出附件，可在下方选择附件后重新投递。';
+            showToast('已退回待确认投递，可重新选择附件投递。', 'info');
+            render();
+          }
+          return;
+        }
+        if (cmd === 'end-job') {
+          const job = state.jobs.find(j => j.id === Number(parts[1]));
+          if (job) {
+            job.stage = '已结束 · 不再考虑';
+            job.endedReason = '用户手动标记不再考虑';
+            state.selectedJobIds = state.selectedJobIds.filter(id => id !== job.id);
+            showToast(`已结束「${job.company} · ${job.role}」的后续推进与跟进，保留历史记录。`, 'info');
+            render();
+          }
+          return;
+        }
+        if (cmd === 'reopen-job') {
+          const job = state.jobs.find(j => j.id === Number(parts[1]));
+          if (job) {
+            job.stage = '待确认投递';
+            showToast('已撤销本地结束标记。再次操作前仍需核对招聘平台当前状态。', 'info');
+            render();
+          }
+          return;
+        }
+
+        /* 沟通收件箱操作 */
+        if (cmd === 'inbox-filter') {
+          state.inboxFilter = parts[1];
+          render();
+          return;
+        }
+        if (cmd === 'select-msg') {
+          state.activeMsgId = Number(parts[1]);
+          render();
+          return;
+        }
+        if (cmd === 'apply-decision') {
+          const msg = state.messages.find(m => m.id === Number(parts[1]));
+          if (!msg) return;
+          const sal = state.decisionSalaryInput.trim();if(!sal||!state.decisionOnboardInput.trim()){showToast('请明确填写本次薪资与到岗答复，系统不替你作承诺。','warn');render();return;}
+          const onb = state.decisionOnboardInput.trim() || '协商确认';
+          msg.draft = `林女士您好，感谢联系！我对这个岗位很感兴趣。目前我的期望薪资在 ${sal} 左右，${onb}。方便的话可以约个时间进一步交流团队的具体业务方向。`;
+          if (state.decisionSaveAsFact) {
+            const fSal = state.facts.find(f => f.id === 'f-salary');
+            const fOnb = state.facts.find(f => f.id === 'f-onboard');
+            if (fSal && state.decisionSalaryInput.trim()) { fSal.value = sal; fSal.confirmed = true; fSal.scope = '用户对话中确认'; }
+            if (fOnb && state.decisionOnboardInput.trim()) { fOnb.value = onb; fOnb.confirmed = true; fOnb.scope = '用户对话中确认'; }
+            showToast('已填入回复草稿，并将薪资与到岗时间沉淀为「已确认个人事实」（未改动平台意向）。', 'ok');
+          } else {
+            showToast('已仅针对本次回复填入草稿，未保存到全局个人事实。', 'info');
+          }
+          render();
+          return;
+        }
+        if (cmd === 'fill-ai-draft') {
+          const msg = state.messages.find(m => m.id === Number(parts[1]));
+          if (msg && msg.aiSampleDraft) {
+            msg.draft = msg.aiSampleDraft;
+            showToast('已按已确认事实填入演示草稿（未调用真实模型，发送前可继续编辑）。', 'info');
+            render();
+          }
+          return;
+        }
+        if (cmd === 'send-msg') {
+          const msg = state.messages.find(m => m.id === Number(parts[1]));
+          if (!msg || !msg.draft.trim() || resolveReplyPrereq(msg.platform)) return;
+          msg.thread.push({ mine: true, time: nowClock(), text: msg.draft.trim() });
+          msg.draft = '';
+          msg.kind = 'done';
+          msg.status = '已模拟回复';
+          msg.hint = '已模拟发送，仅更新当前演示页面，未向招聘平台发送消息。';
+          showToast(`已模拟向「${msg.company}」发送回复。`, 'ok');
+          render();
+          return;
+        }
+
+        /* 面试与复盘操作 */
+        if(cmd==='select-iv'){feedback.selected=parts[1];feedback.error='';feedback.message='';render();return;}
+        if(cmd==='new-iv'){const note=freshNote();feedback.drafts.set(note.id,note);feedback.selected=note.id;feedback.error='';feedback.message='';render();return;}
+        if(cmd==='reload-feedback'){reloadFeedback();return;}
+        if(['insert-cue','save-iv','revert-iv','gen-iv-review','toggle-adopt'].includes(cmd)){
+          const iv=feedback.drafts.get(parts[1]);if(!iv)return;
+          if(cmd==='insert-cue'){
+            const cues=['被问到的问题与我的回答：','答得顺的地方与卡住的地方：','了解到的团队/业务新信息：','下一轮安排与反馈时间约定：'];
+            const editor=root.querySelector('[data-input="iv-raw:'+iv.id+'"]');
+            const position=editor?.selectionStart??iv.raw.length;
+            const end=editor?.selectionEnd??position;
+            const snippet=(position&&iv.raw[position-1]!=='\n'?'\n':'')+cues[Number(parts[2])]+' ';
+            iv.raw=iv.raw.slice(0,position)+snippet+iv.raw.slice(end);render();
+            const next=root.querySelector('[data-input="iv-raw:'+iv.id+'"]');next.focus();next.setSelectionRange(position+snippet.length,position+snippet.length);
+          }else if(cmd==='save-iv'){saveFeedback();}
+          else if(cmd==='revert-iv'){const saved=iv.latestSaved??iv.saved;if(saved)Object.assign(iv,saved,{saved,latestSaved:saved});feedback.error='';feedback.message='已恢复已保存的原始手记。';render();}
+          else if(cmd==='gen-iv-review'){iv.reviewGenerated=true;render();}
+          else{const action=['整理一个回答卡点的具体案例','补充项目中的量化结果与个人贡献','记下需要本人决定的下一步安排'][Number(parts[2])];iv.adoptedActions=iv.adoptedActions.includes(action)?iv.adoptedActions.filter(x=>x!==action):[...iv.adoptedActions,action];render();}
+          return;
+        }
+
+        /* 计划与前台任务操作 */
+        if(cmd==='edit-plan'){editPlan(parts[1]);return;}
+        if(cmd==='save-rules'){saveRules();return;}
+        if(cmd==='reload-plans'){loadPlans();return;}
+        if (cmd === 'toggle-plan-form') {
+          if(!state.planFormOpen){plansState.editing=null;const rules=plansState.rules||defaultRules;state.planDraft={name:'',platforms:[],materialReferences:[],useOverrides:false,actionScope:rules.actionScope,maxCount:rules.maxBatch,maxFollowUps:rules.maxFollowUps,exclusions:rules.exclusions.join(', '),replyRules:rules.replyRules.join('\n')};}
+          state.planFormOpen = !state.planFormOpen;
+          render();
+          return;
+        }
+        if (cmd === 'run-plan') {
+          runPlan(Number(parts[1]));
+          render();
+          return;
+        }
+        if (cmd === 'delete-plan') {
+          state.plans = state.plans.filter(p => p.id !== Number(parts[1]));
+          showToast('已删除该求职计划模板。', 'info');
+          render();
+          return;
+        }
+        if (cmd === 'pause-task') {
+          const task = state.tasks.find(t => t.id === Number(parts[1]));
+          if (task) {
+            task.paused = !task.paused;
+            showToast(task.paused ? '已暂停前台任务，停止派发新动作（已发出的动作无法撤回）。' : '已由你手动继续前台任务。', 'info');
+            render();
+          }
+          return;
+        }
+        if (cmd === 'sim-captcha') {
+          const task = state.tasks.find(t => t.id === Number(parts[1]));
+          const row = task && task.targets.find(r => r.status === 'running' || r.status === 'queued');
+          if (row) {
+            row.status = 'failed';
+            row.reason = `${row.platform} 触发官方安全验证，已停止操作并交给你处理。完成后请手动恢复。`;
+            showToast(`已模拟 ${row.platform} 触发安全验证中断。`, 'warn');
+            render();
+          }
+          return;
+        }
+        if (cmd === 'sim-unknown') {
+          const task = state.tasks.find(t => t.id === Number(parts[1]));
+          const row = task && task.targets.find(r => r.status === 'running' || r.status === 'queued');
+          if (row) {
+            row.status = 'unknown';
+            row.reason = '已点击保存按钮但页面响应超时，结果未知。请先核对实际页面再决定是否重试，防止重复写入。';
+            showToast('已模拟动作结果未知：需先核对页面现状。', 'warn');
+            render();
+          }
+          return;
+        }
+        if (cmd === 'resolve-conflict') {
+          const task = state.tasks.find(t => t.id === Number(parts[1]));
+          const row = task && task.targets[Number(parts[2])];
+          const choice = parts[3];
+          if (row) {
+            row.status = 'queued';
+            task.paused = true; // 遵循 ADR 0008：处理完待办不自动继续，需要用户手动点继续！
+            row.reason = choice === 'keep'
+              ? '已记录你的决定：保留平台原有业绩数字，仅更新其余字段。点击上方「手动继续」恢复执行。'
+              : '已记录你的决定：按工作台版本覆盖该经历条目。点击上方「手动继续」恢复执行。';
+            showToast('冲突已处理并回到原任务。请由你手动点击「手动继续」恢复前台浏览器操作。', 'ok');
+            render();
+          }
+          return;
+        }
+        if (cmd === 'resolve-unknown') {
+          const task = state.tasks.find(t => t.id === Number(parts[1]));
+          const row = task && task.targets[Number(parts[2])];
+          const mode = parts[3];
+          if (row) {
+            if (mode === 'done') {
+              row.status = 'complete';
+              row.step = 3;
+              row.reason = `经页面核对确认已实际保存（${nowClock()}），避免重复操作。`;
+              showToast('已记录核对结果：实际已保存。', 'ok');
+            } else {
+              task.paused = false;
+              row.status = 'queued';
+              row.step = 0;
+              row.reason = '';
+              showToast(`已重新排队执行 ${row.platform}（未修改其他已完成平台）。`, 'info');
+            }
+            render();
+          }
+          return;
+        }
+        if (cmd === 'retry-target') {
+          const task = state.tasks.find(t => t.id === Number(parts[1]));
+          const row = task && task.targets[Number(parts[2])];
+          if (row) {
+            if (!state.accounts[row.platform].loggedIn) {
+              showToast(`请先恢复 ${row.platform} 登录状态再重试。`, 'warn');
+            } else {
+              task.paused = false;
+              row.status = 'queued';
+              row.step = 0;
+              row.reason = '';
+              showToast(`已手动恢复 ${row.platform} 的前台执行。`, 'ok');
+            }
+            render();
+          }
+          return;
+        }
+
+        if(cmd==='probe-browser'){probeBrowser();return;}
+        if(cmd==='reload-resumes'){loadResumes();return;}
+        if(cmd==='real-import'){resumesState.appendTo=null;root.querySelector('#real-resume-input').click();return;}
+        if(cmd==='append-resume'){
+          resumesState.appendTo=resumesState.records.filter(x=>x.id===parts[1]).sort((a,b)=>b.version-a.version)[0]||null;
+          root.querySelector('#real-resume-input').click();return;
+        }
+        /* 平台与规则设置操作 */
+        if (cmd === 'login-platform') {
+          const p = parts[1];
+          state.accounts[p].loggedIn = true;
+          state.accounts[p].checkedAt = nowClock();
+          if (state.accounts[p].intentStatus === 'unknown') {
+            state.accounts[p].intentStatus = p === 'BOSS 直聘' ? 'ok' : 'missing';
+          }
+          showToast(`${p} 已模拟登录（未自动发起同步或投递任务）。`, 'ok');
+          render();
+          return;
+        }
+        if (cmd === 'logout-platform') {
+          const p = parts[1];
+          state.accounts[p].loggedIn = false;
+          showToast(`已模拟 ${p} 登录失效：相关发送、投递与同步将被拦截。`, 'warn');
+          render();
+          return;
+        }
+        if (cmd === 'trigger-upload') {
+          const inp = root.querySelector('#resume-file-input');
+          if (inp) inp.click();
+          return;
+        }
+        if (cmd === 'add-sample-resume') {
+          const exists = state.workbenchResumes.find(r => r.id === 'wb-sample-1');
+          if (!exists) {
+            state.workbenchResumes.unshift({
+              id: 'wb-sample-1',
+              name: '前端与AI应用开发_通用主版（示例）.pdf',
+              readable: true,
+              uploadedAt: nowClock(),
+              summary: '已解析结构化要点：6 年前端与全栈经历、React/TypeScript、Node.js 与 Agent 应用落地。'
+            });
+          }
+          state.activeWorkbenchResumeId = 'wb-sample-1';
+          showToast('已载入含解析内容的示例简历，可用于附件投递与在线简历同步。', 'ok');
+          render();
+          return;
+        }
+        if (cmd === 'remove-wb-resume') {
+          const id = parts[1];
+          state.workbenchResumes = state.workbenchResumes.filter(r => r.id !== id);
+          if (state.activeWorkbenchResumeId === id) {
+            state.activeWorkbenchResumeId = state.workbenchResumes[0] ? state.workbenchResumes[0].id : '';
+          }
+          showToast('已从工作台移除该简历。', 'info');
+          render();
+          return;
+        }
+        if (cmd === 'toggle-prefer-wb') {
+          state.preferWorkbenchForOnlineSync = !state.preferWorkbenchForOnlineSync;
+          showToast(`在线简历同步已切换为默认优先使用「${state.preferWorkbenchForOnlineSync ? '工作台上传简历' : '各平台已有附件'}」（不影响附件投递选择）。`, 'info');
+          render();
+          return;
+        }
+        if (cmd === 'toggle-sync-diff') {
+          const p = parts[1];
+          state.syncDiffOpen[p] = !state.syncDiffOpen[p];
+          render();
+          return;
+        }
+        if (cmd === 'start-sync-single') {
+          startSyncTask([parts[1]]);
+          render();
+          return;
+        }
+        if (cmd === 'start-sync-batch') {
+          startSyncTask(state.syncSelectedPlatforms);
+          render();
+          return;
+        }
+      });
+
+      root.addEventListener('change', (e) => {
+        const el = e.target;
+        if(el.id==='real-resume-input'){const file=el.files?.[0];if(file)importResume(file);return;}
+        if (el.id === 'resume-file-input') {
+          const f = el.files && el.files[0];
+          if (!f) return;
+          const id = 'wb-file-' + Date.now();
+          state.workbenchResumes.unshift({
+            id,
+            name: f.name,
+            readable: false,
+            uploadedAt: nowClock(),
+            summary: '演示原型仅记录文件名，未保留附件字节；不能用于真实投递。'
+          });
+          state.activeWorkbenchResumeId = id;
+          showToast(`已选择「${f.name}」的文件名；此演示尚未保留文件字节，不能用于真实投递。`, 'ok');
+          render();
+          return;
+        }
+
+        const raw = el.getAttribute('data-change');
+        if (!raw) return;
+        const parts = raw.split(':');
+        const cmd = parts[0];
+
+        if (cmd === 'job-platform') {
+          state.jobFilterPlatform = el.value;
+          state.selectedJobIds = [];
+          render();
+        } else if (cmd === 'temp-remote') {
+          state.tempFilter.remoteOnly = el.checked;
+          render();
+        } else if (cmd === 'toggle-job-check') {
+          const id = Number(parts[1]);
+          state.selectedJobIds = el.checked
+            ? [...new Set([...state.selectedJobIds, id])]
+            : state.selectedJobIds.filter(x => x !== id);
+          render();
+        } else if (cmd === 'set-job-attach') {
+          const job = state.jobs.find(j => j.id === Number(parts[1]));
+          if (job) { job.attachMode = parts[2]; render(); }
+        } else if (cmd === 'decision-save-fact') {
+          state.decisionSaveAsFact = el.checked;
+        } else if(cmd==='plan-material'){
+          const ref={id:parts[1],version:parts[2]};
+          const refs=state.planDraft.materialReferences||[];
+          state.planDraft.materialReferences=el.checked?[...refs.filter(x=>!(x.id===ref.id&&x.version===ref.version)),ref]:refs.filter(x=>!(x.id===ref.id&&x.version===ref.version));
+        } else if(cmd==='plan-overrides'){
+          state.planDraft.useOverrides=el.checked;render();
+        } else if(cmd==='saved-rule'){
+          plansState.rulesDraft[parts[1]]=el.value;
+        } else if (cmd === 'plan-scope') {
+          state.planDraft.actionScope = el.value;
+        } else if (cmd === 'plan-plat') {
+          const p = parts[1];
+          state.planDraft.platforms = el.checked
+            ? [...new Set([...state.planDraft.platforms, p])]
+            : state.planDraft.platforms.filter(x => x !== p);
+        } else if (cmd === 'select-wb-resume') {
+          state.activeWorkbenchResumeId = parts[1];
+          render();
+        } else if (cmd === 'toggle-sync-plat') {
+          const p = parts[1];
+          state.syncSelectedPlatforms = el.checked
+            ? [...new Set([...state.syncSelectedPlatforms, p])]
+            : state.syncSelectedPlatforms.filter(x => x !== p);
+          render();
+        } else if (cmd === 'set-sync-source') {
+          state.accounts[parts[1]].onlineSyncChoice = el.value;
+          render();
+        } else if (cmd === 'rule-scope') {
+          state.rules.actionScope = el.value;
+          showToast('已更新默认工作台执行规则（用于下次发起的任务，不影响已发起任务）。', 'info');
+          render();
+        }
+      });
+
+      root.addEventListener('input', (e) => {
+        const el = e.target;
+        const raw = el.getAttribute('data-input');
+        if (!raw) return;
+        const parts = raw.split(':');
+        const cmd = parts[0];
+
+        if (cmd === 'job-search') {
+          state.jobSearch = el.value;
+          render();
+          // 保持输入框焦点
+          const next = root.querySelector('[data-input="job-search"]');
+          if (next) { next.focus(); next.setSelectionRange(next.value.length, next.value.length); }
+        } else if (cmd === 'temp-keyword') {
+          state.tempFilter.keyword = el.value;
+          render();
+          const next = root.querySelector('[data-input="temp-keyword"]');
+          if (next) { next.focus(); next.setSelectionRange(next.value.length, next.value.length); }
+        } else if (cmd === 'decision-salary') {
+          state.decisionSalaryInput = el.value;
+        } else if (cmd === 'decision-onboard') {
+          state.decisionOnboardInput = el.value;
+        } else if (cmd === 'msg-draft') {
+          const msg = state.messages.find(m => m.id === Number(parts[1]));
+          if (msg) {
+            msg.draft = el.value;
+            const sendBtn = root.querySelector(`[data-action="send-msg:${msg.id}"]`);
+            if (sendBtn) sendBtn.disabled = !!resolveReplyPrereq(msg.platform) || !msg.draft.trim();
+          }
+        } else if(cmd==='iv-meta'){
+          feedback.drafts.get(feedback.selected)[parts[1]]=el.value;refreshFeedbackEditor();
+        } else if(cmd==='iv-raw'){
+          const iv=feedback.drafts.get(parts[1]);if(iv){iv.raw=el.value;refreshFeedbackEditor();}
+        } else if (cmd === 'plan-name') {
+          state.planDraft.name = el.value;
+        } else if (cmd === 'plan-max') {
+          state.planDraft.maxCount = el.value;
+        } else if(cmd==='plan-followups'){state.planDraft.maxFollowUps=el.value;
+        } else if(cmd==='plan-exclusions'){state.planDraft.exclusions=el.value;
+        } else if(cmd==='plan-reply'){state.planDraft.replyRules=el.value;
+        } else if(cmd==='saved-rule'){
+          const key=parts[1];plansState.rulesDraft[key]=key==='exclusions'?el.value.split(/[,，\n]/).map(x=>x.trim()).filter(Boolean):key==='replyRules'?el.value.split('\n').map(x=>x.trim()).filter(Boolean):el.value;
+        } else if (cmd === 'fact-val') {
+          const f = state.facts.find(x => x.id === parts[1]);
+          if (f) {
+            f.value = el.value;
+            f.confirmed = !!el.value.trim();
+          }
+        } else if (cmd === 'rule-max') {
+          state.rules.maxBatchCount = Math.max(1, Number(el.value) || 1);
+        } else if (cmd === 'rule-exclude') {
+          state.rules.excludeKeywords = el.value;
+        } else if (cmd === 'rule-followups') {
+          state.rules.maxFollowUps = Math.max(0, Number(el.value) || 0);
+        }
+      });
+
+      root.addEventListener('submit',event=>{if(event.target.id==='plan-form'){event.preventDefault();savePlan();}});
+      const stopReset=ctx.on('connection/reset',()=>{reloadFeedback();loadPlans();loadResumes();});
+      root.addEventListener('keydown',event=>{
+        const tab=event.target.closest('[role="tab"]');if(!tab)return;
+        const tabs=[...root.querySelectorAll('[role="tab"]')],index=tabs.indexOf(tab);
+        const next=event.key==='ArrowRight'?(index+1)%tabs.length:event.key==='ArrowLeft'?(index+tabs.length-1)%tabs.length:event.key==='Home'?0:event.key==='End'?tabs.length-1:null;
+        if(next!==null){event.preventDefault();const id=tabs[next].getAttribute('data-action').split(':')[1];state.tab=id;render();root.querySelector('#jw-tab-'+id).focus();}
+      });
+      render();reloadFeedback();loadPlans();loadResumes();probeBrowser();
+      return ()=>{disposed=true;stopReset();if(tickTimer)clearTimeout(tickTimer);for(const request of requests)request.abort();};
     }
     return {inject:['slots','locale','layout','connection'],apply(ctx){
-      const texts = {
-  "云岫科技": "云岫科技",
-  "高级前端工程师": "高级前端工程师",
-  "25–35K · 14薪": "25–35K · 14薪",
-  "上海": "上海",
-  "BOSS 直聘": "BOSS 直聘",
-  "沟通中": "沟通中",
-  "React 与复杂业务经验匹配，需确认团队职责": "React 与复杂业务经验匹配，需确认团队职责",
-  "React / TypeScript / 性能优化": "React / TypeScript / 性能优化",
-  "拾光智能": "拾光智能",
-  "AI 应用开发工程师": "AI 应用开发工程师",
-  "28–40K · 14薪": "28–40K · 14薪",
-  "杭州": "杭州",
-  "智联招聘": "智联招聘",
-  "待确认投递": "待确认投递",
-  "方向接近，需进一步确认 Agent 项目经验要求": "方向接近，需进一步确认 Agent 项目经验要求",
-  "AI 应用 / Node.js / Agent": "AI 应用 / Node.js / Agent",
-  "远山数字": "远山数字",
-  "前端研发工程师": "前端研发工程师",
-  "22–32K · 13薪": "22–32K · 13薪",
-  "远程": "远程",
-  "待跟进": "待跟进",
-  "已沟通三天，建议询问简历评估进展": "已沟通三天，建议询问简历评估进展",
-  "Vue / TypeScript / 工程化": "Vue / TypeScript / 工程化",
-  "青禾软件": "青禾软件",
-  "前端技术专家": "前端技术专家",
-  "30–45K · 15薪": "30–45K · 15薪",
-  "北京": "北京",
-  "技术方向相关，需确认管理职责和办公方式": "技术方向相关，需确认管理职责和办公方式",
-  "React / 架构 / 团队协作": "React / 架构 / 团队协作",
-  "林女士 · 招聘负责人": "林女士 · 招聘负责人",
-  "需要你决定": "需要你决定",
-  "你好，方便告知目前的期望薪资，以及最快可以到岗的时间吗？": "你好，方便告知目前的期望薪资，以及最快可以到岗的时间吗？",
-  "期望薪资与到岗时间尚未设置，AI 暂停回复，等待你的决定。": "期望薪资与到岗时间尚未设置，AI 暂停回复，等待你的决定。",
-  "您好，感谢关注。我对这个岗位很感兴趣，想先了解一下团队目前的业务方向和岗位职责。": "您好，感谢关注。我对这个岗位很感兴趣，想先了解一下团队目前的业务方向和岗位职责。",
-  "陈先生 · 招聘经理": "陈先生 · 招聘经理",
-  "AI 可回复": "AI 可回复",
-  "你好，想了解你是否有 TypeScript 和 React 相关经验？": "你好，想了解你是否有 TypeScript 和 React 相关经验？",
-  "演示资料中有 React / TypeScript 项目经历，可据此准备常规回复。": "演示资料中有 React / TypeScript 项目经历，可据此准备常规回复。",
-  "您好，有的。我有 React 和 TypeScript 项目经验，可以进一步介绍相关项目。也想了解这个岗位中 AI 应用开发的具体工作内容。": "您好，有的。我有 React 和 TypeScript 项目经验，可以进一步介绍相关项目。也想了解这个岗位中 AI 应用开发的具体工作内容。",
-  "周女士 · HR": "周女士 · HR",
-  "建议跟进": "建议跟进",
-  "简历收到啦，我先和业务负责人沟通一下。": "简历收到啦，我先和业务负责人沟通一下。",
-  "距离上一条沟通已三天，可礼貌询问进展。": "距离上一条沟通已三天，可礼貌询问进展。",
-  "您好，想跟进一下前端研发岗位的评估进展。如果需要补充项目资料，我可以配合提供。谢谢。": "您好，想跟进一下前端研发岗位的评估进展。如果需要补充项目资料，我可以配合提供。谢谢。",
-  "求职工作台": "求职工作台",
-  "今日推进": "今日推进",
-  "沟通收件箱": "沟通收件箱",
-  "岗位与投递": "岗位与投递",
-  "面试与复盘": "面试与复盘",
-  "自动任务": "自动任务",
-  "交互原型": "交互原型",
-  "全部平台": "全部平台",
-  "前端 / AI 应用开发": "前端 / AI 应用开发",
-  "不限": "不限",
-  "待设置": "待设置",
-  "整理消息与常规回复": "整理消息与常规回复",
-  "每 30 分钟": "每 30 分钟",
-  "选择岗位": "选择岗位",
-  "岗位 / 公司": "岗位 / 公司",
-  "薪资": "薪资",
-  "平台 / 地区": "平台 / 地区",
-  "进展": "进展",
-  "操作": "操作",
-  "查看匹配理由": "查看匹配理由",
-  "查看沟通": "查看沟通",
-  "没有符合条件的岗位，试试其他平台或关键词。": "没有符合条件的岗位，试试其他平台或关键词。",
-  "回复薪资与到岗时间": "回复薪资与到岗时间",
-  "云岫科技 · 高级前端工程师": "云岫科技 · 高级前端工程师",
-  "招聘方正在等待答复。这两项需要你决定，AI 已暂停回复。": "招聘方正在等待答复。这两项需要你决定，AI 已暂停回复。",
-  "查看对话": "查看对话",
-  "补上刚结束的面试反馈": "补上刚结束的面试反馈",
-  "云岫科技 · 技术一面": "云岫科技 · 技术一面",
-  "趁记忆还清楚，写下被问到的问题、回答和你的感受。": "趁记忆还清楚，写下被问到的问题、回答和你的感受。",
-  "已保存反馈": "已保存反馈",
-  "待复盘": "待复盘",
-  "填写反馈": "填写反馈",
-  "确认下一批投递": "确认下一批投递",
-  "拾光智能、青禾软件": "拾光智能、青禾软件",
-  "有两个演示岗位等待你评估，查看理由后再决定是否投递。": "有两个演示岗位等待你评估，查看理由后再决定是否投递。",
-  "评估岗位": "评估岗位",
-  "跟进三天前的沟通": "跟进三天前的沟通",
-  "远山数字 · 前端研发工程师": "远山数字 · 前端研发工程师",
-  "对方已收到简历，可礼貌询问业务评估进度。": "对方已收到简历，可礼貌询问业务评估进度。",
-  "准备跟进": "准备跟进",
-  "先推进这几件事": "先推进这几件事",
-  "按需要你决定、面试反馈和跟进时机排列": "按需要你决定、面试反馈和跟进时机排列",
-  "面试手记": "面试手记",
-  "演示日程": "演示日程",
-  "已结束，等待填写反馈": "已结束，等待填写反馈",
-  "写下今天的面试": "写下今天的面试",
-  "你的原始记录始终保留，AI 帮你找出值得补充的细节。": "你的原始记录始终保留，AI 帮你找出值得补充的细节。",
-  "自动工作": "自动工作",
-  "模拟已开启": "模拟已开启",
-  "未开启": "未开启",
-  "新建任务并主动开启后，才进入自动工作。": "新建任务并主动开启后，才进入自动工作。",
-  "配置自动任务": "配置自动任务",
-  "原型中的开关只模拟状态，不会启动浏览器或真实任务。": "原型中的开关只模拟状态，不会启动浏览器或真实任务。",
-  "接下来如何投递": "接下来如何投递",
-  "先处理已有回复，再评估新岗位；面试复盘后可以调整下一批岗位的筛选条件。": "先处理已有回复，再评估新岗位；面试复盘后可以调整下一批岗位的筛选条件。",
-  "查看岗位与投递": "查看岗位与投递",
-  "筛选沟通平台": "筛选沟通平台",
-  "常规消息按资料和规则回复；缺失信息与新增承诺交给你。": "常规消息按资料和规则回复；缺失信息与新增承诺交给你。",
-  "已模拟回复": "已模拟回复",
-  "暂无消息": "暂无消息",
-  "关联岗位：": "关联岗位：",
-  "简历：前端通用版（演示）": "简历：前端通用版（演示）",
-  "回复内容": "回复内容",
-  "点击准备回复，或直接写下你的回答。": "点击准备回复，或直接写下你的回答。",
-  "准备回复（演示）": "准备回复（演示）",
-  "已填入演示草稿，你可以继续编辑。": "已填入演示草稿，你可以继续编辑。",
-  "模拟发送回复": "模拟发送回复",
-  "已模拟发送，仅更新页面，未向招聘平台发消息。": "已模拟发送，仅更新页面，未向招聘平台发消息。",
-  "此处仅演示回复流程，尚未连接平台账号。": "此处仅演示回复流程，尚未连接平台账号。",
-  "找到值得投入的下一站": "找到值得投入的下一站",
-  "选择平台，临时调整条件，再确认一批岗位。": "选择平台，临时调整条件，再确认一批岗位。",
-  "筛选岗位平台": "筛选岗位平台",
-  "搜索岗位、公司或技术关键词": "搜索岗位、公司或技术关键词",
-  "搜索岗位": "搜索岗位",
-  "临时修改条件": "临时修改条件",
-  "本次条件：": "本次条件：",
-  "岗位方向": "岗位方向",
-  "地区 / 远程": "地区 / 远程",
-  "期望薪资": "期望薪资",
-  "应用本次条件": "应用本次条件",
-  "已更新本次条件。演示岗位固定，不会发起真实搜索。": "已更新本次条件。演示岗位固定，不会发起真实搜索。",
-  "已选择": "已选择",
-  "个岗位": "个岗位",
-  "确认并模拟批量投递": "确认并模拟批量投递",
-  "所选岗位无需重复投递，请选择待确认投递的岗位。": "所选岗位无需重复投递，请选择待确认投递的岗位。",
-  "已模拟投递": "已模拟投递",
-  "已完成模拟投递，未访问招聘平台，也未提交简历。": "已完成模拟投递，未访问招聘平台，也未提交简历。",
-  "表格中的公司、岗位与薪资均为虚构演示内容，匹配理由不代表真实评估。": "表格中的公司、岗位与薪资均为虚构演示内容，匹配理由不代表真实评估。",
-  "面试之后，先写下你的记忆": "面试之后，先写下你的记忆",
-  "自主填写是主角，AI 只在你需要时辅助补充。": "自主填写是主角，AI 只在你需要时辅助补充。",
-  "技术一面 · 演示记录": "技术一面 · 演示记录",
-  "待填写": "待填写",
-  "我的面试反馈": "我的面试反馈",
-  "面试问了什么？你怎么回答的？哪里卡住了？你对团队有什么感受？可以随意写，之后再整理。": "面试问了什么？你怎么回答的？哪里卡住了？你对团队有什么感受？可以随意写，之后再整理。",
-  "保存反馈": "保存反馈",
-  "反馈已保存在当前页面，刷新或离开工作台后将清空。": "反馈已保存在当前页面，刷新或离开工作台后将清空。",
-  "AI 辅助补充（演示）": "AI 辅助补充（演示）",
-  "建议你继续补充：\n• 哪一道题最能反映岗位要求？\n• 你的回答用了什么具体项目和结果？\n• 哪个问题还需要查证或练习？\n• 对方有没有约定下一轮或反馈时间？\n\n这些是演示追问，不会改写你的原始记录。": "建议你继续补充：\n• 哪一道题最能反映岗位要求？\n• 你的回答用了什么具体项目和结果？\n• 哪个问题还需要查证或练习？\n• 对方有没有约定下一轮或反馈时间？\n\n这些是演示追问，不会改写你的原始记录。",
-  "已有一份页面内保存的反馈。": "已有一份页面内保存的反馈。",
-  "补充提示": "补充提示",
-  "回忆线索": "回忆线索",
-  "被问到的问题与我的回答": "被问到的问题与我的回答",
-  "答得好的地方与卡住的地方": "答得好的地方与卡住的地方",
-  "岗位、团队和业务的新信息": "岗位、团队和业务的新信息",
-  "下一轮安排与后续约定": "下一轮安排与后续约定",
-  "不必填满所有项目。你写下的事实和 AI 给出的建议分开保留。": "不必填满所有项目。你写下的事实和 AI 给出的建议分开保留。",
-  "请填写任务名称。": "请填写任务名称。",
-  "请至少选择一个平台。": "请至少选择一个平台。",
-  "任务已创建，当前关闭。只有主动开启后才会变更为模拟运行状态。": "任务已创建，当前关闭。只有主动开启后才会变更为模拟运行状态。",
-  "配置新任务": "配置新任务",
-  "任务名称": "任务名称",
-  "例如：工作日沟通跟进": "例如：工作日沟通跟进",
-  "任务内容": "任务内容",
-  "寻找并筛选岗位": "寻找并筛选岗位",
-  "投递已批准的岗位": "投递已批准的岗位",
-  "选择平台": "选择平台",
-  "执行频率": "执行频率",
-  "每 2 小时": "每 2 小时",
-  "每天 09:00": "每天 09:00",
-  "回复以已确认资料为准；薪资、到岗和面试时间等新增决定交给你。投递仅处理已批准岗位。": "回复以已确认资料为准；薪资、到岗和面试时间等新增决定交给你。投递仅处理已批准岗位。",
-  "创建任务，保持关闭": "创建任务，保持关闭",
-  "取消": "取消",
-  "已关闭": "已关闭",
-  "仅演示开启状态，不会调度或执行。": "仅演示开启状态，不会调度或执行。",
-  "尚未开启，不会自动执行。": "尚未开启，不会自动执行。",
-  "开启自动任务": "开启自动任务",
-  "任务已关闭。": "任务已关闭。",
-  "已模拟开启任务，没有启动真实自动工作。": "已模拟开启任务，没有启动真实自动工作。",
-  "删除任务": "删除任务",
-  "还没有自动任务": "还没有自动任务",
-  "你可以正常使用工作台；自动工作只在你创建并开启任务后进行。": "你可以正常使用工作台；自动工作只在你创建并开启任务后进行。",
-  "创建第一个任务": "创建第一个任务",
-  "由你开启的自动工作": "由你开启的自动工作",
-  "新任务默认关闭。先配置范围，再主动开启。": "新任务默认关闭。先配置范围，再主动开启。",
-  "新建自动任务": "新建自动任务",
-  "所有任务仅存在于原型页面中。真实平台连接、任务调度和执行日志尚未接入。": "所有任务仅存在于原型页面中。真实平台连接、任务调度和执行日志尚未接入。",
-  "把沟通、投递和面试，接成下一步行动。": "把沟通、投递和面试，接成下一步行动。",
-  "返回对话": "返回对话",
-  "演示数据 · 未连接招聘平台 · AI 操作为模拟 · 页面数据刷新后清空": "演示数据 · 未连接招聘平台 · AI 操作为模拟 · 页面数据刷新后清空",
-  "工作台导航": "工作台导航",
-  "关闭提示": "关闭提示"
-};
-      Object.assign(texts,{'未保存修改':'未保存修改','恢复已保存反馈':'恢复已保存反馈','有待确认的演示岗位，请查看理由后决定是否投递。':'有待确认的演示岗位，请查看理由后决定是否投递。'});
-      Object.assign(texts,{"先准备平台账号和简历":"先准备平台账号和简历","设置完成不会自动同步、投递或开启计划。":"设置完成不会自动同步、投递或开启计划。","现在也可以先做这些":"现在也可以先做这些","记录一次面试":"记录一次面试","先写下问题、回答和感受，之后再整理复盘。":"先写下问题、回答和感受，之后再整理复盘。","填写面试反馈":"填写面试反馈","当前为交互演示。登录、附件读取和同步均使用模拟状态。":"当前为交互演示。登录、附件读取和同步均使用模拟状态。","先推进这几件事":"先推进这几件事","面试手记":"面试手记","云岫科技 · 技术一面":"云岫科技 · 技术一面","写下今天的面试":"写下今天的面试","你的原始记录始终保留，AI 帮你找出值得补充的细节。":"你的原始记录始终保留，AI 帮你找出值得补充的细节。","自动工作":"自动工作","新建任务并主动开启后，才进入自动工作。":"新建任务并主动开启后，才进入自动工作。","配置求职计划":"配置求职计划","原型中的开关只模拟状态，不会启动浏览器或真实任务。":"原型中的开关只模拟状态，不会启动浏览器或真实任务。","接下来如何投递":"接下来如何投递","先处理已有回复，再评估新岗位；面试复盘后可以调整下一批岗位的筛选条件。":"先处理已有回复，再评估新岗位；面试复盘后可以调整下一批岗位的筛选条件。","查看岗位与投递":"查看岗位与投递","平台与简历":"平台与简历","平台账号":"平台账号","模拟登录失效":"模拟登录失效","模拟登录":"模拟登录","Ego 浏览器和 DSH 模型尚未接入；本页只演示前提检查。":"Ego 浏览器和 DSH 模型尚未接入；本页只演示前提检查。","附件简历":"附件简历","选择简历文件":"选择简历文件","使用示例简历":"使用示例简历","支持选择 PDF / Word，最大 20 MB。原型只记录文件名；使用示例可体验后续流程。":"支持选择 PDF / Word，最大 20 MB。原型只记录文件名；使用示例可体验后续流程。","当前工作台简历":"当前工作台简历","还没有工作台简历。也可以切换为使用平台附件。":"还没有工作台简历。也可以切换为使用平台附件。","移除所选简历":"移除所选简历","在线简历同步":"在线简历同步","优先使用工作台上传的简历":"优先使用工作台上传的简历","默认开启。关闭后使用各平台已有附件，也可以在下方单独指定。":"默认开启。关闭后使用各平台已有附件，也可以在下方单独指定。","单独同步（演示）":"单独同步（演示）","同步所选平台（演示）":"同步所选平台（演示）","查看同步任务":"查看同步任务","完成设置不会自动发起同步或开启计划。":"完成设置不会自动发起同步或开启计划。","选择岗位":"选择岗位","暂无消息":"暂无消息","没有符合条件的岗位，试试其他平台或关键词。":"没有符合条件的岗位，试试其他平台或关键词。","常规消息按资料和规则回复；缺失信息与新增承诺交给你。":"常规消息按资料和规则回复；缺失信息与新增承诺交给你。","已模拟发送，仅更新页面，未向招聘平台发消息。":"已模拟发送，仅更新页面，未向招聘平台发消息。","回复内容":"回复内容","准备回复草稿，或直接写下你的回答。":"准备回复草稿，或直接写下你的回答。","准备回复（演示）":"准备回复（演示）","模拟发送回复":"模拟发送回复","找到值得投入的下一站":"找到值得投入的下一站","搜索岗位、公司或技术关键词":"搜索岗位、公司或技术关键词","搜索岗位":"搜索岗位","临时修改条件":"临时修改条件","本次条件：":"本次条件：","应用本次条件":"应用本次条件","已更新本次条件。演示岗位固定，不会发起真实搜索。":"已更新本次条件。演示岗位固定，不会发起真实搜索。","确认并模拟批量投递":"确认并模拟批量投递","已完成模拟投递，未访问招聘平台，也未提交简历。":"已完成模拟投递，未访问招聘平台，也未提交简历。","所有岗位和匹配理由均为虚构演示。附件投递不要求先同步在线简历。":"所有岗位和匹配理由均为虚构演示。附件投递不要求先同步在线简历。","面试之后，先写下你的记忆":"面试之后，先写下你的记忆","云岫科技 · 高级前端工程师":"云岫科技 · 高级前端工程师","技术一面 · 演示记录":"技术一面 · 演示记录","我的面试反馈":"我的面试反馈","面试问了什么？你怎么回答的？哪里卡住了？你对团队有什么感受？可以随意写，之后再整理。":"面试问了什么？你怎么回答的？哪里卡住了？你对团队有什么感受？可以随意写，之后再整理。","保存反馈":"保存反馈","反馈已保存在当前页面，刷新或离开工作台后将清空。":"反馈已保存在当前页面，刷新或离开工作台后将清空。","AI 辅助补充（演示）":"AI 辅助补充（演示）","建议你继续补充：\\n• 哪一道题最能反映岗位要求？\\n• 你的回答用了什么具体项目和结果？\\n• 哪个问题还需要查证或练习？\\n• 对方有没有约定下一轮或反馈时间？\\n\\n这些是演示追问，不会改写你的原始记录。":"建议你继续补充：\\n• 哪一道题最能反映岗位要求？\\n• 你的回答用了什么具体项目和结果？\\n• 哪个问题还需要查证或练习？\\n• 对方有没有约定下一轮或反馈时间？\\n\\n这些是演示追问，不会改写你的原始记录。","已有一份页面内保存的反馈。":"已有一份页面内保存的反馈。","恢复已保存反馈":"恢复已保存反馈","补充提示":"补充提示","回忆线索":"回忆线索","不必填满所有项目。你写下的事实和 AI 给出的建议分开保留。":"不必填满所有项目。你写下的事实和 AI 给出的建议分开保留。","单次同步任务":"单次同步任务","模拟当前平台中断":"模拟当前平台中断","重试未完成平台（演示）":"重试未完成平台（演示）","处理前提设置":"处理前提设置","还没有同步任务":"还没有同步任务","在平台与简历中选择来源，按需发起一次同步。":"在平台与简历中选择来源，按需发起一次同步。","去同步简历":"去同步简历","计划名称":"计划名称","计划内容":"计划内容","执行频率":"执行频率","取消":"取消","任务与计划":"任务与计划","求职计划":"求职计划","新建求职计划":"新建求职计划","删除":"删除","创建第一个计划":"创建第一个计划","求职工作台":"求职工作台","把沟通、投递和面试，接成下一步行动。":"把沟通、投递和面试，接成下一步行动。","返回对话":"返回对话","演示数据 · 未连接招聘平台 · AI 操作为模拟 · 页面数据刷新后清空":"演示数据 · 未连接招聘平台 · AI 操作为模拟 · 页面数据刷新后清空","工作台导航":"工作台导航","关闭提示":"关闭提示"});
-      ctx.effect(()=>ctx.locale.register('job-workbench','zh',texts));
-      ctx.effect(()=>ctx.locale.register('job-workbench','en',{...texts,'求职工作台':'Job workbench','今日推进':'Today','沟通收件箱':'Inbox','岗位与投递':'Applications','面试与复盘':'Interviews','自动任务':'Automation','任务与计划':'Tasks & plans','平台与简历':'Platforms & resumes','交互原型':'Interactive prototype'}));
-      const t=ctx.locale.bind('job-workbench');
       function App(){
-        R.useSyncExternalStore(fn=>ctx.locale.subscribe(fn),()=>ctx.locale.getSnapshot());
-        const platforms=['BOSS 直聘','智联招聘'];
-        const [tab,setTab]=R.useState('today'),[platform,setPlatform]=R.useState('全部平台');
-        const [query,setQuery]=R.useState(''),[jobs,setJobs]=R.useState(jobsSeed),[selected,setSelected]=R.useState([]);
-        const [msgId,setMsgId]=R.useState(1),[drafts,setDrafts]=R.useState({}),[sent,setSent]=R.useState({});
-        const [notice,setNotice]=R.useState(''),[filters,setFilters]=R.useState(false);
-        const [terms,setTerms]=R.useState({role:'',city:'',salary:''});
-        const feedbackState=useFeedback(ctx);
-        const feedback=feedbackState.current.raw,saved=feedbackState.current.saved?.raw||'';
-        const [suggestion,setSuggestion]=R.useState('');
-        const [taskForm,setTaskForm]=R.useState(false),[taskName,setTaskName]=R.useState('');
-        const [taskPlatforms,setTaskPlatforms]=R.useState(['BOSS 直聘']),[taskType,setTaskType]=R.useState('整理消息与常规回复');
-        const [frequency,setFrequency]=R.useState('每 30 分钟'),[tasks,setTasks]=R.useState([]),[error,setError]=R.useState('');
-        const [accounts,setAccounts]=R.useState({});
-        const [resumes,setResumes]=R.useState([]),[resumeId,setResumeId]=R.useState('');
-        const [preferUpload,setPreferUpload]=R.useState(true),[sourceChoices,setSourceChoices]=R.useState({});
-        const [syncPlatforms,setSyncPlatforms]=R.useState(platforms),[syncJobs,setSyncJobs]=R.useState([]);
-        const [setupCompleted,setSetupCompleted]=R.useState(false),[settingsTarget,setSettingsTarget]=R.useState('');
-        const uploadRef=R.useRef(null),settingsRefs=R.useRef({}),rootRef=R.useRef(null);
-        const tr=s=>t(s);
-        const go=id=>{setTab(id);setNotice('');if(rootRef.current)rootRef.current.scrollTop=0;if(id==='inbox')setPlatform('全部平台');};
-        const badge=(s,kind='')=>h('span',{className:'jw-badge '+kind},tr(s));
-        const btn=(s,fn,primary=false,props={})=>h('button',{type:'button',className:'jw-btn'+(primary?' jw-primary':''),onClick:fn,...props},tr(s));
-        const title=(name,sub)=>h('div',{className:'jw-sectionhead'},h('h2',null,tr(name)),sub&&h('div',{className:'jw-sub'},tr(sub)));
-        const field=(label,child,wide=false)=>h('label',{key:label,className:'jw-field'+(wide?' wide':'')},h('span',null,tr(label)),child);
-        const section=(name,sub,children,refName)=>h('section',{className:'jw-surface jw-pad jw-section',tabIndex:-1,ref:el=>{if(refName)settingsRefs.current[refName]=el;}},title(name,sub),...children);
-        const selectOptions=(label,value,update,items)=>h('select',{'aria-label':tr(label),value,onChange:e=>update(e.target.value)},...items.map(([value,text])=>h('option',{key:value,value},tr(text))));
-        const selection=label=>selectOptions(label,platform,value=>{setPlatform(value);setSelected([]);},['全部平台',...platforms].map(p=>[p,p]));
-        const shownJobs=jobs.filter(j=>(platform==='全部平台'||platform===j.platform)&&[j.company,j.role,j.skills,j.place].join(' ').toLowerCase().includes(query.toLowerCase()));
-        const changedTerms=(terms.role||'岗位方向未设置')+' · '+(terms.city||'地区未设置')+' · '+(terms.salary||'薪资未设置');
-        const sampleResume={id:'workbench-sample',name:'前端与 AI 应用开发版（示例）.pdf',readable:true,kind:'workbench',summary:'虚构示例资料：React / TypeScript 业务开发、Node.js 服务与 AI 应用项目。此内容只用于体验原型。'};
-        const clock=()=>new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});
-        function sourceFor(name){
-          const choice=sourceChoices[name]||'default';
-          const kind=choice==='default'?(preferUpload?'workbench':'platform'):choice;
-          const resume=kind==='workbench'?resumes.find(r=>r.id===resumeId):accounts[name]?.attachment;
-          return {kind,resume,label:kind==='workbench'?'工作台上传':'平台已有附件'};
-        }
-        function platformIssue(name,needsResume=true){
-          if(!accounts[name]?.loggedIn)return '请先登录 '+name;
-          if(!needsResume)return '';
-          const source=sourceFor(name);
-          if(!source.resume)return source.kind==='workbench'?'请上传或选择工作台简历，或切换为平台附件':'请先选择 '+name+' 的平台附件';
-          if(!source.resume.readable)return '所选文件尚未解析；请使用示例简历体验同步';
-          return '';
-        }
-        const readyPlatforms=platforms.filter(name=>!platformIssue(name));
-        const loggedPlatforms=platforms.filter(name=>accounts[name]?.loggedIn);
-        const syncBusy=syncJobs.some(job=>job.targets.some(row=>['queued','running'].includes(row.status)));
-        const openSettings=(target='accounts')=>{setSettingsTarget(target);go('settings');};
-        const openPlan=()=>{go('tasks');setTaskForm(true);setError('');};
-        const setupLink=(label='去补齐设置',target='accounts')=>btn(label,()=>openSettings(target));
-        const issueBox=issues=>issues.length?h('div',{className:'jw-state'},h('div',{className:'jw-between jw-wrap'},h('div',null,...issues.map((issue,index)=>h('div',{key:index},tr(issue)))),setupLink())):null;
+        const hostRef = R.useRef(null);
         R.useEffect(()=>{
-          setTasks(current=>{
-            let changed=false;
-            const next=current.map(task=>{
-              if(!task.enabled||!planIssues(task).length)return task;
-              changed=true;
-              return {...task,enabled:false};
-            });
-            return changed?next:current;
-          });
-        },[accounts,resumes,resumeId,preferUpload,sourceChoices]);
-        R.useEffect(()=>{
-          if(tab!=='settings'||!settingsTarget)return;
-          const target=settingsRefs.current[settingsTarget];
-          if(target){target.scrollIntoView({block:'start',behavior:'auto'});target.focus({preventScroll:true});}
-          setSettingsTarget('');
-        },[tab,settingsTarget]);
-        R.useEffect(()=>{
-          const job=syncJobs.find(item=>!item.paused&&item.targets.some(row=>['queued','running'].includes(row.status)));
-          if(!job)return;
-          const row=job.targets.find(item=>['queued','running'].includes(item.status));
-          const timer=setTimeout(()=>{
-            setSyncJobs(current=>current.map(item=>item.id!==job.id?item:{...item,targets:item.targets.map(target=>{
-              if(target.platform!==row.platform)return target;
-              if(!accounts[target.platform]?.loggedIn)return {...target,status:'failed',reason:'演示登录状态已失效，恢复登录后可重试。'};
-              if(target.status==='queued')return {...target,status:'running',step:0};
-              return target.step>=3?{...target,status:'complete',finishedAt:clock()}:{...target,step:target.step+1};
-            })}));
-          },1050);
-          return ()=>clearTimeout(timer);
-        },[syncJobs,accounts]);
-        function simulateLogin(name){
-          setAccounts(current=>({...current,[name]:{
-            ...current[name],loggedIn:true,checkedAt:clock(),
-            attachment:current[name]?.attachment||{id:'platform-'+name,name:name+'专用版（示例）.pdf',readable:true,kind:'platform',summary:'虚构平台附件：'+name+'上的独立简历版本，用于演示来源选择。'}
-          }}));
-          setNotice(name+' 已模拟登录，并载入该平台的示例附件。未访问真实平台。');
-        }
-        function addSample(){
-          setResumes(current=>current.some(r=>r.id===sampleResume.id)?current:[...current,sampleResume]);
-          setResumeId(sampleResume.id);
-          setNotice('已载入虚构示例简历，可继续体验来源选择与同步。');
-        }
-        function chooseFile(event){
-          const file=event.target.files?.[0];
-          if(!file)return;
-          if(file.size>20*1024*1024){setNotice('请选择不超过 20 MB 的简历文件。');event.target.value='';return;}
-          if(!/\.(pdf|doc|docx)$/i.test(file.name)){setNotice('请选择 PDF、DOC 或 DOCX 文件。');event.target.value='';return;}
-          const resume={id:'file-'+Date.now(),name:file.name,readable:false,kind:'workbench'};
-          setResumes(current=>[...current,resume]);setResumeId(resume.id);
-          setNotice('已选择文件名。原型不会上传或解析文件正文；可使用示例简历体验后续流程。');
-          event.target.value='';
-        }
-        function completeSetup(){
-          if(!readyPlatforms.length){setNotice('至少需要一个已模拟登录的平台和一份可读取的所选简历。');return;}
-          setSetupCompleted(true);go('today');
-          setNotice('基础设置已完成。你可以主动发起同步或创建计划；没有启动自动操作。');
-        }
-        function startSync(names){
-          if(syncBusy)return;
-          if(!names.some(name=>!platformIssue(name))){setNotice('请先补齐所选平台的登录和简历来源。');return;}
-          const targets=names.map(name=>{
-            const source=sourceFor(name),reason=platformIssue(name);
-            return {platform:name,source:source.resume?{...source.resume,label:source.label}:null,status:reason?'blocked':'queued',reason,step:0};
-          });
-          const job={id:Date.now(),createdAt:clock(),paused:false,targets};
-          setSyncJobs(current=>[job,...current]);setNotice('已创建单次演示任务，将逐个平台模拟填写、保存和核对。');
-        }
-        function retrySync(job){
-          if(syncBusy)return;
-          setSyncJobs(current=>current.map(item=>item.id!==job.id?item:{...item,paused:false,targets:item.targets.map(row=>{
-            if(!['failed','blocked'].includes(row.status))return row;
-            if(!row.source?.readable)return row;
-            if(!accounts[row.platform]?.loggedIn)return {...row,reason:'请先恢复该平台登录，再重试。'};
-            return {...row,status:'queued',reason:'',step:0};
-          })}));
-        }
-        function onboarding(){
-          const steps=[
-            {name:'登录一个招聘平台',body:'先选择你要使用的平台。只配置一个也可以开始。',done:loggedPlatforms.length>0,action:()=>openSettings('accounts'),button:loggedPlatforms.length?'管理平台':'去登录'},
-            {name:'准备一份可用简历',body:'上传到工作台，或使用平台已有附件。原型可直接载入示例。',done:readyPlatforms.length>0,action:()=>openSettings('resumes'),button:readyPlatforms.length?'查看简历':'准备简历'},
-            {name:'确定各平台使用的来源',body:'默认以工作台上传的简历为准；平台也有附件时，会明确展示最终来源。',done:false,action:()=>openSettings('sources'),button:'检查来源'}
-          ];
-          return h('div',{className:'jw-grid'},
-            h('section',null,title('先准备平台账号和简历','完成基础设置后，就能发起同步、处理沟通和配置求职计划。'),
-              h('ol',{className:'jw-surface jw-steps'},...steps.map((step,index)=>h('li',{className:'jw-setup-step',key:step.name},
-                h('span',{className:'jw-step-number','aria-hidden':true},step.done?h(Icon,{name:'check',size:18}):index+1),
-                h('div',{className:'jw-grow'},h('div',{className:'jw-tagline'},h('h3',null,tr(step.name)),badge(step.done?'已就绪':'待完成',step.done?'good':'')),h('p',{className:'jw-sub'},tr(step.body))),
-                btn(step.button,step.action)
-              ))),
-              h('div',{className:'jw-row jw-wrap jw-section-actions'},btn(loggedPlatforms.length||resumes.length?'继续设置':'开始设置',()=>openSettings(loggedPlatforms.length?'resumes':'accounts'),true),h('span',{className:'jw-sub'},tr('设置完成不会自动同步、投递或开启计划。')))
-            ),
-            h('aside',null,section('现在也可以先做这些','无需连接招聘平台。',[
-              h('h3',{key:'title'},tr('记录一次面试')),
-              h('p',{className:'jw-sub',key:'body'},tr('先写下问题、回答和感受，之后再整理复盘。')),
-              btn('填写面试反馈',()=>go('interviews')),
-              h('hr',{className:'jw-divider',key:'line'}),
-              h('small',{key:'note'},tr('当前为交互演示。登录、附件读取和同步均使用模拟状态。'))
-            ]))
-          );
-        }
-        function workflowToday(){const rows=[{icon:'chat',name:'回复薪资与到岗时间',company:'云岫科技 · 高级前端工程师',body:'招聘方正在等待答复。这两项需要你决定，AI 已暂停回复。',status:'需要你决定',kind:'warn',button:'查看对话',action:()=>{setMsgId(1);go('inbox');}},{icon:'note',name:'补上刚结束的面试反馈',company:'云岫科技 · 技术一面',body:'趁记忆还清楚，写下被问到的问题、回答和你的感受。',status:saved?'已保存反馈':'待复盘',button:'填写反馈',action:()=>go('interviews')},{icon:'bag',name:'确认下一批投递',company:jobs.filter(j=>j.stage==='待确认投递').map(j=>j.company).join('、'),body:'有待确认的演示岗位，请查看理由后决定是否投递。',status:'待确认投递',button:'评估岗位',action:()=>go('jobs')},{icon:'calendar',name:'跟进三天前的沟通',company:'远山数字 · 前端研发工程师',body:'对方已收到简历，可礼貌询问业务评估进度。',status:'建议跟进',button:'准备跟进',action:()=>{setMsgId(3);go('inbox');}}];return h('div',{className:'jw-grid'},h('div',null,title('先推进这几件事','按需要你决定、面试反馈和跟进时机排列'),h('div',{className:'jw-surface'},...rows.filter(x=>(x.name!=='确认下一批投递'||jobs.some(j=>j.stage==='待确认投递'))&&(x.name!=='回复薪资与到岗时间'||!sent[1])&&(x.name!=='跟进三天前的沟通'||!sent[3])).map(x=>h('article',{className:'jw-item',key:x.name},h('span',{className:'jw-symbol'},h(Icon,{name:x.icon})),h('div',{className:'jw-grow'},h('div',{className:'jw-tagline'},h('h3',null,tr(x.name)),badge(x.status,x.kind)),h('small',null,tr(x.company)),h('p',null,tr(x.body)),h('button',{className:'jw-link',onClick:x.action},tr(x.button),' ',h(Icon,{name:'arrow',size:14}))))))),h('aside',null,h('section',{className:'jw-surface jw-pad jw-section'},h('div',{className:'jw-between'},h('h2',null,tr('面试手记')),badge('演示日程')),h('div',{className:'jw-timeline'},h('time',null,'14:00'),h('div',null,h('h3',null,tr('云岫科技 · 技术一面')),h('p',{className:'jw-sub'},tr(saved?'已保存反馈':'已结束，等待填写反馈')),btn('写下今天的面试',()=>go('interviews')))),h('hr',{className:'jw-divider'}),h('p',{className:'jw-sub'},tr('你的原始记录始终保留，AI 帮你找出值得补充的细节。'))),h('section',{className:'jw-surface jw-pad jw-section'},h('div',{className:'jw-between'},h('h2',null,tr('自动工作')),badge(tasks.some(x=>x.enabled)?'模拟已开启':'未开启')),h('p',{className:'jw-sub'},tr('新建任务并主动开启后，才进入自动工作。')),btn('配置求职计划',openPlan),h('hr',{className:'jw-divider'}),h('small',null,tr('原型中的开关只模拟状态，不会启动浏览器或真实任务。'))),h('div',{className:'jw-pad'},h('h3',null,tr('接下来如何投递')),h('p',{className:'jw-sub'},tr('先处理已有回复，再评估新岗位；面试复盘后可以调整下一批岗位的筛选条件。')),h('button',{className:'jw-link',onClick:()=>go('jobs')},tr('查看岗位与投递'),' ',h(Icon,{name:'arrow',size:14})))));}
-        function today(){
-          if(!setupCompleted)return onboarding();
-          const unavailable=platforms.filter(name=>platformIssue(name));
-          return h(R.Fragment,null,
-            unavailable.length>0&&h('div',{className:'jw-state'},h('div',{className:'jw-between jw-wrap'},h('div',null,h('strong',null,tr(readyPlatforms.length?'部分平台还需补齐设置':'当前没有已就绪的平台')),h('div',{className:'jw-sub'},unavailable.map(name=>name+'：'+platformIssue(name)).join('；'))),setupLink())),
-            workflowToday()
-          );
-        }
-        function settingsPage(){
-          const chosen=resumes.find(r=>r.id===resumeId);
-          const selectedReady=syncPlatforms.filter(name=>!platformIssue(name));
-          const latestFor=name=>syncJobs.flatMap(job=>job.targets).find(row=>row.platform===name);
-          return h(R.Fragment,null,
-            title('平台与简历','账号、简历和同步来源在这里统一设置。只配置你要使用的平台。'),
-            section('平台账号','以下登录与附件均为演示，不会打开真实招聘平台。',[
-              ...platforms.map(name=>h('div',{className:'jw-account-row',key:name},
-                h('div',{className:'jw-grow'},h('div',{className:'jw-tagline'},h('h3',null,name),badge(accounts[name]?.loggedIn?'模拟已登录':'未登录',accounts[name]?.loggedIn?'good':'warn')),h('div',{className:'jw-sub'},accounts[name]?.loggedIn?'演示账号 · 上次检查 '+accounts[name].checkedAt:'登录后可查看平台已有附件并发起任务')),
-                accounts[name]?.loggedIn?btn('模拟登录失效',()=>setAccounts(current=>({...current,[name]:{...current[name],loggedIn:false}})),false,{'aria-label':'模拟登录失效 '+name}):btn('模拟登录',()=>simulateLogin(name),true,{'aria-label':'模拟登录 '+name})
-              )),
-              h('p',{className:'jw-sub jw-section-actions',key:'environment'},tr('Ego 浏览器和 DSH 模型尚未接入；本页只演示前提检查。'))
-            ],'accounts'),
-            section('附件简历','工作台简历可跨平台使用，平台附件保留各自的版本。',[
-              h('div',{className:'jw-row jw-wrap',key:'buttons'},btn('选择简历文件',()=>uploadRef.current?.click(),true),btn('使用示例简历',addSample),h('input',{ref:uploadRef,type:'file',accept:'.pdf,.doc,.docx',hidden:true,onChange:chooseFile,'aria-label':'选择简历文件'})),
-              h('p',{className:'jw-sub jw-section-actions',key:'help'},tr('支持选择 PDF / Word，最大 20 MB。原型只记录文件名；使用示例可体验后续流程。')),
-              resumes.length?field('当前工作台简历',selectOptions('当前工作台简历',resumeId,setResumeId,resumes.map(r=>[r.id,r.name]))):h('div',{className:'jw-inline-empty',key:'empty'},tr('还没有工作台简历。也可以切换为使用平台附件。')),
-              chosen&&h('div',{className:'jw-rule',key:'chosen'},badge(chosen.readable?'示例资料可用':'尚未解析',chosen.readable?'good':'warn'),h('p',{className:'jw-sub jw-section-actions'},chosen.summary||'未读取文件正文，不会据此生成内容或填表。'),btn('移除所选简历',()=>{setResumes(current=>current.filter(r=>r.id!==resumeId));setResumeId('');})),
-              ...platforms.map(name=>h('div',{className:'jw-rule',key:name},h('strong',null,name+' · 平台附件'),h('div',{className:'jw-sub'},accounts[name]?.loggedIn?(accounts[name].attachment?.name||'尚未选择平台附件'):'登录后查看该平台附件')))
-            ],'resumes'),
-            section('在线简历同步','将选定简历的内容填写到平台在线表单。平台已有附件保留原样。',[
-              h('div',{className:'jw-between jw-wrap jw-source-policy',key:'policy'},h('div',null,h('h3',{id:'jw-source-policy-label'},tr('优先使用工作台上传的简历')),h('p',{className:'jw-sub',id:'jw-source-policy-help'},tr('默认开启。关闭后使用各平台已有附件，也可以在下方单独指定。'))),h('button',{className:'jw-switch',type:'button',role:'switch','aria-labelledby':'jw-source-policy-label','aria-describedby':'jw-source-policy-help','aria-checked':preferUpload,onClick:()=>setPreferUpload(value=>!value)},h('span'))),
-              h('div',{className:'jw-sync-list',key:'platforms'},...platforms.map(name=>{
-                const source=sourceFor(name),issue=platformIssue(name),last=latestFor(name);
-                const conflict=!!accounts[name]?.attachment&&!!chosen;
-                return h('article',{className:'jw-sync-row',key:name},
-                  h('div',{className:'jw-between jw-wrap'},
-                    h('label',{className:'jw-checkbox'},h('input',{type:'checkbox',checked:syncPlatforms.includes(name),onChange:e=>setSyncPlatforms(current=>e.target.checked?[...current,name]:current.filter(p=>p!==name))}),h('strong',null,name)),
-                    badge(issue?'需补齐设置':'可发起同步',issue?'warn':'good')
-                  ),
-                  field(name+' 的同步来源',selectOptions(name+' 的同步来源',sourceChoices[name]||'default',value=>setSourceChoices(current=>({...current,[name]:value})),[['default','跟随默认：'+(preferUpload?'工作台上传':'平台附件')],['workbench','工作台上传的简历'],['platform','该平台已有附件']])),
-                  h('div',{className:'jw-source-result'},h('strong',null,'本次以'+source.label+'为准'),h('div',null,source.resume?.name||'尚未选择可用简历')),
-                  conflict&&h('p',{className:'jw-sub'},'平台也有附件：'+accounts[name].attachment.name+'。本次按上方所选来源填写，不合并两份内容。'),
-                  issue&&h('p',{className:'jw-field-error'},issue),
-                  h('div',{className:'jw-between jw-wrap'},h('small',null,last?'最近任务：'+syncRowLabel(last):'尚未发起同步'),btn('单独同步（演示）',()=>startSync([name]),false,{disabled:!!issue||syncBusy,title:issue||undefined,'aria-label':'单独同步 '+name+'（演示）'}))
-                );
-              })),
-              h('div',{className:'jw-row jw-wrap jw-section-actions',key:'batch'},btn('同步所选平台（演示）',()=>startSync(syncPlatforms),true,{disabled:!selectedReady.length||syncBusy}),syncJobs.length>0&&btn('查看同步任务',()=>go('tasks'))),
-              h('p',{className:'jw-sub jw-section-actions',key:'summary'},syncBusy?'已有演示同步任务进行中，可到任务与计划查看。':'已选择 '+syncPlatforms.length+' 个平台，'+selectedReady.length+' 个满足条件；未就绪平台会记录阻塞原因。')
-            ],'sources'),
-            h('div',{className:'jw-between jw-wrap jw-setup-footer'},h('div',null,h('strong',null,readyPlatforms.length+' 个平台已具备演示条件'),h('div',{className:'jw-sub'},tr('完成设置不会自动发起同步或开启计划。'))),btn(setupCompleted?'保存设置，返回首页':'确认来源，完成设置',completeSetup,true,{disabled:!readyPlatforms.length}))
-          );
-        }
-        function jobTable(list){return h('div',{className:'jw-surface jw-tablewrap'},h('table',null,h('thead',null,h('tr',null,...['选择岗位','岗位 / 公司','薪资','平台 / 地区','进展','操作'].map(x=>h('th',{key:x},tr(x))))),h('tbody',null,...list.map(j=>h('tr',{key:j.id},h('td',null,h('input',{type:'checkbox','aria-label':tr('选择岗位')+' '+j.company,checked:selected.includes(j.id),onChange:e=>setSelected(e.target.checked?[...selected,j.id]:selected.filter(id=>id!==j.id))})),h('td',null,h('strong',null,tr(j.role)),h('div',{className:'jw-sub'},tr(j.company)),h('small',null,j.skills)),h('td',null,j.pay),h('td',null,tr(j.platform),h('div',{className:'jw-sub'},tr(j.place))),h('td',null,badge(j.stage,j.stage==='待确认投递'?'warn':'brand')),h('td',null,h('button',{className:'jw-link',onClick:()=>{if(j.stage==='待确认投递'){setSelected([...new Set([...selected,j.id])]);setNotice(tr(j.reason));}else{const linked=messages.find(m=>m.company===j.company);if(linked){setMsgId(linked.id);go('inbox');}else{setNotice(tr('暂无消息'));}}}},tr(j.stage==='待确认投递'?'查看匹配理由':messages.some(m=>m.company===j.company)?'查看沟通':'暂无消息'))))))),!list.length&&h('div',{className:'jw-empty'},tr('没有符合条件的岗位，试试其他平台或关键词。')));}
-        function inbox(){
-          const visible=messages.filter(x=>platform==='全部平台'||x.platform===platform),m=visible.find(x=>x.id===msgId)||visible[0];
-          const prepareIssue=platformIssue(m.platform),sendIssue=platformIssue(m.platform,false);
-          const source=sourceFor(m.platform);
-          return h(R.Fragment,null,
-            h('div',{className:'jw-toolbar'},selection('筛选沟通平台'),h('span',{className:'jw-sub'},tr('常规消息按资料和规则回复；缺失信息与新增承诺交给你。'))),
-            h('div',{className:'jw-split'},
-              h('div',{className:'jw-surface jw-chatlist'},...visible.map(x=>h('button',{key:x.id,'aria-pressed':x.id===m.id,onClick:()=>{setMsgId(x.id);setNotice('');}},h('div',{className:'jw-between'},h('strong',null,tr(x.company)),badge(sent[x.id]?'已模拟回复':x.status,x.id===1?'warn':'')),h('div',{className:'jw-sub'},tr(x.role)),h('small',null,tr(x.platform)),h('p',{className:'jw-sub jw-section-actions'},tr(x.text))))),
-              h('section',{className:'jw-surface jw-pad'},
-                h('div',{className:'jw-between jw-wrap'},h('div',null,h('h2',null,tr(m.company)),h('div',{className:'jw-sub'},tr(m.person))),badge(m.platform)),
-                h('div',{className:'jw-rule'},'关联岗位：'+m.role+' · 简历：'+(source.resume?.name||'待选择')),
-                issueBox(prepareIssue?[prepareIssue]:[]),
-                h('div',{className:'jw-chat'},h('div',{className:'jw-bubble'},tr(m.text)),...(sent[m.id]||[]).map((text,index)=>h('div',{className:'jw-bubble mine',key:index},text))),
-                h('div',{className:'jw-state'},sent[m.id]?.length?tr('已模拟发送，仅更新页面，未向招聘平台发消息。'):tr(m.hint)),
-                field('回复内容',h('textarea',{'aria-label':tr('回复内容'),value:drafts[m.id]||'',placeholder:tr('准备回复草稿，或直接写下你的回答。'),onChange:e=>setDrafts({...drafts,[m.id]:e.target.value})})),
-                h('div',{className:'jw-row jw-wrap jw-section-actions'},
-                  btn('准备回复（演示）',()=>{setDrafts({...drafts,[m.id]:tr(m.draft)});setNotice('已填入固定演示草稿，未调用模型，也未读取所选文件正文。');},false,{disabled:!!prepareIssue||!!(drafts[m.id]||'').trim(),title:prepareIssue||undefined}),
-                  btn('模拟发送回复',()=>{if(sendIssue)return;setSent({...sent,[m.id]:[...(sent[m.id]||[]),drafts[m.id]]});setDrafts({...drafts,[m.id]:''});setNotice(tr('已模拟发送，仅更新页面，未向招聘平台发消息。'));},true,{disabled:!!sendIssue||!(drafts[m.id]||'').trim(),title:sendIssue||undefined})
-                )
-              )
-            )
-          );
-        }
-        function jobPage(){
-          const selectedJobs=jobs.filter(job=>selected.includes(job.id)&&job.stage==='待确认投递');
-          const issues=[...new Set(selectedJobs.map(job=>platformIssue(job.platform)).filter(Boolean))];
-          return h(R.Fragment,null,title('找到值得投入的下一站','先补齐目标平台的登录与简历，再确认一批岗位。'),
-            h('div',{className:'jw-toolbar'},selection('筛选岗位平台'),h('input',{className:'jw-search',placeholder:tr('搜索岗位、公司或技术关键词'),'aria-label':tr('搜索岗位'),value:query,onChange:e=>{setQuery(e.target.value);setSelected([]);}}),btn('临时修改条件',()=>setFilters(!filters),false,{'aria-expanded':filters})),
-            h('div',{className:'jw-sub',style:{marginBottom:18}},tr('本次条件：'),changedTerms),
-            filters&&h('section',{className:'jw-surface jw-pad jw-section'},h('div',{className:'jw-fields'},...Object.entries({role:'岗位方向',city:'地区 / 远程',salary:'期望薪资'}).map(([key,label])=>field(label,h('input',{value:terms[key],onChange:e=>setTerms({...terms,[key]:e.target.value})})))),h('div',{className:'jw-row jw-section-actions'},btn('应用本次条件',()=>{setFilters(false);setNotice(tr('已更新本次条件。演示岗位固定，不会发起真实搜索。'));},true))),
-            !selectedJobs.length&&loggedPlatforms.length===0&&issueBox(['请先登录要投递的平台。浏览演示岗位不受影响。']),
-            jobTable(shownJobs),issueBox(issues),
-            h('div',{className:'jw-between jw-wrap jw-section-actions'},h('span',{className:'jw-sub'},'已选择 '+selected.length+' 个岗位'),btn('确认并模拟批量投递',()=>{
-              if(issues.length)return;
-              if(!selectedJobs.length){setNotice('请选择待确认投递的岗位。');return;}
-              setJobs(current=>current.map(job=>selectedJobs.some(j=>j.id===job.id)?{...job,stage:'已模拟投递'}:job));setSelected([]);setNotice(tr('已完成模拟投递，未访问招聘平台，也未提交简历。'));
-            },true,{disabled:!selectedJobs.length||!!issues.length})),
-            h('div',{className:'jw-footer'},tr('所有岗位和匹配理由均为虚构演示。附件投递不要求先同步在线简历。'))
-          );
-        }
-        function interviews(){
-          const draft=feedbackState.current;
-          const latest=draft.latestSaved??draft.saved;
-          const setMeta=key=>event=>feedbackState.update(key,event.target.value);
-          const outdated=!!latest&&latest.revision!==(draft.saved?.revision??0);
-          return h('div',{className:'jw-grid'},
-            h('section',null,
-              title('面试之后，先写下你的记忆','原始手记保存至 DSH；不需要登录招聘平台，也不会调用模型。'),
-              h('div',{className:'jw-toolbar'},
-                field('选择面试手记',h('select',{'aria-label':'选择面试手记',value:feedbackState.selected,onChange:event=>{feedbackState.select(event.target.value);setSuggestion('');}},
-                  ...Object.values(feedbackState.drafts).map(item=>h('option',{key:item.id,value:item.id},
-                    [item.company||'未命名面试',item.round].filter(Boolean).join(' · ')+(item.saved?'':'（未保存）'))))),
-                btn('新建面试手记',()=>{feedbackState.create();setSuggestion('');}),
-                btn(feedbackState.loading?'正在载入…':'重新载入手记',feedbackState.reload,false,{disabled:feedbackState.loading||feedbackState.saving})
-              ),
-              h('div',{className:'jw-surface jw-pad'},
-                h('div',{className:'jw-between jw-wrap'},h('h3',null,'我的面试反馈'),
-                  badge(feedbackState.saving?'正在保存':feedbackState.isDirty?'有未保存修改':draft.saved?'已保存原文':'待填写',draft.saved&&!feedbackState.isDirty?'good':'warn')),
-                h('div',{className:'jw-fields jw-section-actions'},
-                  field('公司（可稍后补充）',h('input',{'aria-label':'面试公司',maxLength:160,value:draft.company,onChange:setMeta('company')})),
-                  field('岗位（可稍后补充）',h('input',{'aria-label':'面试岗位',maxLength:160,value:draft.role,onChange:setMeta('role')})),
-                  field('面试轮次（可稍后补充）',h('input',{'aria-label':'面试轮次',maxLength:160,value:draft.round,onChange:setMeta('round')}))
-                ),
-                h('hr',{className:'jw-divider'}),
-                field('我的面试反馈',h('textarea',{'aria-label':'我的面试反馈',maxLength:200000,style:{minHeight:240},value:feedback,
-                  placeholder:tr('面试问了什么？你怎么回答的？哪里卡住了？你对团队有什么感受？可以随意写，之后再整理。'),
-                  onChange:event=>feedbackState.update('raw',event.target.value)})),
-                feedbackState.scope&&h('div',{className:'jw-rule jw-section-actions'},
-                  h('p',{className:'jw-sub'},'保存范围：当前 DSH 配置「'+feedbackState.scope.name+'」，此配置的各工作空间共享；其他 DSH 配置隔离。'),
-                  !draft.saved&&h('label',{className:'jw-checkbox'},h('input',{type:'checkbox',checked:feedbackState.consent,
-                    onChange:event=>feedbackState.setConsent(event.target.checked)}),'我选择按此范围保存面试手记')),
-                feedbackState.error&&h('div',{className:'jw-field-error',role:'alert'},feedbackState.error),
-                outdated&&h('div',{className:'jw-field-error',role:'alert'},'发现另一页面保存的新版本。草稿仍保留，可先核对并使用已保存版本。'),
-                feedbackState.message&&h('div',{className:'jw-state',role:'status'},feedbackState.message),
-                h('div',{className:'jw-row jw-wrap jw-section-actions'},
-                  btn(feedbackState.saving?'正在保存…':'保存反馈',feedbackState.save,true,{
-                    disabled:!feedbackState.loaded||feedbackState.saving||!feedbackState.consent||!feedback.trim()||!feedbackState.isDirty||outdated}),
-                  latest&&btn('恢复已保存反馈',()=>{feedbackState.restore();setSuggestion('');},false,{
-                    disabled:feedbackState.saving||(!feedbackState.isDirty&&!outdated)}),
-                  btn('AI 辅助补充（演示）',()=>setSuggestion('建议补充具体问题、自己的回答和后续约定。这是固定演示提示，不会改写原文或调用模型。'),false,{disabled:!feedback.trim()})
-                ),
-                draft.saved&&h('p',{className:'jw-sub jw-section-actions'},'最近保存：'+new Date(draft.saved.updatedAt).toLocaleString()+'。未保存的编辑仍只在当前页面。'),
-                suggestion&&h('div',{className:'jw-state jw-section-actions'},h('strong',null,'补充提示（演示）'),h('div',{className:'jw-result'},suggestion))
-              )
-            ),
-            h('aside',null,h('section',{className:'jw-surface jw-pad'},
-              h('h2',null,'回忆线索'),
-              ...['被问到的问题与我的回答','答得好的地方与卡住的地方','岗位、团队和业务的新信息','下一轮安排与后续约定'].map(item=>h('div',{className:'jw-rule',key:item},item)),
-              h('hr',{className:'jw-divider'}),
-              h('p',{className:'jw-sub'},'原文、个人感受和 AI 建议分开保留。保存与恢复手记不会联系招聘方。')
-            ))
-          );
-        }
-        function syncRowLabel(row){
-          return {queued:'排队中',running:['检查平台页面（模拟）','填写在线表单（模拟）','保存在线简历（模拟）','核对保存结果（模拟）'][row.step],complete:'已模拟完成',blocked:'前提未满足',failed:'已中断'}[row.status];
-        }
-        function syncTaskSection(){
-          return section('单次同步任务','来源在发起时固定。按平台依次模拟执行，不会访问 Ego 或真实页面。',syncJobs.length?syncJobs.map(job=>{
-            const active=job.targets.some(row=>['queued','running'].includes(row.status));
-            const retryable=job.targets.some(row=>['failed','blocked'].includes(row.status)&&row.source?.readable);
-            return h('article',{className:'jw-sync-job',key:job.id},
-              h('div',{className:'jw-between jw-wrap'},h('h3',null,'在线简历同步 · '+job.createdAt),badge(job.paused&&active?'已暂停':active?'模拟进行中':job.targets.every(row=>row.status==='complete')?'已模拟完成':'有待处理项',active?'brand':'')),
-              h('ol',{className:'jw-task-targets'},...job.targets.map(row=>h('li',{key:row.platform},
-                h('div',{className:'jw-between jw-wrap'},h('strong',null,row.platform),badge(syncRowLabel(row),row.status==='complete'?'good':row.status==='failed'||row.status==='blocked'?'warn':'')),
-                h('div',{className:'jw-sub'},row.source?row.source.label+' · '+row.source.name:'未确定可用简历来源'),
-                row.reason&&h('p',{className:'jw-field-error'},row.reason)
-              ))),
-              h('div',{className:'jw-row jw-wrap'},
-                active&&btn(job.paused?'继续演示':'暂停任务',()=>setSyncJobs(current=>current.map(item=>item.id===job.id?{...item,paused:!item.paused}:item))),
-                active&&btn('模拟当前平台中断',()=>setSyncJobs(current=>current.map(item=>{
-                  if(item.id!==job.id)return item;
-                  const target=item.targets.find(row=>['queued','running'].includes(row.status));
-                  return {...item,targets:item.targets.map(row=>row.platform===target.platform?{...row,status:'failed',reason:'已模拟平台页面中断。修复后可只重试未完成平台。'}:row)};
-                }))),
-                !active&&retryable&&btn('重试未完成平台（演示）',()=>retrySync(job),false,{disabled:syncBusy}),
-                job.targets.some(row=>['failed','blocked'].includes(row.status))&&setupLink('处理前提设置','sources')
-              )
-            );
-          }):[h('div',{className:'jw-inline-empty',key:'empty'},h('h3',null,tr('还没有同步任务')),h('p',{className:'jw-sub'},tr('在平台与简历中选择来源，按需发起一次同步。')),setupLink('去同步简历','sources'))]);
-        }
-        function planIssues(task){
-          const issues=task.platforms.map(name=>platformIssue(name,task.type!=='寻找并筛选岗位')).filter(Boolean);
-          if(task.type!=='整理消息与常规回复'&&(!task.intent.role.trim()||!task.intent.city.trim()))issues.push('请补齐计划的岗位方向和地区。');
-          return [...new Set(issues)];
-        }
-        function taskPage(){
-          const createTask=e=>{
-            e.preventDefault();
-            if(!taskName.trim()){setError('请填写计划名称。');return;}
-            if(!taskPlatforms.length){setError('请至少选择一个平台。');return;}
-            setTasks(current=>[...current,{id:Date.now(),name:taskName.trim(),platforms:[...taskPlatforms],type:taskType,frequency,intent:{...terms},enabled:false}]);
-            setTaskName('');setTaskForm(false);setError('');setNotice('演示计划已保存为关闭。补齐前提并主动开启后，才变更为模拟运行状态。');
-          };
-          const form=taskForm&&h('form',{className:'jw-surface jw-pad jw-section',onSubmit:createTask},
-            title('配置求职计划','可以先保存草稿；开启前检查所选平台与必需资料。'),
-            h('div',{className:'jw-fields'},
-              field('计划名称',h('input',{value:taskName,maxLength:80,placeholder:'例如：工作日沟通跟进',onChange:e=>setTaskName(e.target.value)})),
-              field('计划内容',selectOptions('计划内容',taskType,setTaskType,['整理消息与常规回复','寻找并筛选岗位','投递已批准的岗位'].map(s=>[s,s]))),
-              h('fieldset',{className:'jw-fieldset'},h('legend',null,'选择平台'),h('div',{className:'jw-row jw-wrap'},...platforms.map(name=>h('label',{className:'jw-checkbox',key:name},h('input',{type:'checkbox',checked:taskPlatforms.includes(name),onChange:e=>setTaskPlatforms(current=>e.target.checked?[...current,name]:current.filter(p=>p!==name))}),name)))),
-              field('执行频率',selectOptions('执行频率',frequency,setFrequency,['每 30 分钟','每 2 小时','每天 09:00'].map(s=>[s,s]))),
-              ...Object.entries({role:'岗位方向',city:'地区 / 远程',salary:'期望薪资'}).map(([key,label])=>field(label,h('input',{value:terms[key],placeholder:key==='salary'?'可稍后补充，AI 不替你承诺薪资':'填写此计划的条件',onChange:e=>setTerms({...terms,[key]:e.target.value})})))
-            ),
-            h('p',{className:'jw-sub jw-section-actions'},'这是计划配置演示，尚未包含正式计划的全部范围设置；不会执行真实自动工作。'),
-            error&&h('p',{className:'jw-field-error',role:'alert'},error),
-            h('div',{className:'jw-row'},h('button',{className:'jw-btn jw-primary',type:'submit'},'保存计划，保持关闭'),btn('取消',()=>{setTaskForm(false);setError('');}))
-          );
-          return h(R.Fragment,null,title('任务与计划','单次同步看进度，持续工作先保存计划，再单独开启。'),syncTaskSection(),
-            h('div',{className:'jw-between jw-wrap jw-sectionhead'},title('求职计划','新计划默认关闭；配置和登录不会自动开启。'),btn('新建求职计划',()=>{setTaskForm(true);setError('');},true)),
-            form,
-            h('div',{className:'jw-surface'},tasks.length?tasks.map(task=>{
-              const issues=planIssues(task);
-              return h('article',{className:'jw-task',key:task.id},h('div',null,
-                h('div',{className:'jw-tagline'},h('h3',null,task.name),badge(task.enabled&&!issues.length?'模拟已开启':task.enabled?'已暂停 · 前提失效':'已关闭',task.enabled&&!issues.length?'good':issues.length?'warn':'')),
-                h('div',{className:'jw-sub'},task.type+' · '+task.platforms.join(' / ')+' · '+task.frequency),
-                issues.length>0&&h('div',{className:'jw-field-error'},issues.join('；')),
-                issues.length>0&&setupLink(),
-                !issues.length&&h('small',null,'仅演示计划状态，不会调度执行。')
-              ),h('div',{className:'jw-row'},
-                h('button',{className:'jw-switch',type:'button',role:'switch','aria-label':'开启求职计划 '+task.name,'aria-checked':task.enabled&&!issues.length,disabled:!task.enabled&&!!issues.length,onClick:()=>{setTasks(current=>current.map(item=>item.id===task.id?{...item,enabled:!item.enabled}:item));setNotice(task.enabled?'计划已关闭。':'已模拟开启，未启动真实自动工作。');}},h('span')),
-                btn('删除',()=>setTasks(current=>current.filter(item=>item.id!==task.id)),false,{'aria-label':'删除计划 '+task.name})
-              ));
-            }):h('div',{className:'jw-empty'},h('h3',null,'还没有求职计划'),h('p',null,'可以先配置平台和简历，也可以保存一份关闭的计划。'),btn('创建第一个计划',openPlan))),
-            h('div',{className:'jw-footer'},'所有设置与任务仅保留在当前页面，刷新或离开后清空。')
-          );
-        }
-        const tabs=[['today','今日推进',null],['inbox','沟通收件箱',messages.length],['jobs','岗位与投递',jobs.length],['interviews','面试与复盘',Object.values(feedbackState.drafts).filter(item=>item.saved).length],['tasks','任务与计划',tasks.length+syncJobs.length],['settings','平台与简历',null]];
-        const primaryLabel=setupCompleted&&readyPlatforms.length?'新建求职计划':loggedPlatforms.length||resumes.length?'继续设置':'开始设置';
-        return h('div',{className:'jw',ref:rootRef},
-          h('style',null,css),
-          h('header',{className:'jw-head'},
-            h('div',{className:'jw-between jw-top'},
-              h('div',{className:'jw-row'},h('span',{className:'jw-title-icon'},h(Icon,{name:'bag',size:24})),h('div',null,h('div',{className:'jw-tagline'},h('h1',null,tr('求职工作台')),badge('交互原型','brand')),h('div',{className:'jw-sub'},tr('把沟通、投递和面试，接成下一步行动。')))),
-              h('div',{className:'jw-row'},btn(primaryLabel,()=>setupCompleted&&readyPlatforms.length?openPlan():openSettings(loggedPlatforms.length?'sources':'accounts'),true),h('button',{className:'jw-ghost',onClick:()=>ctx.layout.selectPanel(null),'aria-label':tr('返回对话'),title:tr('返回对话')},h(Icon,{name:'close',size:20})))
-            ),
-            h('div',{className:'jw-notice'},h(Icon,{name:'note',size:14}),'招聘平台与 AI 仍为演示 · 面试手记可保存至 DSH · 其余数据刷新后清空'),
-            h('nav',{className:'jw-nav',role:'tablist','aria-label':tr('工作台导航')},...tabs.map(([id,label,count])=>h('button',{id:'jw-tab-'+id,key:id,role:'tab','aria-selected':tab===id,'aria-controls':'jw-panel',tabIndex:tab===id?0:-1,onKeyDown:e=>{
-              const index=tabs.findIndex(x=>x[0]===id);
-              const next=e.key==='ArrowRight'?(index+1)%tabs.length:e.key==='ArrowLeft'?(index+tabs.length-1)%tabs.length:e.key==='Home'?0:e.key==='End'?tabs.length-1:null;
-              if(next!==null){e.preventDefault();go(tabs[next][0]);e.currentTarget.parentElement.children[next].focus();}
-            },onClick:()=>go(id)},tr(label),count!=null&&h('span',{className:'jw-count'},count))))
-          ),
-          h('main',{id:'jw-panel',role:'tabpanel','aria-labelledby':'jw-tab-'+tab,className:'jw-body'},
-            notice&&h('div',{className:'jw-state',role:'status'},h('div',{className:'jw-between'},h('span',null,notice),h('button',{className:'jw-ghost','aria-label':tr('关闭提示'),onClick:()=>setNotice('')},h(Icon,{name:'close',size:15})))),
-            tab==='today'?today():tab==='inbox'?inbox():tab==='jobs'?jobPage():tab==='interviews'?interviews():tab==='settings'?settingsPage():taskPage()
-          )
-        );
+          const host = hostRef.current;
+          const shadow = host.shadowRoot || host.attachShadow({mode:'open'});
+          const style = document.createElement('style');
+          style.textContent = css;
+          shadow.appendChild(style);
+          const mount = document.createElement('div');
+          mount.className = 'jw-v2-mount';
+          shadow.appendChild(mount);
+          const cleanup = mountWorkbench(mount, ctx);
+          return ()=>{ if(typeof cleanup === 'function') cleanup(); shadow.innerHTML = ''; };
+        },[ctx]);
+        return h('div',{ref:hostRef,className:'jw-v2-host',style:{height:'100%',minHeight:0,minWidth:0}});
       }
-
-      ctx.slots.inject('sidebar.panellist',()=>ctx.slots.register({name:'sidebar.panellist',id:'job-workbench',order:15,label:()=>t('求职工作台')},props=>h(Icon,{name:'bag',size:props.size||20})));
+      ctx.slots.inject('sidebar.panellist',()=>ctx.slots.register({name:'sidebar.panellist',id:'job-workbench',order:15,label:()=> '求职工作台'},props=>h('svg',{width:props.size||20,height:props.size||20,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.7,strokeLinecap:'round',strokeLinejoin:'round','aria-hidden':true},h('path',{d:'M7 7V4h10v3M3 7h18v14H3zM3 12l9 4 9-4M12 13v5'}))));
       ctx.slots.inject('main',()=>ctx.slots.register({name:'main',key:'job-workbench'},App));
     }};
   }

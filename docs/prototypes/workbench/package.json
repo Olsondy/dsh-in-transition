@@ -1,11 +1,11 @@
 {
   "name": "@local/job-workbench",
-  "version": "0.1.5",
+  "version": "0.1.7",
   "private": true,
   "type": "module",
-  "description": "个人求职工作台：面试手记持久化，以及平台、简历、沟通与任务交互演示。",
+  "description": "DSH 求职工作台：v2 界面、面试手记与计划规则持久化、附件版本存储。",
   "exports": { ".": "./index.js", "./client": "./client.js", "./locale/*.json": "./locale/*.json", "./icon": "./icon.svg" },
-  "files": ["index.js", "feedback-store.js", "client.js", "cordis.patch.yml", "locale/*.json", "icon.svg"],
+  "files": ["index.js", "feedback-store.js", "plan-store.js", "resume-store.js", "ego-readiness.js", "client.js", "cordis.patch.yml", "locale/*.json", "icon.svg"],
   "dependencies": { "zod": "4.4.3" },
   "dsh": { "bundle": { "patch": "./cordis.patch.yml" }, "client": { "platform": "web", "immediately": true, "inject": ["@deepseek-ai/dsh-client-ui-conversation"] } }
 }

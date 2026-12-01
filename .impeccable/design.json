@@ -1,68 +1,185 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-23T13:28:18+08:00",
-  "title": "Design System: DSH 求职工作台原型",
+  "generatedAt": "2026-11-29T20:39:45.226Z",
+  "title": "Design System: DSH 求职工作台",
   "extensions": {
     "colorMeta": {
-      "primary": { "role": "primary", "displayName": "DSH 品牌操作色" },
-      "base": { "role": "neutral", "displayName": "DSH 基础背景" },
-      "layer-1": { "role": "neutral", "displayName": "DSH 一级容器" },
-      "layer-2": { "role": "neutral", "displayName": "DSH 二级状态层" },
-      "label-primary": { "role": "neutral", "displayName": "主要文字" },
-      "label-secondary": { "role": "neutral", "displayName": "辅助文字" },
-      "border-1": { "role": "neutral", "displayName": "容器与分隔线" },
-      "border-2": { "role": "neutral", "displayName": "控件边框" },
-      "warning": { "role": "semantic", "displayName": "待决定与待填写" },
-      "success": { "role": "semantic", "displayName": "保存与模拟开启" },
-      "error": { "role": "semantic", "displayName": "任务表单错误" }
+      "primary": {
+        "role": "primary",
+        "displayName": "DSH 品牌操作色"
+      },
+      "base": {
+        "role": "neutral",
+        "displayName": "DSH 基础背景"
+      },
+      "layer-1": {
+        "role": "neutral",
+        "displayName": "DSH 一级容器"
+      },
+      "layer-2": {
+        "role": "neutral",
+        "displayName": "DSH 二级状态层"
+      },
+      "label-primary": {
+        "role": "neutral",
+        "displayName": "主要文字"
+      },
+      "label-secondary": {
+        "role": "neutral",
+        "displayName": "辅助文字"
+      },
+      "border-1": {
+        "role": "neutral",
+        "displayName": "容器与分隔线"
+      },
+      "border-2": {
+        "role": "neutral",
+        "displayName": "控件边框"
+      },
+      "warning": {
+        "role": "semantic",
+        "displayName": "待决定与待填写"
+      },
+      "success": {
+        "role": "semantic",
+        "displayName": "保存成功与演示完成"
+      },
+      "error": {
+        "role": "semantic",
+        "displayName": "失败与校验错误"
+      }
     },
     "typographyMeta": {
-      "headline": { "displayName": "页面标题", "purpose": "单一主标题；650px 及以下覆盖为 21px。" },
-      "title": { "displayName": "区块标题", "purpose": "任务区、详情与辅助区标题。" },
-      "item-title": { "displayName": "项目标题", "purpose": "行项目、任务与记录名称。" },
-      "supporting": { "displayName": "辅助内容", "purpose": "副标题、表格、消息与字段标签。" }
+      "headline": {
+        "displayName": "紧凑顶栏标题",
+        "purpose": "18px，取代旧布局的 24px 主标题。"
+      },
+      "title": {
+        "displayName": "页面区块标题",
+        "purpose": "17px，组织当前工作内容。"
+      },
+      "item-title": {
+        "displayName": "容器标题",
+        "purpose": "15px；详情标题可用 16px。"
+      },
+      "supporting": {
+        "displayName": "辅助内容",
+        "purpose": "13px，说明、表格与消息。"
+      }
     },
-    "shadows": [
-      { "name": "selected-conversation-marker", "value": "inset 2px 0 var(--dsw-alias-brand-primary)", "purpose": "选中对话的左侧状态标记；不是浮起阴影。" }
-    ],
+    "shadows": [],
     "motion": [
-      { "name": "button-state", "value": "background .16s ease-out, border-color .16s ease-out", "purpose": "按钮状态过渡。" },
-      { "name": "reduced-motion", "value": "@media(prefers-reduced-motion:reduce){transition:none!important;scroll-behavior:auto!important}", "purpose": "作用于工作台内全部元素。" }
+      {
+        "name": "button-state",
+        "value": "background 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out, opacity 150ms ease-out",
+        "purpose": "紧凑控件状态反馈。"
+      },
+      {
+        "name": "reduced-motion",
+        "value": "animation:none; transition:none",
+        "purpose": "在工作台内部响应 prefers-reduced-motion:reduce。"
+      }
     ],
     "breakpoints": [
-      { "name": "main-grid-collapse", "value": "1050px" },
-      { "name": "compact-single-column", "value": "650px" }
+      {
+        "name": "jobs-stack-inbox-two-columns",
+        "value": "1160px"
+      },
+      {
+        "name": "main-interview-intent-stack",
+        "value": "960px"
+      },
+      {
+        "name": "inbox-fields-receipts-stack",
+        "value": "700px"
+      }
     ],
     "evidence": {
-      "sources": ["PRODUCT.md", "docs/prototypes/README.md", "docs/prototypes/workbench/client.js"],
-      "method": "implementation-only",
-      "status": "prototype-direction-reviewed-visual-unverified",
-      "validScreenshots": false,
-      "visualReview": "not-performed",
+      "sources": [
+        "docs/prototypes/proposal-v2.html",
+        "DESIGN.md",
+        "docs/prototypes/README.md",
+        "PRODUCT.md",
+        "CONTEXT.md",
+        "docs/prototypes/workbench/index.js",
+        "docs/prototypes/workbench/feedback-store.js"
+      ],
+      "method": "live-DSH-v2-interview-review-plus-host-integration-tests",
+      "status": "0.1.6-interviews-reviewed-0.1.7-integration-pending",
+      "validScreenshots": true,
+      "visualReview": "0.1.6 interview: desktop light/dark and 390px",
       "limitations": [
-        "没有有效截图，不得称视觉审查通过。",
-        "未采样宿主计算色值；保留 CSS 变量，不生成或猜测 tonalRamp。",
-        "未验证实际主题对比度、字体渲染、窄屏溢出、触控和键盘完整性。",
-        "组件片段依赖宿主 DSH 变量；脱离宿主的预览颜色不保证可解析。"
+        "有效截图来自 v0.1.6 面试页；v0.1.7 增量集成尚待安装及点击验收。",
+        "未完成全部六页、辅助技术和对比度数值验收。",
+        "平台账号与真实招聘操作未验收，Ego 健康通道仍未核实。",
+        "原任务空间在最终重装前已不存在；未接管用户空间或新建替代空间。"
       ]
     },
     "interactionContract": {
-      "focus": "2px solid var(--dsw-alias-brand-primary); outline-offset:3px",
-      "disabledButton": "opacity:.45; cursor:default",
-      "feedback": "role=status，可关闭；任务校验使用 role=alert。",
-      "taskLifecycle": "empty -> create enabled:false -> explicitly toggle simulated enabled -> disable or delete",
-      "demoOnly": true,
-      "storage": "React component memory; cleared on refresh or unmount",
+      "focus": "2px solid var(--dsw-alias-brand-primary); outline-offset:2px",
+      "disabledButton": "opacity:.45; cursor:not-allowed",
+      "feedback": "文字与状态共同表达；失败保留上下文和草稿，提供恢复入口。",
+      "taskLifecycle": "save reusable plan -> explicitly start one foreground task -> pause or block -> inspect and resolve -> explicitly resume",
+      "planScheduling": "无执行频率、持续启用开关或后台定时入口；保存不执行。",
+      "decisionSaveAsFactDefault": false,
+      "decisionScope": "默认仅本次回复；显式勾选后沉淀已确认个人事实，不改平台意向。",
+      "interviewSave": "清晰说明当前 DSH 配置内跨工作空间共享、其他配置隔离；显式保存确认本份范围，不加 checkbox。",
+      "storage": "面试、计划、规则与工作台附件版本保留于真实 DSH Host；未保存编辑及招聘演示数据仅在页面内存。",
+      "review": "右侧固定 AI 演示整理、追问与可采纳行动，与原文分开，不调用模型。",
+      "sourceChecks": "附件投递、在线同步、辅助回复按用途独立检查；同步优先来源开关只影响在线同步。",
+      "demoOnly": false,
+      "demoScope": "招聘平台与 AI 为演示；面试、计划/规则、导入附件为真实 Host 能力；Ego 只读版本探针不证明浏览器可交互。",
       "networkAutomation": "none",
-      "modelCalls": "none; fixed demonstration prompts",
-      "knownLimits": [
-        "平台过滤不重选会话；详情可能保留被过滤的会话。",
-        "查看待投递岗位匹配理由会将岗位加入选择。",
-        "临时条件仅展示；关键词只过滤固定演示岗位。",
-        "tab 语义已提供，方向键切换与 roving tabindex 未实现。",
-        "删除任务即时生效，无撤销。",
-        "英文仅覆盖部分导航与原型标签。"
+      "modelCalls": "none; fixed demonstration review",
+      "baselineOverrides": [
+        "预览 decisionSaveAsFact:true 改为 false。",
+        "预览手记内存保存改为保留真实 Host 持久化。",
+        "手记范围通过说明与显式保存确认，移除旧 checkbox 门槛。",
+        "模拟宿主外壳与主题不迁入插件。"
       ]
+    },
+    "layoutContract": {
+      "baseline": "docs/prototypes/proposal-v2.html",
+      "retiredLayout": "0.1.3",
+      "migrationTarget": "0.1.7",
+      "mode": "Operate",
+      "header": {
+        "titleSize": "18px",
+        "padding": "14px 28px 0",
+        "persistentStatusBar": "Ego 浏览器、平台账号／意向状态、前台进度与暂停"
+      },
+      "navigation": [
+        "今日推进",
+        "岗位与投递",
+        "沟通收件箱",
+        "面试与复盘",
+        "计划与任务",
+        "平台与规则"
+      ],
+      "content": {
+        "maxWidth": "1380px",
+        "padding": "22px 28px 40px"
+      },
+      "interviews": {
+        "columns": "minmax(0,1.15fr) minmax(0,1fr)",
+        "gap": "20px",
+        "structure": "顶部紧凑场次按钮与新建；紧凑元信息；可插入线索胶囊；左原文右独立 AI 复盘"
+      },
+      "jobs": {
+        "columns": "minmax(0,1.35fr) minmax(320px,.95fr)",
+        "structure": "平台意向条、左表右详情、沟通／在线简历提交／附件发出三项回执"
+      },
+      "inbox": {
+        "columns": "270px minmax(0,1.4fr) 270px",
+        "structure": "左会话、中对话与内联决策、右岗位与个人事实"
+      },
+      "settingsSections": [
+        "Ego 与平台账号",
+        "附件库与个人事实",
+        "在线简历同步与字段预览",
+        "工作台执行规则"
+      ],
+      "hostIntegration": "继承 DSH 主题与宿主入口；不复制模拟 rail、固定主题色板或主题切换器。"
     }
   },
   "components": [
@@ -70,88 +187,89 @@
       "name": "主要按钮",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "确认或保存；保留禁用与焦点状态。",
-      "html": "<button class=\"ds-btn-primary\" type=\"button\">保存反馈</button>",
-      "css": ".ds-btn-primary{font:600 14px/1.6 system-ui,\"Microsoft YaHei\",sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;border:1px solid var(--dsw-alias-brand-primary);border-radius:7px;padding:7px 12px;background:var(--dsw-alias-brand-primary);color:var(--dsw-alias-bg-base);cursor:pointer;transition:background .16s ease-out,border-color .16s ease-out}.ds-btn-primary:hover:not(:disabled){filter:brightness(.92)}.ds-btn-primary:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:3px}.ds-btn-primary:disabled{opacity:.45;cursor:default}@media(prefers-reduced-motion:reduce){.ds-btn-primary{transition:none!important}}"
+      "description": "紧凑操作，保留禁用、悬停与可见焦点。",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\">保存原始手记</button>",
+      "css": ".ds-btn-primary{font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",\"PingFang SC\",\"Microsoft YaHei\",sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:6px 12px;border:1px solid var(--dsw-alias-border-l2);border-radius:7px;font-size:13px;font-weight:500;cursor:pointer;transition:background 150ms ease-out,border-color 150ms ease-out;background:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-bg-base);font-weight:600;}.ds-btn-primary:hover:not(:disabled){filter:brightness(.92)}.ds-btn-primary:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}.ds-btn-primary:disabled{opacity:.45;cursor:not-allowed}@media(prefers-reduced-motion:reduce){.ds-btn-primary{transition:none}}"
     },
     {
       "name": "普通按钮",
       "kind": "button",
       "refersTo": "button-secondary",
-      "description": "准备回复或打开辅助操作。",
-      "html": "<button class=\"ds-btn-secondary\" type=\"button\">准备回复（演示）</button>",
-      "css": ".ds-btn-secondary{font:14px/1.6 system-ui,\"Microsoft YaHei\",sans-serif;min-height:36px;padding:7px 12px;border:1px solid var(--dsw-alias-border-l2);border-radius:7px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);cursor:pointer;transition:background .16s ease-out,border-color .16s ease-out}.ds-btn-secondary:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2)}.ds-btn-secondary:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:3px}.ds-btn-secondary:disabled{opacity:.45;cursor:default}@media(prefers-reduced-motion:reduce){.ds-btn-secondary{transition:none!important}}"
+      "description": "紧凑操作，保留禁用、悬停与可见焦点。",
+      "html": "<button class=\"ds-btn-secondary\" type=\"button\">恢复上次保存</button>",
+      "css": ".ds-btn-secondary{font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",\"PingFang SC\",\"Microsoft YaHei\",sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:6px 12px;border:1px solid var(--dsw-alias-border-l2);border-radius:7px;font-size:13px;font-weight:500;cursor:pointer;transition:background 150ms ease-out,border-color 150ms ease-out;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);}.ds-btn-secondary:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2)}.ds-btn-secondary:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}.ds-btn-secondary:disabled{opacity:.45;cursor:not-allowed}@media(prefers-reduced-motion:reduce){.ds-btn-secondary{transition:none}}"
     },
     {
       "name": "Ghost 按钮",
       "kind": "button",
       "refersTo": "button-ghost",
-      "description": "关闭或次要图标操作；片段使用内联 SVG。",
-      "html": "<button class=\"ds-btn-ghost\" type=\"button\" aria-label=\"关闭提示\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"m6 6 12 12M18 6 6 18\"/></svg></button>",
-      "css": ".ds-btn-ghost{display:inline-flex;align-items:center;gap:6px;border:0;padding:6px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;transition:background .16s ease-out,border-color .16s ease-out}.ds-btn-ghost:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2)}.ds-btn-ghost:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:3px}@media(prefers-reduced-motion:reduce){.ds-btn-ghost{transition:none!important}}"
+      "description": "紧凑操作，保留禁用、悬停与可见焦点。",
+      "html": "<button class=\"ds-btn-ghost\" type=\"button\">取消</button>",
+      "css": ".ds-btn-ghost{font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",\"PingFang SC\",\"Microsoft YaHei\",sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:6px 12px;border:1px solid var(--dsw-alias-border-l2);border-radius:7px;font-size:13px;font-weight:500;cursor:pointer;transition:background 150ms ease-out,border-color 150ms ease-out;background:transparent;border-color:transparent;color:var(--dsw-alias-label-secondary);padding:6px 8px;}.ds-btn-ghost:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2)}.ds-btn-ghost:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}.ds-btn-ghost:disabled{opacity:.45;cursor:not-allowed}@media(prefers-reduced-motion:reduce){.ds-btn-ghost{transition:none}}"
     },
     {
       "name": "文本输入",
       "kind": "input",
       "refersTo": "input",
-      "description": "带可访问名称的主题绑定输入框。",
-      "html": "<input class=\"ds-input\" aria-label=\"搜索岗位\" placeholder=\"搜索岗位、公司或技术关键词\" />",
-      "css": ".ds-input{font:14px/1.6 system-ui,\"Microsoft YaHei\",sans-serif;color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-base);border:1px solid var(--dsw-alias-border-l2);border-radius:7px;padding:8px 10px;min-width:0;caret-color:var(--dsw-alias-brand-primary)}.ds-input::placeholder{color:var(--dsw-alias-label-secondary)}.ds-input:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:3px}"
+      "description": "13px 紧凑字段，继承宿主主题。",
+      "html": "<input class=\"ds-input\" aria-label=\"搜索岗位\" placeholder=\"搜索岗位、公司或技术栈\" />",
+      "css": ".ds-input{font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",\"PingFang SC\",\"Microsoft YaHei\",sans-serif;font-size:13px;padding:7px 10px;min-width:0;border:1px solid var(--dsw-alias-border-l2);border-radius:7px;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);caret-color:var(--dsw-alias-brand-primary)}.ds-input::placeholder{color:var(--dsw-alias-label-secondary)}.ds-input:hover{border-color:var(--dsw-alias-brand-primary)}.ds-input:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}"
     },
     {
       "name": "分区导航",
       "kind": "nav",
-      "description": "演示选中与未选中外观；静态片段不实现路由或 tab 切换。",
-      "html": "<nav class=\"ds-nav\" aria-label=\"工作台分区外观示例\"><button type=\"button\" aria-current=\"page\">今日推进</button><button type=\"button\">沟通收件箱</button><button type=\"button\">自动任务</button></nav>",
-      "css": ".ds-nav{display:flex;gap:24px;overflow-x:auto}.ds-nav button{font:14px/1.6 system-ui,\"Microsoft YaHei\",sans-serif;flex-shrink:0;border:0;border-bottom:2px solid transparent;padding:12px 0;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;transition:background .16s ease-out,border-color .16s ease-out}.ds-nav button[aria-current=page]{border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-label-primary);font-weight:600}.ds-nav button:hover{background:var(--dsw-alias-bg-layer-2)}.ds-nav button:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:3px}@media(max-width:1050px){.ds-nav{gap:18px}}@media(max-width:650px){.ds-nav{gap:20px}}@media(prefers-reduced-motion:reduce){.ds-nav button{transition:none!important}}"
+      "description": "固定 v2 顺序；静态片段只展示外观，不执行切换。",
+      "html": "<nav class=\"ds-nav\" aria-label=\"工作台分区外观示例\"><button type=\"button\" aria-current=\"page\">今日推进</button><button type=\"button\">岗位与投递</button><button type=\"button\">沟通收件箱</button><button type=\"button\">面试与复盘</button><button type=\"button\">计划与任务</button><button type=\"button\">平台与规则</button></nav>",
+      "css": ".ds-nav{display:flex;gap:4px;overflow-x:auto}.ds-nav button{font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",\"PingFang SC\",\"Microsoft YaHei\",sans-serif;flex-shrink:0;font-size:13.5px;padding:10px 12px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer}.ds-nav button[aria-current=page]{font-weight:600;color:var(--dsw-alias-label-primary);border-bottom-color:var(--dsw-alias-brand-primary)}.ds-nav button:hover{color:var(--dsw-alias-label-primary)}.ds-nav button:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}"
     },
     {
       "name": "状态徽章",
       "kind": "chip",
       "refersTo": "badge",
-      "description": "只读状态；文字和颜色同时表达提醒。",
-      "html": "<span class=\"ds-badge ds-badge-warn\">需要你决定</span>",
-      "css": ".ds-badge{display:inline-block;font:11px/1.7 system-ui,\"Microsoft YaHei\",sans-serif;border-radius:5px;padding:2px 7px;white-space:nowrap;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary)}.ds-badge-warn{color:var(--dsw-alias-state-warn-primary)}"
+      "description": "只读状态，文字与语义色共同表达。",
+      "html": "<span class=\"ds-badge\">需要本人决定</span>",
+      "css": ".ds-badge{font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",\"PingFang SC\",\"Microsoft YaHei\",sans-serif;display:inline-flex;font-size:11.5px;line-height:1.5;padding:2px 8px;border-radius:5px;white-space:nowrap;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-state-warn-primary)}"
     },
     {
       "name": "平面容器",
       "kind": "card",
       "refersTo": "surface-padded",
-      "description": "主题层级与细边框分组，不添加浮起阴影。",
-      "html": "<section class=\"ds-surface\"><h2>面试手记</h2><p>演示日程 · 已结束，等待填写反馈</p></section>",
-      "css": ".ds-surface{font:14px/1.6 system-ui,\"Microsoft YaHei\",sans-serif;border:1px solid var(--dsw-alias-border-l1);border-radius:12px;padding:20px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);overflow:hidden}.ds-surface h2{font-size:18px;font-weight:620;margin:0 0 6px}.ds-surface p{font-size:13px;color:var(--dsw-alias-label-secondary);margin:0 0 12px}@media(max-width:650px){.ds-surface{padding:16px}}"
+      "description": "细边框分组，保留真实保存范围说明。",
+      "html": "<section class=\"ds-surface\"><h3>我的原始面试手记</h3><p>显式保存至当前 DSH 配置，跨工作空间共享；其他配置隔离。</p></section>",
+      "css": ".ds-surface{font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",\"PingFang SC\",\"Microsoft YaHei\",sans-serif;padding:18px 20px;border:1px solid var(--dsw-alias-border-l1);border-radius:12px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary)}.ds-surface h3{margin:0 0 8px;font-size:15px;font-weight:620}.ds-surface p{margin:0;font-size:12px;color:var(--dsw-alias-label-secondary)}"
     },
     {
-      "name": "选中对话行",
-      "kind": "custom",
-      "description": "以主题底层和品牌内嵌标记说明选择。",
-      "html": "<button class=\"ds-conversation\" type=\"button\" aria-pressed=\"true\"><strong>云岫科技（演示）</strong><span>高级前端工程师 · 需要你决定</span></button>",
-      "css": ".ds-conversation{font:14px/1.6 system-ui,\"Microsoft YaHei\",sans-serif;display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--dsw-alias-border-l1);border-radius:0;padding:18px;background:transparent;color:var(--dsw-alias-label-primary);cursor:pointer;transition:background .16s ease-out,border-color .16s ease-out}.ds-conversation span{display:block;font-size:13px;color:var(--dsw-alias-label-secondary)}.ds-conversation[aria-pressed=true]{background:var(--dsw-alias-bg-layer-2);box-shadow:inset 2px 0 var(--dsw-alias-brand-primary)}.ds-conversation:hover{background:var(--dsw-alias-bg-layer-2)}.ds-conversation:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:3px}@media(prefers-reduced-motion:reduce){.ds-conversation{transition:none!important}}"
+      "name": "回忆线索胶囊",
+      "kind": "button",
+      "description": "点击插入线索；静态片段不生成或改写原文。",
+      "html": "<button type=\"button\" class=\"ds-cue\">+ 被问到的问题与我的回答</button>",
+      "css": ".ds-cue{font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",\"PingFang SC\",\"Microsoft YaHei\",sans-serif;min-height:28px;font-size:12px;padding:3px 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:999px;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-secondary);cursor:pointer}.ds-cue:hover{border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-label-primary)}.ds-cue:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}"
     }
   ],
   "narrative": {
     "northStar": "延续 DSH 的操作工作台",
-    "overview": "本文件描述已实现的工作台扩展，不创建新的视觉品牌。界面继承 DSH 的背景、层级、边框和品牌语义颜色，以紧凑控件、可扫描的文字层级和分隔行组织任务。字体栈与字号取自工作台自身 CSS，并未验证其与宿主计算样式完全相同。方向沿用既有产品与界面约定，没有新增需要用户决策的视觉概念。",
+    "overview": "按 impeccable Operate，以 proposal-v2.html 为唯一布局与交互基准，用于 0.1.6 迁移；废弃旧 0.1.3 布局。继承宿主主题，以紧凑控件、明确状态和内联决策完成任务。",
     "keyCharacteristics": [
-      "颜色与 DSH 语义变量保持绑定，不冻结为独立色板。",
-      "以文字、行与上下文组织操作；用色承担状态与操作提示。",
-      "控件紧凑，区块之间留白大于区块内部行间距。",
-      "演示标识常驻，页面内交互与真实平台执行边界清晰。"
+      "18px 紧凑顶栏与常驻 Ego／平台状态条。",
+      "面试原文与独立 AI 复盘左右对照。",
+      "平台意向、个人事实、资料用途和执行规则分别表达。"
     ],
     "rules": [
-      { "name": "The Host Binding Rule", "body": "保留宿主 CSS 变量作为规范来源；在没有宿主证据时，不将其替换为硬编码色值或自创色阶。", "section": "colors" }
+      {
+        "name": "Host binding",
+        "body": "继承 DSH 变量；不复制 standalone rail、色板或主题切换器。",
+        "section": "colors"
+      }
     ],
     "dos": [
-      "Do 保持宿主颜色变量绑定，用文字与可访问状态共同表达选择和结果。",
-      "Do 继承已有控件、容器、字号和响应式规则，并保留演示说明。",
-      "Do 保持新建任务默认关闭，开启需要独立显式操作。",
-      "Do 将用户原始反馈与 AI 演示补充分别保留。"
+      "Do 保留真实 Host 手记存储，以范围说明加显式保存确认。",
+      "Do 默认仅本次回复，沉淀事实须显式勾选。",
+      "Do 每次在线发起，人工处理后主动恢复。"
     ],
     "donts": [
-      "Don't 在缺少主题取值证据时编造固定色值、色阶或新的视觉身份。",
-      "Don't 将模拟发送、投递、保存或任务开启描述为真实平台执行或持久化。",
-      "Don't 把源码记录当作渲染截图、对比度测试、无障碍审核或视觉审查通过。",
-      "Don't 将原型布局视为已经定稿；继续保持待用户反馈状态。"
+      "Don't 恢复旧布局、计划频率或持续启用开关。",
+      "Don't 用预览的内存手记覆盖 Host 存储。",
+      "Don't 将文档同步写成安装、业务完成或截图验证通过。"
     ]
   }
 }

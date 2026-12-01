@@ -4,7 +4,7 @@
 
 本目录 `job-workbench/` 是独立项目根目录；当前演示原型包位于 `docs/prototypes/workbench/`，安装名 `@local/job-workbench`，不代表已有正式业务实现。Git、文档与原型全部属于本项目；父目录只作会话工作区容器，不得向父目录写入本项目源码、配置、文档或 Git 元数据。它是 DSH 插件，不是独立 Web 应用。业务实现现状以代码为准，产品范围见 [PRODUCT.md](PRODUCT.md)。
 
-当前可安装包已接入面试手记的 Host 持久化，其余业务仍是演示原型。不得把规划中的平台接入、真实 AI 回复、自动安装 Ego、完整任务持久化或前台浏览器执行描述为已实现。决策草案不构成对真实招聘平台发送、投递或执行任务的授权。
+当前可安装包已接入面试手记、求职计划与工作台规则的 Host 持久化，以及工作台附件版本的 DSH runtime 存储；平台、真实 AI 回复、自动安装 Ego 和真实前台招聘执行仍未实现。Ego 仅有只读版本探针，连接健康通道尚未核实。决策草案不构成对真实招聘平台发送、投递或执行任务的授权。
 
 ## 工作规则
 
@@ -36,13 +36,16 @@
 | `docs/prototypes/proposal-v2.html` | 对齐已接受 ADR 的 v2 单文件交互方案预览 |
 | `docs/prototypes/workbench/package.json` | 演示原型包元数据、导出与分发清单 |
 | `docs/prototypes/workbench/cordis.patch.yml` | 演示原型 Loader 声明 |
-| `docs/prototypes/workbench/index.js` | Host 入口与面试手记的受认证 API 路由 |
+| `docs/prototypes/workbench/index.js` | Host 入口与面试、计划、规则、附件和只读 Ego 探针 API 路由 |
 | `docs/prototypes/workbench/feedback-store.js` | 面试手记校验、配置隔离、持久化与版本冲突控制 |
+| `docs/prototypes/workbench/plan-store.js` | 计划与工作台规则校验、配置隔离、持久化与版本冲突控制 |
+| `docs/prototypes/workbench/resume-store.js` | 简历附件字节存储、版本元数据、摘要校验与来源检查 |
+| `docs/prototypes/workbench/ego-readiness.js` | Ego 只读版本与可选健康适配器探针 |
 | `docs/prototypes/workbench/client.js` | Client 原型、交互与演示数据 |
 | `docs/prototypes/workbench/locale/`、`docs/prototypes/workbench/icon.svg` | 原型显示资源 |
 | `.impeccable/design.json` | 既有设计工具使用的结构化侧车，不是第二份产品规范 |
 | `.impeccable/review/` | 本地临时验证材料，Git 忽略 |
-| `tests/feedback.test.mjs` | 使用真实 DSH 存储与 API 载体的面试手记集成验证 |
+| `tests/feedback.test.mjs`、`tests/plans.test.mjs`、`tests/resumes.test.mjs`、`tests/ego-readiness.test.mjs` | 使用真实 DSH 存储、附件能力与 API 载体的集成验证 |
 
 后续拆分 Host 服务、Client 组件、存储与浏览器执行模块时，先审查已有结构和对应 ADR；本轮不为规划创建空 `src/`、`packages/` 或测试目录。
 
