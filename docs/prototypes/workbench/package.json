@@ -1,11 +1,11 @@
 {
   "name": "@local/job-workbench",
-  "version": "0.1.7",
+  "version": "0.1.9",
   "private": true,
   "type": "module",
-  "description": "DSH 求职工作台：v2 界面、面试手记与计划规则持久化、附件版本存储。",
+  "description": "DSH 求职工作台：原始手记、真实 AI 复盘、计划规则、附件版本与受控前台任务。",
   "exports": { ".": "./index.js", "./client": "./client.js", "./locale/*.json": "./locale/*.json", "./icon": "./icon.svg" },
-  "files": ["index.js", "feedback-store.js", "plan-store.js", "resume-store.js", "ego-readiness.js", "client.js", "cordis.patch.yml", "locale/*.json", "icon.svg"],
+  "files": ["index.js", "feedback-store.js", "plan-store.js", "resume-store.js", "ego-readiness.js", "interview-review.js", "controlled-tasks.js", "ego-task-driver.js", "client.js", "cordis.patch.yml", "locale/*.json", "icon.svg"],
   "dependencies": { "zod": "4.4.3" },
   "dsh": { "bundle": { "patch": "./cordis.patch.yml" }, "client": { "platform": "web", "immediately": true, "inject": ["@deepseek-ai/dsh-client-ui-conversation"] } }
 }

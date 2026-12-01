@@ -4,7 +4,7 @@
 
 本目录 `job-workbench/` 是独立项目根目录；当前演示原型包位于 `docs/prototypes/workbench/`，安装名 `@local/job-workbench`，不代表已有正式业务实现。Git、文档与原型全部属于本项目；父目录只作会话工作区容器，不得向父目录写入本项目源码、配置、文档或 Git 元数据。它是 DSH 插件，不是独立 Web 应用。业务实现现状以代码为准，产品范围见 [PRODUCT.md](PRODUCT.md)。
 
-当前可安装包已接入面试手记、求职计划与工作台规则的 Host 持久化，以及工作台附件版本的 DSH runtime 存储；平台、真实 AI 回复、自动安装 Ego 和真实前台招聘执行仍未实现。Ego 仅有只读版本探针，连接健康通道尚未核实。决策草案不构成对真实招聘平台发送、投递或执行任务的授权。
+当前可安装包已接入面试手记、计划、规则、附件版本、真实面试 AI 复盘和受控页面前台任务的 Host 持久化。复盘继承发起时的 DSH 默认模型并限制在本次专用 Agent。Ego 自动检测已有安装，未就绪时提供官方引导与重试；实际执行前另行核对可见页面。真实招聘平台适配、回复和投递仍未实现；受控页面成功不构成真实平台验收或动作授权。
 
 ## 工作规则
 
@@ -41,11 +41,14 @@
 | `docs/prototypes/workbench/plan-store.js` | 计划与工作台规则校验、配置隔离、持久化与版本冲突控制 |
 | `docs/prototypes/workbench/resume-store.js` | 简历附件字节存储、版本元数据、摘要校验与来源检查 |
 | `docs/prototypes/workbench/ego-readiness.js` | Ego 只读版本与可选健康适配器探针 |
+| `docs/prototypes/workbench/interview-review.js` | 专用 Agent、原文依据快照、复盘存储及逐项采纳 |
+| `docs/prototypes/workbench/controlled-tasks.js` | 受控任务、逐动作证据、持久化、前台门禁与恢复协调 |
+| `docs/prototypes/workbench/ego-task-driver.js` | 用户明确启动的可见 Ego 受控页面操作，不接受真实平台目标 |
 | `docs/prototypes/workbench/client.js` | Client 原型、交互与演示数据 |
 | `docs/prototypes/workbench/locale/`、`docs/prototypes/workbench/icon.svg` | 原型显示资源 |
 | `.impeccable/design.json` | 既有设计工具使用的结构化侧车，不是第二份产品规范 |
 | `.impeccable/review/` | 本地临时验证材料，Git 忽略 |
-| `tests/feedback.test.mjs`、`tests/plans.test.mjs`、`tests/resumes.test.mjs`、`tests/ego-readiness.test.mjs` | 使用真实 DSH 存储、附件能力与 API 载体的集成验证 |
+| `tests/*.test.mjs` | 使用真实 DSH 存储、附件与 API 载体的集成验证，以及受控 Agent／浏览器边界验证 |
 
 后续拆分 Host 服务、Client 组件、存储与浏览器执行模块时，先审查已有结构和对应 ADR；本轮不为规划创建空 `src/`、`packages/` 或测试目录。
 

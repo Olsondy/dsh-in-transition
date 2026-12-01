@@ -1,6 +1,6 @@
 # Ego 只读就绪探针
 
-本模块是 [#5](https://github.com/Olsondy/dsh-in-transition/issues/5) 的部分交付，遵守 [ADR 0003](../decisions/0003-use-ego-and-official-platform-login.md) 与 [ADR 0008](../decisions/0008-run-foreground-tasks-with-persistent-recovery.md)。已实现有界检测、状态分类、测试和安装后的 Host/Client 集成；自动准备 Ego、完整生命周期及健康连接适配器尚未完成。
+本模块实现 [#5](https://github.com/Olsondy/dsh-in-transition/issues/5) 修订后的首版范围，遵守 [ADR 0003](../decisions/0003-use-ego-and-official-platform-login.md) 与 [ADR 0008](../decisions/0008-run-foreground-tasks-with-persistent-recovery.md)：自动检测并复用本机已有 Ego；未安装或未就绪时提供清晰原因、官方安装／启动引导与手动重新检测，不再等待静默安装器。版本存在不冒充连接健康，真实前台任务另行核对实际页面。
 
 ## Host 导出契约
 
@@ -126,6 +126,6 @@ node --test tests/ego-readiness.test.mjs
 
 后续 `0.1.7` 已将本模块纳入 `files`，通过本人认证的 `ego/readiness` 精确路由接入状态条与设置页，并合并并发检测。2026-12-01 在真实 DSH 内点击重新检测，得到 CLI `0.6.4.23` 和连接未核实状态；没有把版本成功标为浏览器可交互。安装、Host 生效与 live Client 证据见原工单。
 
-#5 尚未解决：Windows 官方自动安装/初始化路径、浏览器安装包及依赖的完整再分发许可、兼容矩阵、无自动启动的健康连接适配器、服务启停与重启生命周期、干净机器路径及安装 disclosure。这些是工程证据与集成工作，不增加产品确认步骤，也不构成真实平台动作授权。版本探针的有界产品 retry 已接入，不等于安装器或连接恢复已完成。
+修订后的首版不分发浏览器二进制，不执行安装器／升级器或后台启动，因而不把未核实的静默参数、整体再分发许可或服务管理接口当作交付前提。缺少安全健康通道时继续显示连接待验证；既不显示假绿灯，也不把本机已有环境误报为未安装。缺失／权限／超时／不兼容路径由探针测试覆盖，干净机器未实际运行安装器。本人明确发起的受控任务已验证现有 CLI 与浏览器 API 复用；这不等于常驻健康轮询或真实招聘平台登录已验证。
 
 2026-12-01 重新核对公开 `main`，其提交仍为 `56589ea8b98fd3b17a5d2316bfd8ff7b803d3293`。通过 Ego 实际阅读 Windows 安装与 Native Bindings 文档：前者仍要求下载安装器和本人 GUI onboarding，没有给出受支持的 Windows 安装脚本或静默初始化接口；后者只说明版本读取不会启动更新、任务列表只读，没有证明 CLI 在浏览器停止时不会自动拉起环境。当前 CLI help 也没有健康／服务生命周期命令。没有为补齐证据停止用户浏览器、运行安装器或升级，也没有以隐藏安装参数替代官方契约。

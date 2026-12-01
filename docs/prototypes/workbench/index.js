@@ -2,6 +2,9 @@ import { openFeedbackStore, feedbackHandler } from './feedback-store.js';
 import { openPlanStore, plansHandler } from './plan-store.js';
 import { openResumeStore, resumesHandler, MAX_RESUME_REQUEST_BYTES } from './resume-store.js';
 import { probeEgoReadiness } from './ego-readiness.js';
+import { openInterviewReviews, reviewsHandler } from './interview-review.js';
+import { openControlledTasks, controlledPage, tasksHandler } from './controlled-tasks.js';
+import { createEgoTaskDriver } from './ego-task-driver.js';
 import { z } from 'zod';
 
 export const inject = ['storageDomain', 'connection', 'profileContext'];
@@ -9,17 +12,21 @@ export const inject = ['storageDomain', 'connection', 'profileContext'];
 export async function apply(ctx) {
   const profile = ctx.get('profileContext');
   const feedback = await openFeedbackStore(ctx.storageDomain, profile);
-  let plans, resumes, readinessRequest;
+  let plans, resumes, reviews, tasks, readinessRequest;
   const unregister = [];
   try {
     plans = await openPlanStore(ctx.storageDomain, profile);
     // ctx.get is the documented optional lookup. A missing attachment provider
     // must disable imports without disabling interview notes and plans.
     resumes = await openResumeStore(ctx.storageDomain, profile, ctx.get('attachments'));
+    reviews = await openInterviewReviews(ctx.storageDomain, profile, feedback, ctx);
+    tasks = await openControlledTasks(ctx.storageDomain, profile, plans, createEgoTaskDriver());
     ctx.effect(() => {
       const handleFeedback = feedbackHandler(feedback);
       const handlePlans = plansHandler(plans);
       const handleResumes = resumesHandler(resumes);
+      const handleReviews = reviewsHandler(reviews);
+      const handleTasks = tasksHandler(tasks);
       const handlers = {
         'feedback/list': handleFeedback,
         'feedback/save': handleFeedback,
@@ -29,6 +36,17 @@ export async function apply(ctx) {
         'resumes/list': handleResumes,
         'resumes/import': handleResumes,
         'resumes/check': handleResumes,
+        'reviews/list': handleReviews,
+        'reviews/generate': handleReviews,
+        'reviews/adopt': handleReviews,
+        'reviews/cancel': handleReviews,
+        'tasks/list': handleTasks,
+        'tasks/create': handleTasks,
+        'tasks/run': handleTasks,
+        'tasks/pause': handleTasks,
+        'tasks/cancel': handleTasks,
+        'tasks/reconcile': handleTasks,
+        'tasks/resolve': handleTasks,
         'ego/readiness': async () => {
           // Coalesce clicks into one bounded read-only probe. No autostart,
           // installer, TaskSpace, model or recruitment operation is invoked.
@@ -67,22 +85,40 @@ export async function apply(ctx) {
             catch { return new Response('invalid request', { status: 400 }); }
             if (!parsed.success) return new Response('invalid request', { status: 400 });
             const result = await handler(endpoint, parsed.data.payload, request.signal,
-              { principal: { kind: 'owner' } });
+              { principal: { kind: 'owner' } }, new URL(request.headers.get('origin') || 'http://' + request.headers.get('host')).origin);
             return Response.json({ type: 'server-response', rpcId: parsed.data.rpcId, result });
           },
         }));
       }
+      unregister.push(ctx.connection.fetch.register({
+        path: '/api/jobWorkbench/controlled', methods: ['GET','POST'], requestBody: 'buffered',
+        async fetch(request) {
+          const url = new URL(request.url);
+          const id = url.searchParams.get('id'), index = Number(url.searchParams.get('index'));
+          if (!z.string().uuid().safeParse(id).success || !Number.isInteger(index) || index < 0 || index > 1) return new Response('invalid controlled target', { status: 400 });
+          try {
+            if (request.method === 'GET') return new Response(controlledPage(tasks.observation(id,index)), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+            const payload = await request.json();
+            if (payload.id !== id || payload.index !== index) return new Response('target mismatch', { status: 400 });
+            return Response.json(await tasks.commit(id,index));
+          } catch (error) {
+            if (error.code === 'tasks/controlled-failure') return Response.json({ ...tasks.observation(id,index), state:'failure' }, { status:409 });
+            return new Response('controlled target unavailable', { status:409 });
+          }
+        },
+      }));
       return async () => {
         try {
           for (const dispose of unregister) await dispose();
         } finally {
+          await Promise.all([reviews.close(), tasks.close()]);
           await Promise.all([plans.close(), feedback.close(), resumes.close()]);
         }
       };
     });
   } catch (error) {
     await Promise.allSettled(unregister.map(dispose => Promise.resolve().then(dispose)));
-    await Promise.allSettled([plans?.close(), feedback.close(), resumes?.close()]);
+    await Promise.allSettled([tasks?.close(), reviews?.close(), plans?.close(), feedback.close(), resumes?.close()]);
     throw error;
   }
 }

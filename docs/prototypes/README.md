@@ -1,6 +1,6 @@
 # 求职工作台原型页面约定
 
-用户明确授权 [proposal-v2.html](proposal-v2.html) 为唯一界面布局与交互基准，废弃旧 `0.1.3` 布局。本文与 [DESIGN.md](../../DESIGN.md) 同步 `0.1.7` 的迁移约定，安装与界面验收按原工单记录。产品范围与术语分别见 [PRODUCT.md](../../PRODUCT.md)、[CONTEXT.md](../../CONTEXT.md)。
+用户明确授权 [proposal-v2.html](proposal-v2.html) 为唯一界面布局与交互基准，废弃旧 `0.1.3` 布局。本文与 [DESIGN.md](../../DESIGN.md) 同步 `0.1.9`，真实能力按区域替换占位，安装与界面验收按原工单记录。产品范围与术语分别见 [PRODUCT.md](../../PRODUCT.md)、[CONTEXT.md](../../CONTEXT.md)。
 
 ## 承载与页面
 
@@ -23,9 +23,15 @@
 
 保留面试手记真实 DSH Host 持久化，不采用 standalone 的内存保存逻辑。保存区域清楚说明「当前 DSH 配置内跨工作空间共享，其他配置隔离」，通过显式保存确认本份手记范围，不再要求额外 checkbox。保存成功后才显示已保存原文；载入／保存失败和修订冲突保留草稿，切换手记保留当前页面编辑，刷新或重开读取已保存原文。未保存草稿不承诺跨刷新恢复。
 
-预览中的 `decisionSaveAsFact: true` 由本轮明确要求覆盖为默认 `false`；其“手记仅存内存、刷新重置”的提示也不适用于插件。常驻边界说明区分真实 Host 保存与招聘平台／AI 演示，不再声称计划、规则和导入附件刷新清空。
+预览中的 `decisionSaveAsFact: true` 由本轮明确要求覆盖为默认 `false`；其“手记仅存内存、刷新重置”的提示也不适用于插件。常驻边界说明区分真实 Host 保存、真实 AI 复盘及尚未接入的招聘平台能力，不再声称计划、规则和导入附件刷新清空。
 
-真实平台登录、意向读取、平台附件读取与投递、在线简历正文解析、Ego 自动安装、前台浏览器执行和真实模型回复仍未完成。工作台上传附件已经通过 DSH runtime 保存原文件字节和版本元数据，但不代表正文已解析或已向平台发送；保存设置、计划、规则和附件不会启动任务。执行边界见 [ADR 0008](../decisions/0008-run-foreground-tasks-with-persistent-recovery.md)，资料用途见 [ADR 0007](../decisions/0007-model-resume-facts-versions-and-platform-mappings.md)。
+真实平台登录、意向读取、平台附件读取与投递、在线简历正文解析和真实招聘回复仍未完成。工作台附件、面试复盘及受控前台任务已有真实能力，但不代表资料已向招聘平台发送。Ego 首版自动检测已有安装并提供官方引导／重试，不提供静默安装。保存设置、计划、规则和附件不会启动任务。执行边界见 [ADR 0008](../decisions/0008-run-foreground-tasks-with-persistent-recovery.md)，资料用途见 [ADR 0007](../decisions/0007-model-resume-facts-versions-and-platform-mappings.md)。
+
+## 真实能力操作
+
+- 面试页先显式保存手记，再点击「生成面试复盘」。右栏展示真实模型结果、依据原文及模型标识，支持停止、旧版提示和逐项采纳；采纳仅保存准备清单。见[复盘实现](../development/interview-reviews.md)。
+- 计划页左侧新建受控任务，再明确在线发起；可验证正常写入、局部阻塞、明确失败和回执丢失。未知结果先只读核对，处理后仍须手动继续；右侧保存计划不会执行。见[受控任务实现](../development/controlled-foreground-tasks.md)。
+- 设置页显示真实 Ego 检测、官方安装与启动入口，未接入平台账号保持未知，不再提供模拟 Ego 连接开关。初次检测及手动重试不启动浏览器、模型或业务。
 
 ## 查看与验证
 
@@ -37,7 +43,7 @@
 4. 检查计划没有频率或持续启用开关；在线发起、暂停、断连及人工处理后继续均保持明确操作。设置四区含字段策略预览，来源开关只影响同步。
 5. 在 DSH 内检查深浅色、窄屏、长内容和键盘操作，并取得有效截图与点击证据。
 
-v0.1.7 已经 DSH 插件管理器安装到 web profile，核对 Host active、管理器 applied 与 live Client，并在真实 DSH 内验证计划保存／刷新回读、全局规则与计划覆盖隔离、非法限值及并发冲突保留草稿、附件导入／重开／固定旧版本、Ego 重新检测，以及深浅色和 390px 布局。真实平台附件适配和 Ego 自动准备仍未实现；具体证据与剩余验收项维护于原 GitHub 工单，不建立平行工单。Host 存储与认证方法见[开发说明](../development/feedback-persistence.md)。
+v0.1.9 已经 DSH 插件管理器安装到 web profile，核对 Host active、管理器 applied 与 live Client。在已有持久化能力之外，真实 DSH 内已验证默认模型复盘、原文依据、逐项采纳、停止、受控页面实际写入与故障恢复、Ego 检测及官方引导入口，以及深浅色和 390px 布局。真实平台附件适配与执行、静默安装及无启动健康通道仍未实现；具体证据与剩余验收项维护于原 GitHub 工单，不建立平行工单。Host 存储与认证方法见[开发说明](../development/feedback-persistence.md)。
 
 ## 打包与预览
 
@@ -60,4 +66,4 @@ node --check ./docs/prototypes/workbench/feedback-store.js
 node --check ./docs/prototypes/workbench/client.js
 ```
 
-面试手记集成验证准备与命令见[开发说明](../development/feedback-persistence.md)。最新归档应核对实际清单与 SHA-256，不能把此前 v0.1.6 的安装状态当作 v0.1.7 已生效。
+面试手记集成验证准备与命令见[开发说明](../development/feedback-persistence.md)。每次安装均应核对归档清单与 SHA-256，不能以旧版本安装状态代替新快照已生效的证据。

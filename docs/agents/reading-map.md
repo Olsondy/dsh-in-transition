@@ -11,10 +11,10 @@
 | 平台求职意向、工作台执行规则、计划与内部指令 | [ADR 0002](../decisions/0002-drive-execution-from-explicit-job-search-plans.md) |
 | Ego 初始化、官方登录、平台账号与浏览器状态 | [ADR 0003](../decisions/0003-use-ego-and-official-platform-login.md) |
 | 发消息、投递、重复联系与执行结果 | [ADR 0004](../decisions/0004-scope-outbound-actions-and-record-observed-results.md) |
-| 沟通辅助、人工接管、面试反馈与复盘 | [ADR 0005](../decisions/0005-separate-communication-and-interview-assistance.md) |
+| 沟通辅助、人工接管、面试反馈与复盘 | [ADR 0005](../decisions/0005-separate-communication-and-interview-assistance.md)、[真实复盘实现](../development/interview-reviews.md) |
 | 模型默认值与执行模型选择 | [ADR 0006](../decisions/0006-propose-inherited-model-selection.md) |
 | 简历来源、事实、版本、字段映射与在线同步 | [ADR 0007](../decisions/0007-model-resume-facts-versions-and-platform-mappings.md) |
-| 在线前台执行、持久化、暂停、人工恢复与浏览器协调 | [ADR 0008](../decisions/0008-run-foreground-tasks-with-persistent-recovery.md) |
+| 在线前台执行、持久化、暂停、人工恢复与浏览器协调 | [ADR 0008](../decisions/0008-run-foreground-tasks-with-persistent-recovery.md)、[受控前台实现](../development/controlled-foreground-tasks.md) |
 | 原型布局、视觉令牌与交互现状 | [DESIGN.md](../../DESIGN.md)、[原型页面约定](../prototypes/README.md) |
 
 新增 ADR 只在对应主题下维护入口；没有合适主题时新增一行。原型与目标行为有差异时，分别阅读代码和目标 ADR，不从设计记录恢复已经修正的产品假设。

@@ -669,7 +669,7 @@ window.__ModuleLoader__.load({
     }
 
 :host{display:block;height:100%;min-height:0;min-width:0;color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-base);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;--jw-brand-soft:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,var(--dsw-alias-bg-layer-1));--dsw-alias-brand-soft:var(--jw-brand-soft);--dsw-alias-label-muted:var(--dsw-alias-label-secondary);--dsw-alias-state-warn-soft:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 10%,var(--dsw-alias-bg-layer-1));--dsw-alias-state-success-soft:color-mix(in srgb,var(--dsw-alias-state-success-primary) 10%,var(--dsw-alias-bg-layer-1));--dsw-alias-state-error-soft:color-mix(in srgb,var(--dsw-alias-state-error-primary) 10%,var(--dsw-alias-bg-layer-1))}
-.jw-v2-mount{height:100%;display:flex;flex-direction:column;min-height:0;overflow:hidden}.jw-scroll{min-height:0;scrollbar-color:var(--dsw-alias-border-l2) transparent}.jw-container>*{min-width:0}.btn-primary{color:var(--dsw-alias-bg-base)}.session-picker{max-width:100%;display:flex;gap:6px;flex-wrap:wrap}.interview-meta{display:grid;grid-template-columns:1fr 1.2fr .8fr;gap:8px}.interview-meta .input{width:100%}.interview-review{min-height:420px}.save-scope{font-size:12px;line-height:1.6;color:var(--dsw-alias-label-secondary)}.review-section{padding-top:14px;border-top:1px solid var(--dsw-alias-border-l1)}.review-section ul{padding-left:18px;margin:8px 0 0}.review-section li{margin:6px 0}.cue-chip{min-height:28px}.cue-chip:focus-visible{outline-offset:2px}.btn[aria-pressed=true]{background:var(--dsw-alias-brand-soft);color:var(--dsw-alias-brand-primary)}.field-error{color:var(--dsw-alias-state-warn-primary);font-size:13px}.sub,.muted,.save-scope{overflow-wrap:anywhere}.jw-footer-bar{font-size:11px}.jw-live-bar .muted{max-width:68ch}.list-row{min-width:0}.receipt-cell strong{overflow-wrap:anywhere}.list-row>.btn{white-space:normal}.jw-header{max-height:48%;overflow:auto}.jw-tabs{min-height:44px}.section-title{align-items:flex-start}.surface-pad{min-width:0}
+.jw-v2-mount{height:100%;display:flex;flex-direction:column;min-height:0;overflow:hidden}.jw-scroll{min-height:0;scrollbar-color:var(--dsw-alias-border-l2) transparent}.jw-container>*{min-width:0}.btn-primary{color:var(--dsw-alias-bg-base)}.session-picker{max-width:100%;display:flex;gap:6px;flex-wrap:wrap}.interview-meta{display:grid;grid-template-columns:1fr 1.2fr .8fr;gap:8px}.interview-meta .input{width:100%}.interview-review{min-height:420px}.save-scope{font-size:12px;line-height:1.6;color:var(--dsw-alias-label-secondary)}.review-section{padding-top:14px;border-top:1px solid var(--dsw-alias-border-l1)}.review-section ul{padding-left:18px;margin:8px 0 0}.review-section li{margin:6px 0}.cue-chip{min-height:28px}.cue-chip:focus-visible{outline-offset:2px}.btn[aria-pressed=true]{background:var(--dsw-alias-brand-soft);color:var(--dsw-alias-brand-primary)}.field-error{color:var(--jw-warn-ink);font-size:13px}.sub,.muted,.save-scope{overflow-wrap:anywhere}.jw-footer-bar{font-size:11px}.jw-live-bar .muted{max-width:68ch}.list-row{min-width:0}.receipt-cell strong{overflow-wrap:anywhere}.list-row>.btn{white-space:normal}.jw-header{max-height:48%;overflow:auto}.jw-tabs{min-height:44px}.section-title{align-items:flex-start}.surface-pad{min-width:0}
 @media(max-width:700px){.interview-meta{grid-template-columns:1fr 1fr}.interview-meta .field:last-child{grid-column:1/-1}.jw-header-top{gap:8px}.jw-header-actions{margin-left:auto}.jw-live-bar{padding:7px 9px;gap:6px}.jw-status-group{gap:6px}.jw-brand-mark{width:30px;height:30px}.jw-brand h1{font-size:18px}.jw-footer-bar>span:last-child{display:none}.list-row{flex-wrap:wrap}.field-grid{min-width:0}.jw-footer-bar{padding:7px 16px}.session-picker .btn{white-space:normal;text-align:left}.jw-header{max-height:44%}.jw-header-actions .btn-ghost{display:none}.row-wrap>.input{max-width:100%!important}.interview-review{min-height:320px}}
 
 `;
@@ -1063,6 +1063,48 @@ function mountWorkbench(root, ctx) {
       const defaultRules={actionScope:'confirm',maxBatch:10,maxFollowUps:2,exclusions:[],replyRules:[]};
       const resumesState={loaded:false,loading:true,importing:false,scope:null,records:[],error:'',message:'',appendTo:null};
       const browserState={loading:false,result:null,error:''};
+      const reviewsState={records:[],loading:false,running:null,error:''};
+      const tasksState={records:[],loading:false,running:null,error:'',mode:'normal',planId:''};
+      const controlledStatus=status=>({'pending':'待执行','running':'前台执行中','user-paused':'用户暂停','waiting-for-user':'等待本人处理','prerequisite-blocked':'前提阻塞','unknown':'结果未知 · 先核对','success':'已核对成功','failure':'明确失败','cancelled':'已取消（未撤回已发动作）'}[status]||status);
+      async function loadTasks(){
+        tasksState.loading=true;
+        try{const records=await callHost('tasks/list',{});if(!disposed){tasksState.records=records;tasksState.error='';}}
+        catch(error){if(!disposed)tasksState.error='任务载入失败。'+error.message;}
+        finally{if(!disposed){tasksState.loading=false;render();}}
+      }
+      async function createTask(previousId){
+        try{const record=await callHost('tasks/create',{id:crypto.randomUUID(),mode:tasksState.mode,...(tasksState.planId?{planId:tasksState.planId}:{}),...(previousId?{previousId}:{})});if(!disposed){tasksState.records=[record,...tasksState.records];tasksState.error='';}}
+        catch(error){if(!disposed)tasksState.error=error.message;}
+        finally{if(!disposed)render();}
+      }
+      async function taskOperation(operation,id,index){
+        if(['run','reconcile'].includes(operation)){if(tasksState.running)return;tasksState.running=id;}
+        tasksState.error='';render();
+        try{const record=await callHost('tasks/'+operation,{id,...(index===undefined?{}:{index})});if(!disposed)tasksState.records=tasksState.records.map(item=>item.id===id?record:item);}
+        catch(error){if(!disposed)tasksState.error=error.message;}
+        finally{if(!disposed){if(['run','reconcile'].includes(operation))tasksState.running=null;render();}}
+      }
+      async function loadReviews(){
+        reviewsState.loading=true;
+        try{const records=await callHost('reviews/list',{});if(!disposed){reviewsState.records=records;reviewsState.error='';}}
+        catch(error){if(!disposed)reviewsState.error='复盘载入失败。'+error.message;}
+        finally{if(!disposed){reviewsState.loading=false;render();}}
+      }
+      async function generateReview(note){
+        if(reviewsState.running||!note.saved||dirtyNote(note))return;
+        const id=crypto.randomUUID();reviewsState.running=id;reviewsState.error='';render();
+        try{
+          const record=await callHost('reviews/generate',{id,feedbackId:note.id,expectedRevision:note.saved.revision});
+          if(!disposed){reviewsState.records=[record,...reviewsState.records.filter(item=>item.id!==id)];if(record.status!=='success')reviewsState.error=record.error;}
+        }catch(error){if(!disposed)reviewsState.error='生成结果未确认，请重新载入复盘核对，原文保留。'+error.message;}
+        finally{if(!disposed){reviewsState.running=null;render();}}
+      }
+      async function adoptReview(id,index){
+        const record=reviewsState.records.find(item=>item.id===id);if(!record)return;
+        try{const saved=await callHost('reviews/adopt',{id,expectedRevision:record.revision,index,adopted:!record.adoptedActions.includes(index)});if(!disposed)reviewsState.records=reviewsState.records.map(item=>item.id===id?saved:item);}
+        catch(error){if(!disposed)reviewsState.error=error.message;}
+        finally{if(!disposed)render();}
+      }
       async function probeBrowser(){
         if(browserState.loading)return;browserState.loading=true;browserState.error='';render();
         try{const result=await callHost('ego/readiness',{});if(!disposed)browserState.result=result;}
@@ -1073,7 +1115,7 @@ function mountWorkbench(root, ctx) {
         if(browserState.loading)return '正在检测';
         if(browserState.error)return '检测失败';
         const result=browserState.result;if(!result)return '状态未核实';
-        return {ready:'连接可用（前台状态待核对）','not-installed':'当前 Host 未发现安装',incompatible:'版本需核对',disconnected:'已断开',error:result.version?'CLI 已发现 · 连接未核实':'检测未完成'}[result.status];
+        return {ready:'连接已验证（执行前仍会核对）','not-installed':'未发现本机安装',incompatible:'版本不兼容',disconnected:'连接未就绪',error:result.version?'本机已安装 · 连接待验证':'检测失败'}[result.status];
       }
       async function loadResumes(){
         resumesState.loading=true;
@@ -1195,7 +1237,10 @@ function mountWorkbench(root, ctx) {
         const save=root.querySelector('[data-action="save-iv:'+iv.id+'"]');
         if(save)save.disabled=!feedback.loaded||feedback.saving||!iv.raw.trim()||!dirtyNote(iv)||outdated;
         const generate=root.querySelector('[data-action="gen-iv-review:'+iv.id+'"]');
-        if(generate)generate.disabled=!iv.raw.trim();
+        if(generate)generate.disabled=!iv.saved||dirtyNote(iv)||!!reviewsState.running;
+        const reviewHint=root.querySelector('[data-review-stale]');
+        const previousReview=reviewsState.records.find(item=>item.feedbackId===iv.id&&item.status==='success');
+        if(reviewHint)reviewHint.textContent=dirtyNote(iv)?'当前有未保存编辑；已有复盘仍基于生成时的原文。':previousReview&&previousReview.basis.revision!==iv.saved?.revision?'手记版本已变化，以下保留上次生成依据；不会自动重新生成。':'';
         const restore=root.querySelector('[data-action="revert-iv:'+iv.id+'"]');
         if(restore)restore.disabled=feedback.saving||(!dirtyNote(iv)&&!outdated);
         const badge=root.querySelector('[aria-label="我的原始面试手记"] .badge');
@@ -1425,51 +1470,10 @@ function mountWorkbench(root, ctx) {
          各页面视图渲染
          ======================================================================== */
       function renderLiveBar() {
-        const runningTask = getActiveRunningTask();
-        const activeRow = runningTask ? runningTask.targets.find(r => r.status === 'running' || r.status === 'queued') : null;
-        const stepLabels = runningTask && runningTask.kind === 'sync'
-          ? ['读取在线简历现状', '映射字段与经历', '分段保存表单', '重新读取核对']
-          : ['核对账号与意向', '浏览目标页面', '执行范围内动作', '核对页面回执'];
-
-        const barClass = !state.egoOnline ? 'jw-live-bar offline' : runningTask ? 'jw-live-bar running' : 'jw-live-bar';
-
-        return `
-          <div class="${barClass}" role="region" aria-label="前台执行与平台状态">
-            <div class="jw-status-group">
-              <button type="button" class="jw-pill-btn" data-action="goto-tab:settings" title="查看 Ego 检测结果与重新检测">
-                <span class="dot ${browserState.result?.status==='ready' ? 'ok' : 'warn'}"></span>
-                <span>Ego 有界面浏览器：<strong>${esc(browserLabel())}</strong></span>
-              </button>
-              ${PLATFORMS.map(p => {
-                const acc = state.accounts[p];
-                const dotCls = !acc.loggedIn ? '' : acc.intentStatus === 'missing' ? 'warn' : 'ok';
-                const statusTxt = !acc.loggedIn ? '演示未登录' : acc.intentStatus === 'missing' ? '演示已登录 · 缺意向' : '演示已登录';
-                return `
-                  <button type="button" class="jw-pill-btn" data-action="goto-tab:settings" title="前往平台与规则设置">
-                    <span class="dot ${dotCls}"></span>
-                    <span>${esc(p)}：${statusTxt}</span>
-                  </button>
-                `;
-              }).join('')}
-            </div>
-            <div class="row-wrap">
-              ${runningTask && state.egoOnline && activeRow ? `
-                <span class="row" style="gap:7px">
-                  <span class="dot pulse"></span>
-                  <strong>前台执行中：</strong>
-                  <span>${esc(runningTask.title)} · ${esc(activeRow.platform)} · ${stepLabels[activeRow.step] || '排队中'}</span>
-                </span>
-                <button type="button" class="btn btn-sm" data-action="pause-task:${runningTask.id}">${icon('pause', 13)} 暂停</button>
-                <button type="button" class="btn btn-sm btn-soft" data-action="goto-tab:tasks">查看进度</button>
-              ` : !state.egoOnline ? `
-                <span class="sub" style="color:var(--jw-warn-ink)">浏览器不可交互时不会在后台继续执行，重连后由你主动恢复。</span>
-                <button type="button" class="btn btn-sm" data-action="toggle-ego">模拟重新连接 Ego</button>
-              ` : `
-                <span class="muted">平台状态为虚构演示。真实操作仅在本人在线发起后通过 Ego 前台执行。</span>
-              `}
-            </div>
-          </div>
-        `;
+        return `<div class="jw-live-bar" role="region" aria-label="前台执行与平台状态"><div class="jw-status-group">
+          <button type="button" class="jw-pill-btn" data-action="goto-tab:settings" title="查看 Ego 检测结果与重新检测"><span class="dot ${browserState.result?.status==='ready'?'ok':'warn'}"></span><span>Ego：<strong>${esc(browserLabel())}</strong></span></button>
+          ${PLATFORMS.map(platform=>`<button type="button" class="jw-pill-btn" data-action="goto-tab:settings"><span>${esc(platform)}：尚未接入</span></button>`).join('')}
+        </div><div class="row-wrap">${tasksState.running?`<strong class="sub" role="status">受控前台操作进行中 · 离开前台会停止新派发</strong><button type="button" class="btn btn-sm" data-action="task-op:pause:${tasksState.running}">暂停派发</button><button type="button" class="btn btn-sm" data-action="goto-tab:tasks">查看任务</button>`:'<span class="muted">面试复盘与保存功能可独立使用；招聘平台动作尚未开放。检测与重连不会自动执行。</span>'}</div></div>`;
       }
 
       /* -------------------- Tab 1: 今日推进 -------------------- */
@@ -2000,7 +2004,8 @@ function mountWorkbench(root, ctx) {
         const latest=iv.latestSaved??iv.saved;
         const outdated=!!latest && latest.revision!==(iv.saved?.revision??0);
         const cues=['被问到的问题与我的回答：','答得顺的地方与卡住的地方：','了解到的团队/业务新信息：','下一轮安排与反馈时间约定：'];
-        const actions=['整理一个回答卡点的具体案例','补充项目中的量化结果与个人贡献','记下需要本人决定的下一步安排'];
+        const review=reviewsState.records.find(item=>item.feedbackId===iv.id&&item.status==='success');
+        const latestReview=reviewsState.records.find(item=>item.feedbackId===iv.id);
         return `
           <div class="section-title">
             <div><h2>面试与复盘</h2><p class="sub">自主手记保留原文；AI 整理、追问与可采纳行动在右栏独立呈现。</p></div>
@@ -2025,14 +2030,20 @@ function mountWorkbench(root, ctx) {
               <div class="between row-wrap"><div class="row-wrap"><button type="button" class="btn btn-primary" data-action="save-iv:${iv.id}" ${!feedback.loaded||feedback.saving||!iv.raw.trim()||!dirtyNote(iv)||outdated?'disabled':''}>${feedback.saving?'正在保存…':'保存原始手记'}</button>${latest?`<button type="button" class="btn btn-sm btn-ghost" data-action="revert-iv:${iv.id}" ${feedback.saving||(!dirtyNote(iv)&&!outdated)?'disabled':''}>恢复已保存版本</button>`:''}</div>${iv.saved?`<span class="muted num">最近保存 ${esc(new Date(iv.saved.updatedAt).toLocaleString())}</span>`:''}</div>
             </section>
             <section class="surface surface-pad stack interview-review" aria-label="AI 辅助复盘区">
-              <div class="between row-wrap"><h3>AI 辅助复盘区</h3><span class="badge">按需触发 · 演示</span></div>
-              <p class="sub">结构化整理、补充追问、逐项采纳行动。当前展示固定结构示例，未调用模型，也不对你的手记作分析或推测面试官评价。</p>
-              <div><button type="button" class="btn btn-soft" data-action="gen-iv-review:${iv.id}" ${!iv.raw.trim()?'disabled':''}>${icon('spark',14)} ${iv.reviewGenerated?'更新复盘结构示例':'查看复盘结构示例'}</button></div>
-              ${iv.reviewGenerated?`
-                <div class="review-section"><strong>结构化整理</strong><p class="sub" style="margin-top:6px">整理维度：问题与回答、表达顺畅处、需要补强的信息、团队新信息。实际内容须等待模型接口确认后基于原文生成。</p></div>
-                <div class="review-section"><strong>补充追问</strong><ul class="sub"><li>卡住的问题具体问到了哪一层细节？</li><li>能补充哪些结果、数据或个人贡献？</li><li>下一轮与反馈时间是否有明确约定？</li></ul></div>
-                <div class="review-section stack-sm"><strong>可采纳的后续行动 · 示例</strong><p class="muted">采纳仅加入此页准备清单，不创建执行任务、不改平台意向。</p>${actions.map((act,i)=>`<div class="between" style="gap:10px;padding:9px 0"><span class="sub">${esc(act)}</span><button type="button" class="btn btn-sm ${iv.adoptedActions.includes(act)?'btn-ghost':'btn-soft'}" aria-pressed="${iv.adoptedActions.includes(act)}" data-action="toggle-adopt:${iv.id}:${i}">${iv.adoptedActions.includes(act)?'已采纳':'采纳'}</button></div>`).join('')}</div>
-              `:'<div class="sub" style="padding:30px 0">先在左侧写下原始回忆，再按需打开右侧复盘结构。原文与辅助内容分别保留。</div>'}
+              <div class="between row-wrap"><h3>AI 面试复盘</h3><span class="badge">${reviewsState.running?'正在生成':'按需生成'}</span></div>
+              <p class="sub">基于已保存手记，使用发起时的 DSH 默认模型。原文引用、个人感受与 AI 分析分开保存；不会改写左侧内容，也不会对外发送。</p>
+              <p class="save-scope">复盘及本次原文依据保存在当前 DSH 配置内，各工作空间共享，其他配置隔离；点击生成即按此范围保存。</p>
+              <div class="row-wrap"><button type="button" class="btn btn-primary" data-action="gen-iv-review:${iv.id}" ${!iv.saved||dirtyNote(iv)||reviewsState.running?'disabled':''}>${icon('spark',14)} ${reviewsState.running?'正在生成复盘…':review?'重新生成复盘':'生成面试复盘'}</button>${reviewsState.running?`<button type="button" class="btn" data-action="cancel-review">停止生成</button>`:''}<button type="button" class="btn btn-ghost" data-action="reload-reviews">重新载入复盘</button></div>
+              ${!iv.saved?'<p class="sub">先保存左侧原始手记，再选择生成；保存本身不会调用模型。</p>':''}
+              <p class="field-error" data-review-stale role="status">${dirtyNote(iv)?'当前有未保存编辑；已有复盘仍基于生成时的原文。':review&&review.basis.revision!==iv.saved?.revision?'手记版本已变化，以下保留上次生成依据；不会自动重新生成。':''}</p>
+              ${reviewsState.error||latestReview?.error?`<p class="field-error" role="alert">${esc(reviewsState.error||latestReview.error)}</p>`:''}
+              ${reviewsState.loading?'<p class="sub" role="status">正在载入已保存复盘…</p>':''}
+              ${review?`
+                <p class="muted">依据原文 v${review.basis.revision} · ${esc(review.model.provider)} / ${esc(review.model.model)} · ${esc(new Date(review.createdAt).toLocaleString())}</p>
+                <details><summary class="sub">查看本次生成依据原文</summary><p class="sub" style="white-space:pre-wrap;margin-top:8px">${esc(review.basis.raw)}</p></details>
+                ${[['原文事实引用','facts'],['个人感受原文','feelings'],['AI 分析与建议','analysis'],['针对性追问','questions']].map(([label,key])=>`<div class="review-section"><strong>${label}</strong>${review.content[key].length?`<ul class="sub">${review.content[key].map(item=>`<li>${esc(item)}</li>`).join('')}</ul>`:'<p class="sub">原文信息不足，保持未知。</p>'}</div>`).join('')}
+                <div class="review-section stack-sm"><strong>可采纳的准备行动</strong><p class="muted">逐项采纳仅保存为准备清单，不创建执行任务、不修改平台意向、不对外跟进。</p>${review.content.actions.map((action,index)=>`<div class="between row-wrap" style="gap:10px;padding:9px 0"><span class="sub">${esc(action)}</span><button type="button" class="btn btn-sm" aria-pressed="${review.adoptedActions.includes(index)}" data-action="adopt-review:${review.id}:${index}">${review.adoptedActions.includes(index)?'已采纳':'采纳'}</button></div>`).join('')}</div>
+              `:'<div class="sub" style="padding:24px 0">尚无已生成复盘。由你主动发起，成功结果才会显示在这里。</div>'}
             </section>
           </div>`;
       }
@@ -2091,88 +2102,22 @@ function mountWorkbench(root, ctx) {
             </form>`:''}
 
           <div class="grid-main-aside">
-            <!-- 左：前台执行任务记录 -->
             <section class="surface">
-              <div class="surface-head">
-                <div>
-                  <h3>前台执行任务</h3>
-                  <p class="sub">记录发起时的来源快照与规则依据；切 Tab 不打断，断连或暂停后先核对页面现状再由你手动恢复。</p>
-                </div>
-                <span class="badge num">${state.tasks.length} 条记录</span>
+              <div class="surface-head"><div><h3>前台执行任务</h3><p class="sub">真实 Ego 页面操作与 DSH 回执存储；当前仅开放受控页面，不连接招聘平台。</p></div><button type="button" class="btn btn-sm" data-action="reload-tasks">刷新记录</button></div>
+              <div class="surface-pad stack">
+                <label class="field">受控验证情形<select class="select" aria-label="受控验证情形" data-change="controlled-mode">${[['normal','正常保存与核对'],['local-blocker','一个目标等待本人处理'],['prerequisite-blocked','一个目标前提阻塞'],['lost-ack','写入后确认响应丢失'],['failure','一个目标明确保存失败']].map(([value,label])=>`<option value="${value}" ${tasksState.mode===value?'selected':''}>${label}</option>`).join('')}</select></label>
+                <label class="field">固定规则依据<select class="select" aria-label="受控任务规则依据" data-change="controlled-plan"><option value="">当前全局规则</option>${plansState.records.map(plan=>`<option value="${plan.id}" ${tasksState.planId===plan.id?'selected':''}>${esc(plan.name)}（含本计划覆盖）</option>`).join('')}</select></label>
+                <p class="save-scope">记录保存在当前 DSH 配置内，各工作空间共享。新建只固定依据，必须另点「在线发起 / 继续」才驱动可见 Ego 页面。关闭工作台或离开受控前台页面会停止新派发。</p>
+                <button type="button" class="btn" data-action="create-controlled-task">新建受控任务</button>
+                ${tasksState.error?`<p class="field-error" role="alert">${esc(tasksState.error)}</p>`:''}
               </div>
-
-              ${state.tasks.length ? state.tasks.map(task => {
-                const isActive = task.targets.some(r => r.status === 'queued' || r.status === 'running');
-                const steps = task.kind === 'sync'
-                  ? ['读取在线简历', '比对字段与经历', '分段保存', '重读核对']
-                  : ['核对账号意向', '读取页面现状', '执行范围内动作', '核对回执'];
-                return `
-                  <article class="list-row" style="flex-direction:column; gap:12px">
-                    <div class="between row-wrap" style="width:100%">
-                      <div>
-                        <div class="row-wrap" style="gap:8px">
-                          <strong>${esc(task.title)}</strong>
-                          <span class="badge ${isActive && !task.paused ? 'brand' : task.paused ? 'warn' : ''}">
-                            ${isActive ? (task.paused ? '用户已暂停' : '前台串行运行中') : '已停止 / 待核对'}
-                          </span>
-                        </div>
-                        <div class="muted" style="margin-top:3px">发起时间：<span class="num">${esc(task.createdAt)}</span> · 固定依据：${esc(task.snapshotRule)}</div>
-                      </div>
-                      <div class="row-wrap">
-                        ${isActive ? `
-                          <button type="button" class="btn btn-sm" data-action="pause-task:${task.id}">${task.paused ? icon('play', 13) + ' 手动继续' : icon('pause', 13) + ' 暂停'}</button>
-                          <button type="button" class="btn btn-sm" data-action="sim-captcha:${task.id}">模拟验证码中断</button>
-                          <button type="button" class="btn btn-sm" data-action="sim-unknown:${task.id}">模拟结果未知</button>
-                        ` : ''}
-                      </div>
-                    </div>
-
-                    <div class="stack-sm" style="width:100%">
-                      ${task.targets.map((row, rIdx) => `
-                        <div style="padding:12px 14px; border-radius:9px; background:var(--dsw-alias-bg-base); border:1px solid var(--dsw-alias-border-l1)">
-                          <div class="between row-wrap">
-                            <strong>${esc(row.platform)}</strong>
-                            <span class="badge ${row.status === 'complete' ? 'ok' : row.status === 'running' ? 'brand' : 'warn'}">${taskStatusText(row.status)}</span>
-                          </div>
-                          <div class="muted" style="margin-top:3px">固定来源快照：${esc(row.sourceLabel)}</div>
-                          <div class="step-track">
-                            ${steps.map((s, idx) => {
-                              const cls = row.status === 'complete' || idx < row.step ? 'done'
-                                : (row.status === 'running' && idx === row.step) ? 'active'
-                                : ((row.status === 'waiting_user' || row.status === 'unknown' || row.status === 'failed') && idx === row.step) ? 'warn' : '';
-                              return `<span class="step-node ${cls}">${idx + 1}. ${s}</span>`;
-                            }).join('')}
-                          </div>
-                          ${row.reason ? `<p class="sub" style="margin-top:8px; color:${row.status === 'complete' ? 'var(--dsw-alias-label-secondary)' : 'var(--jw-warn-ink)'}">${esc(row.reason)}</p>` : ''}
-
-                          ${row.status === 'waiting_user' ? `
-                            <div class="row-wrap" style="margin-top:10px">
-                              <button type="button" class="btn btn-sm btn-primary" data-action="resolve-conflict:${task.id}:${rIdx}:keep">保留平台原有业绩数字，仅更新其余字段</button>
-                              <button type="button" class="btn btn-sm" data-action="resolve-conflict:${task.id}:${rIdx}:overwrite">按工作台版本覆盖此条目</button>
-                            </div>
-                          ` : ''}
-                          ${row.status === 'unknown' ? `
-                            <div class="row-wrap" style="margin-top:10px">
-                              <button type="button" class="btn btn-sm btn-primary" data-action="resolve-unknown:${task.id}:${rIdx}:done">已核对页面：实际已保存</button>
-                              <button type="button" class="btn btn-sm" data-action="resolve-unknown:${task.id}:${rIdx}:retry" ${busy ? 'disabled' : ''}>已核对页面：未保存，重新执行此平台</button>
-                            </div>
-                          ` : ''}
-                          ${row.status === 'failed' ? `
-                            <div class="row-wrap" style="margin-top:10px">
-                              <button type="button" class="btn btn-sm btn-primary" data-action="retry-target:${task.id}:${rIdx}" ${busy || !state.egoOnline ? 'disabled' : ''}>核对现状并手动恢复此平台</button>
-                            </div>
-                          ` : ''}
-                        </div>
-                      `).join('')}
-                    </div>
-                  </article>
-                `;
-              }).join('') : `
-                <div class="surface-pad" style="text-align:center; padding:38px 20px">
-                  <h3>还没有前台执行记录</h3>
-                  <p class="sub" style="margin:6px 0 14px">可以从右侧选择一份求职计划发起本次执行，或在「平台与规则」发起一次在线简历同步。</p>
-                </div>
-              `}
+              ${tasksState.loading?'<p class="surface-pad sub">正在读取已保存任务…</p>':''}
+              ${!tasksState.records.length?'<div class="surface-pad sub">尚无真实前台任务。新建一份受控任务验证执行与恢复；保存计划不启动任务。</div>':tasksState.records.map(task=>`<article class="surface-pad stack" style="border-top:1px solid var(--dsw-alias-border-l1)">
+                <div class="between row-wrap"><strong>受控任务 · ${esc(task.id.slice(0,8))}</strong><span class="badge ${task.status==='success'?'ok':task.status==='running'?'brand':'warn'}">${controlledStatus(tasksState.running===task.id?'running':task.status)}</span></div>
+                <p class="sub">${esc(task.reason)}</p><p class="muted">创建于 ${esc(new Date(task.createdAt).toLocaleString())} · 固定单次上限 ${task.basis.rules.maxBatch} · 来源 ${esc(task.basis.source.id)} v${esc(task.basis.source.version)}${task.previousId?' · 关联旧尝试 '+esc(task.previousId.slice(0,8)):''}</p>
+                ${task.targets.map((target,index)=>`<div class="stack-sm" style="padding:10px 0"><div class="between row-wrap"><strong>${esc(target.id)}</strong><span class="sub">${controlledStatus(target.status)}</span></div><div class="muted">${esc(target.account)} · ${target.evidence.length} 条实际观察／派发记录</div>${['waiting-for-user','prerequisite-blocked','failure'].includes(target.status)?`<button type="button" class="btn btn-sm" data-action="task-op:resolve:${task.id}:${index}" ${tasksState.running?'disabled':''}>处理此受控阻塞（不执行）</button>`:''}<details><summary class="muted">查看逐动作证据</summary>${target.evidence.map(item=>`<p class="muted">${esc(item.phase)} · ${esc(new Date(item.at).toLocaleString())}${item.observation?' · '+esc(item.observation.target)+' · 回执 '+(item.observation.applied?'已保存':'未观察到保存'):''}</p>`).join('')||'<p class="muted">尚未派发动作。</p>'}</details></div>`).join('')}
+                <div class="row-wrap"><button type="button" class="btn btn-primary btn-sm" data-action="task-op:run:${task.id}" ${tasksState.running||['success','cancelled'].includes(task.status)||task.targets.some(target=>target.status==='unknown')?'disabled':''}>在线发起 / 继续</button><button type="button" class="btn btn-sm" data-action="task-op:pause:${task.id}" ${tasksState.running!==task.id?'disabled':''}>暂停</button><button type="button" class="btn btn-sm" data-action="task-op:cancel:${task.id}" ${['success','cancelled'].includes(task.status)?'disabled':''}>取消剩余动作</button>${task.targets.some(target=>target.status==='unknown')?`<button type="button" class="btn btn-sm" data-action="task-op:reconcile:${task.id}" ${tasksState.running?'disabled':''}>只核对未知结果</button>`:''}<button type="button" class="btn btn-ghost btn-sm" data-action="new-controlled-attempt:${task.id}" ${tasksState.running?'disabled':''}>按当前新依据建立关联尝试</button></div>
+              </article>`).join('')}
             </section>
 
             <!-- 右：可复用求职计划模板 -->
@@ -2186,7 +2131,7 @@ function mountWorkbench(root, ctx) {
               <div>
                 ${plansState.loading?'<div class="surface-pad sub" role="status">正在载入已保存计划…</div>':plansState.records.length?plansState.records.map(plan=>{
                   const rules=rulesFor(plan);
-                  return `<article class="list-row" style="flex-direction:column;gap:10px"><div class="between row-wrap" style="width:100%"><strong>${esc(plan.name)}</strong><span class="badge warn">前提待完善</span></div><div class="sub">目标平台：${plan.platformReferences.map(x=>esc(x.platform)).join(' / ')||'待选择'}</div><div class="sub">${actionScopeText(rules.actionScope)} · 单次 ${rules.maxBatch} · 同岗跟进 ${rules.maxFollowUps} 次</div><div class="muted">${plan.overrides?'含本计划专属规则':'跟随全局规则'} · 账号、意向及资料须在运行前核对</div><div class="row-wrap"><button type="button" class="btn btn-sm" data-action="edit-plan:${plan.id}">编辑计划</button><button type="button" class="btn btn-sm btn-primary" disabled title="前台执行能力尚未接入">在线发起本次执行</button></div></article>`;
+                  return `<article class="list-row" style="flex-direction:column;gap:10px"><div class="between row-wrap" style="width:100%"><strong>${esc(plan.name)}</strong><span class="badge warn">前提待完善</span></div><div class="sub">目标平台：${plan.platformReferences.map(x=>esc(x.platform)).join(' / ')||'待选择'}</div><div class="sub">${actionScopeText(rules.actionScope)} · 单次 ${rules.maxBatch} · 同岗跟进 ${rules.maxFollowUps} 次</div><div class="muted">${plan.overrides?'含本计划专属规则':'跟随全局规则'} · 账号、意向及资料须在运行前核对</div><div class="row-wrap"><button type="button" class="btn btn-sm" data-action="edit-plan:${plan.id}">编辑计划</button><button type="button" class="btn btn-sm btn-primary" disabled title="招聘平台执行尚未接入">在线发起本次执行</button></div></article>`;
                 }).join(''):'<div class="surface-pad sub">尚无已保存计划。可以先保存一份前提待完善的草稿。</div>'}
 
               </div>
@@ -2224,39 +2169,16 @@ function mountWorkbench(root, ctx) {
                   <h3>1. Ego 与平台账号</h3>
                   <p class="sub">浏览器就绪不等于平台已登录；各平台账号、求职意向与附件分别管理。</p>
                 </div>
-                <button type="button" class="btn btn-sm" data-action="toggle-ego">
-                  ${icon('browser', 14)} ${state.egoOnline ? '模拟断开 Ego 浏览器' : '模拟连接 Ego 浏览器'}
-                </button>
               </div>
-              <div class="surface-pad stack-sm"><div class="between row-wrap"><strong>Ego 运行环境：${esc(browserLabel())}</strong><button type="button" class="btn btn-sm" data-action="probe-browser" ${browserState.loading?'disabled':''}>${browserState.loading?'正在检测…':'重新检测浏览器'}</button></div><p class="sub">${browserState.result?.version?'已检测 CLI '+esc(browserState.result.version.cli)+'。':''}当前检查已有安装；自动准备环境及连接可用性尚未核实。检测和重连不启动同步、投递或模型。</p>${browserState.error?`<p role="alert" class="field-error">${esc(browserState.error)}</p>`:''}<div class="muted">下方账号与登录状态为虚构演示，与上方实际环境检测分开。</div></div>
-              <div>
-                ${PLATFORMS.map(p => {
-                  const acc = state.accounts[p];
-                  return `
-                    <div class="list-row">
-                      <div class="list-icon ${acc.loggedIn ? 'ok' : 'warn'}">${icon('browser')}</div>
-                      <div class="grow">
-                        <div class="row-wrap" style="gap:8px">
-                          <strong>${esc(p)}</strong>
-                          <span class="badge ${acc.loggedIn ? 'ok' : 'warn'}">${acc.loggedIn ? '模拟已登录' : '未登录'}</span>
-                          ${acc.loggedIn ? `<span class="badge ${acc.intentStatus === 'ok' ? 'ok' : 'warn'}">${acc.intentStatus === 'ok' ? '已读取平台意向' : '平台缺少必填意向'}</span>` : ''}
-                        </div>
-                        <div class="sub" style="margin-top:4px">
-                          ${acc.loggedIn
-                            ? `账号：${esc(acc.accountLabel)} · 上次核对 ${esc(acc.checkedAt)} · 平台附件：${esc(acc.attachment.name)}`
-                            : '点击模拟通过官网扫码/验证码登录，并读取该账号的意向与已有附件。'}
-                        </div>
-                      </div>
-                      <div class="row-wrap">
-                        ${acc.loggedIn
-                          ? `<button type="button" class="btn btn-sm" data-action="logout-platform:${p}">模拟登录失效</button>`
-                          : `<button type="button" class="btn btn-sm btn-primary" data-action="login-platform:${p}">模拟官方登录</button>`
-                        }
-                      </div>
-                    </div>
-                  `;
-                }).join('')}
+              <div class="surface-pad stack">
+                <div class="between row-wrap"><strong>Ego 运行环境：${esc(browserLabel())}</strong><button type="button" class="btn btn-sm" data-action="probe-browser" ${browserState.loading?'disabled':''}>${browserState.loading?'正在检测…':'重新检测浏览器'}</button></div>
+                <p class="sub">${browserState.result?.version?'已检测本机 Ego '+esc(browserState.result.version.cli)+'。':'工作台自动检测本机已安装的 Ego。'}不会自动安装或启动浏览器；版本存在不等于当前窗口与平台账号可交互。</p>
+                ${browserState.error||browserState.result?.error?`<p role="status" class="sub">${esc(browserState.error||(browserState.result.error.code==='EGO_PROBE_HEALTH_UNVERIFIED'?'已确认本机安装；连接尚未验证，发起本次前台任务时会检查实际窗口，不会凭版本直接执行。':browserState.result.error.message))}</p>`:''}
+                <div class="row-wrap"><a class="btn btn-sm" href="https://lite.ego.app/" target="_blank" rel="noopener noreferrer">Ego 官方安装入口 ${icon('external',12)}</a><a class="btn btn-sm" href="https://github.com/citrolabs/ego-lite/blob/main/skills/ego-browser/references/install.md" target="_blank" rel="noopener noreferrer">官方启动与首次引导</a></div>
+                <p class="sub">未安装时从官方入口安装；已安装但未就绪时，在本机打开 Ego 并完成官方首次引导，保持窗口开启，再点击「重新检测浏览器」。无需在工作台填写路径或执行终端命令。</p>
+                <p class="muted">检测、登录与重连不调用模型，不会启动或恢复执行任务。每次前台执行会另外核对实际连接与可见页面。</p>
               </div>
+              <div>${PLATFORMS.map(platform=>`<div class="list-row"><div class="list-icon">${icon('browser')}</div><div class="grow"><strong>${esc(platform)}</strong><div class="sub">账号、求职意向与平台附件读取尚未接入。不会将 Ego 版本、其他平台登录或演示资料当作此账号的前提。</div></div><span class="badge">待接入</span></div>`).join('')}</div>
             </section>
 
             <!-- 区块 2：附件库与已确认个人事实 -->
@@ -2416,7 +2338,7 @@ function mountWorkbench(root, ctx) {
           { id: 'jobs', label: '岗位与投递', icon: 'jobs', count: state.jobs.filter(j => !j.stage.startsWith('已结束')).length },
           { id: 'inbox', label: '沟通收件箱', icon: 'inbox', count: state.messages.length },
           { id: 'interviews', label: '面试与复盘', icon: 'interview', count: state.interviews.length },
-          { id: 'tasks', label: '计划与任务', icon: 'tasks', count: state.tasks.length + state.plans.length },
+          { id: 'tasks', label: '计划与任务', icon: 'tasks', count: tasksState.records.length + plansState.records.length },
           { id: 'settings', label: '平台与规则', icon: 'settings', count: null }
         ];
 
@@ -2438,7 +2360,6 @@ function mountWorkbench(root, ctx) {
                 <div>
                   <div class="row" style="gap:8px">
                     <h1>求职工作台</h1>
-                    <span class="badge brand">v2 工作台</span>
                   </div>
                 </div>
               </div>
@@ -2478,7 +2399,7 @@ function mountWorkbench(root, ctx) {
           </main>
 
           <footer class="jw-footer-bar">
-            <span>面试手记、计划、规则与导入附件保存至 DSH · 招聘平台与 AI 为演示</span>
+            <span>手记、复盘、计划与附件保存至 DSH · 招聘平台功能尚未接入</span>
             <span>平台功能待接入：平台意向优先 · 按用途拆来源 · 纯前台在线执行 · 原始手记与 AI 复盘分离</span>
           </footer>
         `;
@@ -2825,7 +2746,14 @@ function mountWorkbench(root, ctx) {
         if(cmd==='select-iv'){feedback.selected=parts[1];feedback.error='';feedback.message='';render();return;}
         if(cmd==='new-iv'){const note=freshNote();feedback.drafts.set(note.id,note);feedback.selected=note.id;feedback.error='';feedback.message='';render();return;}
         if(cmd==='reload-feedback'){reloadFeedback();return;}
-        if(['insert-cue','save-iv','revert-iv','gen-iv-review','toggle-adopt'].includes(cmd)){
+        if(cmd==='reload-reviews'){loadReviews();return;}
+        if(cmd==='create-controlled-task'){createTask();return;}
+        if(cmd==='new-controlled-attempt'){createTask(parts[1]);return;}
+        if(cmd==='reload-tasks'){loadTasks();return;}
+        if(cmd==='task-op'){taskOperation(parts[1],parts[2],parts[3]===undefined?undefined:Number(parts[3]));return;}
+        if(cmd==='cancel-review'){if(reviewsState.running)callHost('reviews/cancel',{id:reviewsState.running}).catch(error=>{reviewsState.error=error.message;render();});return;}
+        if(cmd==='adopt-review'){adoptReview(parts[1],Number(parts[2]));return;}
+        if(['insert-cue','save-iv','revert-iv','gen-iv-review'].includes(cmd)){
           const iv=feedback.drafts.get(parts[1]);if(!iv)return;
           if(cmd==='insert-cue'){
             const cues=['被问到的问题与我的回答：','答得顺的地方与卡住的地方：','了解到的团队/业务新信息：','下一轮安排与反馈时间约定：'];
@@ -2837,8 +2765,7 @@ function mountWorkbench(root, ctx) {
             const next=root.querySelector('[data-input="iv-raw:'+iv.id+'"]');next.focus();next.setSelectionRange(position+snippet.length,position+snippet.length);
           }else if(cmd==='save-iv'){saveFeedback();}
           else if(cmd==='revert-iv'){const saved=iv.latestSaved??iv.saved;if(saved)Object.assign(iv,saved,{saved,latestSaved:saved});feedback.error='';feedback.message='已恢复已保存的原始手记。';render();}
-          else if(cmd==='gen-iv-review'){iv.reviewGenerated=true;render();}
-          else{const action=['整理一个回答卡点的具体案例','补充项目中的量化结果与个人贡献','记下需要本人决定的下一步安排'][Number(parts[2])];iv.adoptedActions=iv.adoptedActions.includes(action)?iv.adoptedActions.filter(x=>x!==action):[...iv.adoptedActions,action];render();}
+          else if(cmd==='gen-iv-review'){generateReview(iv);}
           return;
         }
 
@@ -3072,6 +2999,8 @@ function mountWorkbench(root, ctx) {
           if (job) { job.attachMode = parts[2]; render(); }
         } else if (cmd === 'decision-save-fact') {
           state.decisionSaveAsFact = el.checked;
+        } else if(cmd==='controlled-mode'){tasksState.mode=el.value;
+        } else if(cmd==='controlled-plan'){tasksState.planId=el.value;
         } else if(cmd==='plan-material'){
           const ref={id:parts[1],version:parts[2]};
           const refs=state.planDraft.materialReferences||[];
@@ -3164,14 +3093,14 @@ function mountWorkbench(root, ctx) {
       });
 
       root.addEventListener('submit',event=>{if(event.target.id==='plan-form'){event.preventDefault();savePlan();}});
-      const stopReset=ctx.on('connection/reset',()=>{reloadFeedback();loadPlans();loadResumes();});
+      const stopReset=ctx.on('connection/reset',()=>{reloadFeedback();loadPlans();loadResumes();loadReviews();loadTasks();});
       root.addEventListener('keydown',event=>{
         const tab=event.target.closest('[role="tab"]');if(!tab)return;
         const tabs=[...root.querySelectorAll('[role="tab"]')],index=tabs.indexOf(tab);
         const next=event.key==='ArrowRight'?(index+1)%tabs.length:event.key==='ArrowLeft'?(index+tabs.length-1)%tabs.length:event.key==='Home'?0:event.key==='End'?tabs.length-1:null;
         if(next!==null){event.preventDefault();const id=tabs[next].getAttribute('data-action').split(':')[1];state.tab=id;render();root.querySelector('#jw-tab-'+id).focus();}
       });
-      render();reloadFeedback();loadPlans();loadResumes();probeBrowser();
+      render();reloadFeedback();loadPlans();loadResumes();probeBrowser();loadReviews();loadTasks();
       return ()=>{disposed=true;stopReset();if(tickTimer)clearTimeout(tickTimer);for(const request of requests)request.abort();};
     }
     return {inject:['slots','locale','layout','connection'],apply(ctx){
