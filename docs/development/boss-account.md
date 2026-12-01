@@ -20,4 +20,10 @@
 
 profile 专属 `job_workbench_boss_<hash>` 保存观察与选择。本人认证的 `boss/list|open|read|select` 精确路由不接受任意 URL、脚本或可执行文件。`permittedScope` 固定为 `identity-intents-attachment-names-read-only`，Client 不能注入观察结果。状态和选择展示于平台设置及岗位意向条；真实投递保持未接入。
 
-`tests/boss.test.mjs` 覆盖真实 DSH 存储、明确发起/选择、重开不运行、失效和范围拒绝、共享锁与 origin 检查；DOM 选择器另经可见受控页面验证。实际账号验收状态写回 #8，无有效证据时保持 OPEN。
+`tests/boss.test.mjs` 覆盖真实 DSH 存储、明确发起/选择、重开不运行、失效和范围拒绝、共享锁与 origin 检查。`tests/boss-dom.test.mjs` 使用合成 HTML 与开发依赖 LinkeDOM 验证选择器；可见性以最小适配器模拟，不冒充真实布局。安装测试依赖可在插件目录运行 `npm ci --ignore-scripts`，随后按仓库开发命令运行 Node 测试。
+
+## 实页结构与隐私
+
+2026-12-02 经本人完成登录后核对可见简历页，发现当前实页使用「期望职位」标题、`.resume-expectList`、`.expect-list-item > li` 与 `.expectation-list` 的职位／薪资／城市字段；附件区标题为「附件管理」，名称位于 `.resume-attachment .annex-content .basis > a`。适配器支持这些已观察结构，保留平台原文，不推断数值薪资；未知结构继续返回未知。导航显示身份与简历页身份同时存在但不一致时整份观察拒绝，不拼接跨账号内容；失去 DOM 前台条件时不读取身份、意向或附件。
+
+回归夹具 `tests/fixtures/boss-resume.html` 全部为新编合成资料，只复现必要标签与类名，不复制实页 HTML、真实姓名、手机号、职位意向、文件名或简历内容。该夹具同时在真实可见 Ego 中验证。实号字段只进入用户当前 DSH 配置的私有观察记录；验收输出仅报告状态、数量和一致性断言，仓库与公开工单不保存原值、凭证或完整截图。实际安装的 `0.2.1` 已验证观察结果与可见身份、各项意向字段和附件名称一致；没有代替本人确认身份或选择意向。具体证据维护于 #8。

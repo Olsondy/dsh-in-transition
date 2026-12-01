@@ -1,6 +1,6 @@
 # 求职工作台原型页面约定
 
-用户明确授权 [proposal-v2.html](proposal-v2.html) 为唯一界面布局与交互基准，废弃旧 `0.1.3` 布局。本文与 [DESIGN.md](../../DESIGN.md) 同步 `0.2.0`，真实能力按区域替换占位，安装与界面验收按原工单记录。产品范围与术语分别见 [PRODUCT.md](../../PRODUCT.md)、[CONTEXT.md](../../CONTEXT.md)。
+用户明确授权 [proposal-v2.html](proposal-v2.html) 为唯一界面布局与交互基准，废弃旧 `0.1.3` 布局。本文与 [DESIGN.md](../../DESIGN.md) 同步 `0.2.1`，真实能力按区域替换占位，安装与界面验收按原工单记录。产品范围与术语分别见 [PRODUCT.md](../../PRODUCT.md)、[CONTEXT.md](../../CONTEXT.md)。
 
 ## 承载与页面
 
@@ -25,7 +25,7 @@
 
 预览中的 `decisionSaveAsFact: true` 由本轮明确要求覆盖为默认 `false`；其“手记仅存内存、刷新重置”的提示也不适用于插件。常驻边界说明区分真实 Host 保存、真实 AI 复盘及尚未接入的招聘平台能力，不再声称计划、规则和导入附件刷新清空。
 
-真实平台登录、意向读取、平台附件读取与投递、在线简历正文解析和真实招聘回复仍未完成。工作台附件、面试复盘及受控前台任务已有真实能力，但不代表资料已向招聘平台发送。Ego 首版自动检测已有安装并提供官方引导／重试，不提供静默安装。保存设置、计划、规则和附件不会启动任务。执行边界见 [ADR 0008](../decisions/0008-run-foreground-tasks-with-persistent-recovery.md)，资料用途见 [ADR 0007](../decisions/0007-model-resume-facts-versions-and-platform-mappings.md)。
+BOSS 本人登录后的身份、已有意向与平台附件名称已实号只读核对；智联账号、平台附件正文／可投递引用、在线简历读写与真实招聘回复仍未完成。工作台附件、面试复盘及受控前台任务已有真实能力，但不代表资料已向招聘平台发送。Ego 首版自动检测已有安装并提供官方引导／重试，不提供静默安装。保存设置、计划、规则和附件不会启动任务。执行边界见 [ADR 0008](../decisions/0008-run-foreground-tasks-with-persistent-recovery.md)，资料用途见 [ADR 0007](../decisions/0007-model-resume-facts-versions-and-platform-mappings.md)。
 
 ## 真实能力操作
 

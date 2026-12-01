@@ -86,7 +86,7 @@ components:
 
 ## Overview
 
-**Creative North Star: 延续 DSH 的操作工作台。** 按 impeccable Operate，以可扫描、紧凑和一致的操作组织界面。用户已授权 [proposal-v2.html](docs/prototypes/proposal-v2.html) 为唯一界面布局与交互基准，废弃旧 `0.1.3` 布局；本规范用于 `0.2.0`。真实能力逐块替换对应占位；已安装增量的验收证据及未完成边界维护于对应 GitHub 工单。
+**Creative North Star: 延续 DSH 的操作工作台。** 按 impeccable Operate，以可扫描、紧凑和一致的操作组织界面。用户已授权 [proposal-v2.html](docs/prototypes/proposal-v2.html) 为唯一界面布局与交互基准，废弃旧 `0.1.3` 布局；本规范用于 `0.2.1`。真实能力逐块替换对应占位；已安装增量的验收证据及未完成边界维护于对应 GitHub 工单。
 
 插件嵌入 DSH 主区域，使用宿主入口、主题与返回对话能力。单文件预览的模拟 rail、主题色板与主题切换器不迁入插件。业务含义见 [PRODUCT.md](PRODUCT.md)、[CONTEXT.md](CONTEXT.md)，页面操作见[原型约定](docs/prototypes/README.md)。本文件维护视觉规则，结构化侧车只补充工具所需元数据。
 
