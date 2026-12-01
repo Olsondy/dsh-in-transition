@@ -1,6 +1,6 @@
 {
   "name": "@local/job-workbench",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "type": "module",
   "description": "DSH 求职工作台：简历解析与确认事实、面试复盘、真实待办、BOSS 只读核对及受控前台任务。",
@@ -48,5 +48,8 @@
         "@deepseek-ai/dsh-client-ui-conversation"
       ]
     }
+  },
+  "devDependencies": {
+    "linkedom": "0.18.15"
   }
 }
