@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import { z } from 'zod';
+import { browserLocks } from './browser-coordinator.js';
 
 const statuses = z.enum(['pending','running','user-paused','waiting-for-user','prerequisite-blocked','unknown','success','failure','cancelled']);
 const event = z.object({ phase: z.enum(['before','dispatch','after','reconcile']), at: z.string().datetime(), observation: z.record(z.string(), z.unknown()).optional() });
@@ -14,7 +15,6 @@ const recordSchema = z.object({
 });
 const effectsSchema=z.object({id:z.string(),taskId:z.string().uuid(),index:z.number().int(),at:z.string().datetime(),value:z.literal('applied')});
 const idRequest=z.object({id:z.string().uuid()}).strict();
-const browserLocks=new Set();
 const now=()=>new Date().toISOString();
 const fail=(code,message)=>{const error=new Error(message);error.code='tasks/'+code;throw error;};
 const localOrigin=origin=>{const parsed=new URL(origin);if(!['http:','https:'].includes(parsed.protocol)||!['127.0.0.1','localhost','[::1]'].includes(parsed.hostname))fail('origin','首版受控页面只使用当前本机 DSH 地址。');return parsed.origin;};

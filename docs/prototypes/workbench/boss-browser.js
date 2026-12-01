@@ -1,0 +1,16 @@
+import { runEgoScript } from './ego-task-driver.js';
+import { readBossDOM } from './boss-dom.js';
+
+export function createBossBrowser(run = runEgoScript) {
+  const print = expression => `console.log('JOB_TASK_RESULT:'+JSON.stringify(${expression}));`;
+  const own = session => `const entry=(await listTaskSpaces()).find(item=>item.id===${JSON.stringify(session.spaceId)});if(!entry)throw Error('session-missing');const task=entry.ownership==='agentDelegatedToUser'?await takeOverTaskSpace(entry.id):await taskSpace(entry.id);const page=task.page(${JSON.stringify(session.page)});`;
+  return {
+    async open(id, signal) {
+      return run(`const task=await taskSpace(${JSON.stringify('BOSS 只读核对 ' + id)});const page=task.page('p1');await page.goto('https://www.zhipin.com/web/user/');await page.cdp('Page.bringToFront');${print('{spaceId:task.spaceId,page:page.label}')}await task.handOff();`, signal);
+    },
+    async read(session, signal) {
+      return run(`${own(session)}await page.cdp('Page.bringToFront');const url=new URL(await page.url());if(url.origin!=='https://www.zhipin.com')throw Error('origin-changed');if(!await page.evaluate(()=>document.visibilityState==='visible'&&document.hasFocus()))throw Error('foreground-lost');let value=await page.evaluate(${readBossDOM.toString()});if(value.login==='observed'&&url.pathname!=='/web/geek/resume'){await page.goto('https://www.zhipin.com/web/geek/resume');if(new URL(await page.url()).origin!=='https://www.zhipin.com')throw Error('origin-changed');value=await page.evaluate(${readBossDOM.toString()});}${print('value')}`, signal);
+    },
+    async handoff(session) { return run(`${own(session)}await task.handOff();${print('{handedOff:true}')}`); },
+  };
+}
