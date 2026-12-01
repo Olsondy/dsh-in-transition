@@ -170,6 +170,26 @@ export async function openResumeStore(facility, profile, attachmentCapability) {
       return { scope: { ...scope }, records: [...table.entries()].map(([, value]) => metadata(value))
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.version - a.version) };
     },
+    async readLocalContent(reference, signal) {
+      available();
+      const record = find(reference);
+      if (record.origin !== 'workbench-upload') fail('local-required', '平台附件正文必须另经可见页面读取；不能从引用推断内容。');
+      const chunks = [];
+      let bytes = 0;
+      const hash = createHash('sha256');
+      try {
+        for await (const chunk of capability().readFileStream(record.attachment, signal)) {
+          cancelled(signal);
+          if (!(chunk instanceof Uint8Array)) fail('integrity-failed', '附件字节无效。');
+          bytes += chunk.byteLength;
+          if (bytes > record.bytes || bytes > MAX_RESUME_BYTES) fail('integrity-failed', '附件长度不符。');
+          hash.update(chunk); chunks.push(Buffer.from(chunk));
+        }
+        if (bytes !== record.bytes || 'sha256:' + hash.digest('hex') !== record.contentDigest) fail('integrity-failed', '附件完整性校验失败。');
+      } catch (error) { attachmentFailure(error, signal); }
+      cancelled(signal);
+      return { record: metadata(record), data: Buffer.concat(chunks) };
+    },
     import(payload, signal) {
       const input = parse(importSchema, payload);
       // Decode only after schema's encoded-length bound has passed.
