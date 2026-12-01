@@ -3,8 +3,19 @@ import { resolve } from 'node:path';
 import { z } from 'zod';
 import { bossApplicationPrerequisite } from './boss-account.js';
 
-export function projectPendingItems(tasks, materials, boss) {
+export function projectPendingItems(tasks, materials, boss, applications = { runs: [] }, conversations = { records: [], drafts: [] }) {
   const items = [];
+  for (const run of applications.runs) {
+    const unknown=run.targets.some(target=>Object.values(target.receipts).some(item=>item.status==='unknown'));
+    if (!unknown && ['finished','cancelled','running'].includes(run.state)) continue;
+    items.push({ key:'application:'+run.id,basis:String(run.revision),kind:unknown?'unknown':'application',title:unknown?'投递结果未知，先核对原页面':'岗位批次等待本人核对与继续',description:(run.environment==='controlled'?'受控合成 · ':'BOSS · ')+run.targets.length+' 个岗位 · '+run.reason,source:'岗位批次 '+run.id.slice(0,8),tab:'jobs',anchor:'application-'+run.id,environment:run.environment,runId:run.id });
+  }
+  for(const draft of conversations.drafts){
+    if(!['decision','unknown','stale'].includes(draft.state))continue;
+    const record=conversations.records.find(item=>item.id===draft.conversationId);if(!record||record.ended)continue;
+    const newer=conversations.drafts.some(item=>item.conversationId===draft.conversationId&&item.at>draft.at);if(newer&&draft.state!=='unknown')continue;
+    items.push({key:'conversation:'+draft.id,basis:String(draft.revision),kind:draft.state==='unknown'?'unknown':'decision',title:draft.state==='unknown'?'消息发送结果未知，先只读核对':draft.state==='stale'?'对话消息已变化，请重新起草':'招聘对话等待本人决定',description:draft.required.join('、')+' · '+draft.receipt,source:(record.environment==='controlled'?'受控合成 · ':'BOSS · ')+record.descriptor.company,tab:'inbox',anchor:'conversation-'+record.id,environment:record.environment,conversationId:record.id,draftId:draft.id});
+  }
   for (const task of tasks) {
     if (task.status === 'running' || task.status === 'success') continue;
     for (let index = 0; index < task.targets.length; index++) {
@@ -23,12 +34,12 @@ export function projectPendingItems(tasks, materials, boss) {
   return items;
 }
 
-export async function openTodayItems(facility, profile, tasks, materials, boss) {
+export async function openTodayItems(facility, profile, tasks, materials, boss, applications, conversations) {
   const identity = createHash('sha256').update(resolve(profile.dir)).digest('hex').slice(0, 24);
   const schema = z.object({ basis: z.string(), deferred: z.boolean(), at: z.string().datetime() }).strict();
   const domain = await facility.open({ name: 'job_workbench_today_' + identity, version: 1, tables: { reminders: { valueSchema: schema } } });
   const table = domain.table('reminders');
-  const list = () => projectPendingItems(tasks.list(), materials.list(), boss.list()).map(item => ({ ...item, deferred: item.kind !== 'unknown' && table.get(item.key)?.basis === item.basis && !!table.get(item.key)?.deferred }));
+  const list = () => projectPendingItems(tasks.list(), materials.list(), boss.list(), applications?.list(), conversations?.list()).map(item => ({ ...item, deferred: item.kind !== 'unknown' && table.get(item.key)?.basis === item.basis && !!table.get(item.key)?.deferred }));
   return {
     list,
     async remind(payload) {

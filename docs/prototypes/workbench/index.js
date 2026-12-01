@@ -9,6 +9,10 @@ import { openPersonalMaterials, materialsHandler } from './personal-materials.js
 import { createBossBrowser } from './boss-browser.js';
 import { openBossAccount, bossHandler } from './boss-account.js';
 import { openTodayItems, todayHandler } from './today-items.js';
+import { openBossApplications, applicationsHandler } from './boss-applications.js';
+import { createBossLiveBrowser } from './boss-live-browser.js';
+import { openBossFixture } from './boss-fixture.js';
+import { openBossConversations, conversationsHandler } from './boss-conversations.js';
 import { z } from 'zod';
 
 export const inject = ['storageDomain', 'connection', 'profileContext'];
@@ -16,7 +20,7 @@ export const inject = ['storageDomain', 'connection', 'profileContext'];
 export async function apply(ctx) {
   const profile = ctx.get('profileContext');
   const feedback = await openFeedbackStore(ctx.storageDomain, profile);
-  let plans, resumes, reviews, tasks, materials, boss, today, readinessRequest;
+  let plans, resumes, reviews, tasks, materials, boss, today, applications, conversations, fixture, readinessRequest;
   const unregister = [];
   try {
     plans = await openPlanStore(ctx.storageDomain, profile);
@@ -27,7 +31,10 @@ export async function apply(ctx) {
     tasks = await openControlledTasks(ctx.storageDomain, profile, plans, createEgoTaskDriver());
     materials = await openPersonalMaterials(ctx.storageDomain, profile, resumes);
     boss = await openBossAccount(ctx.storageDomain, profile, createBossBrowser());
-    today = await openTodayItems(ctx.storageDomain, profile, tasks, materials, boss);
+    fixture = await openBossFixture(ctx.storageDomain, profile);
+    applications = await openBossApplications(ctx.storageDomain, profile, boss, resumes, plans, createBossLiveBrowser(), fixture);
+    conversations = await openBossConversations(ctx.storageDomain, profile, boss, materials, plans, applications, createBossLiveBrowser(), fixture);
+    today = await openTodayItems(ctx.storageDomain, profile, tasks, materials, boss, applications, conversations);
     ctx.effect(() => {
       const handleFeedback = feedbackHandler(feedback);
       const handlePlans = plansHandler(plans);
@@ -37,7 +44,11 @@ export async function apply(ctx) {
       const handleMaterials = materialsHandler(materials);
       const handleBoss = bossHandler(boss);
       const handleToday = todayHandler(today);
+      const handleApplications = applicationsHandler(applications);
+      const handleConversations = conversationsHandler(conversations);
       const handlers = {
+        ...Object.fromEntries(['list','collect','read','draft','decide','send','reconcile'].map(name => ['conversations/' + name, handleConversations])),
+        ...Object.fromEntries(['list','collect','attachments','detail','prepare','run','reconcile','stop','end','controlled'].map(name => ['applications/' + name, handleApplications])),
         'materials/list': handleMaterials,
         'materials/parse': handleMaterials,
         'materials/save': handleMaterials,
@@ -112,6 +123,15 @@ export async function apply(ctx) {
         }));
       }
       unregister.push(ctx.connection.fetch.register({
+        path: '/api/jobWorkbench/boss-fixture', methods: ['GET','POST'], requestBody: 'buffered',
+        async fetch(request) {
+          const url = new URL(request.url), job = url.searchParams.get('job'), kind = url.searchParams.get('kind');
+          if (!['contact','online','attachment','jobs','attachments','detail','send','conversations','conversation','intent'].includes(kind) || !/^controlled-(alpha|beta)$/.test(job || '')) return new Response('invalid controlled target', { status: 400 });
+          if (request.method === 'GET') return new Response(fixture.page(job, kind, url.searchParams.get('lease')), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+          try { return Response.json(await fixture.commit(await request.json())); } catch { return new Response('no active controlled scope', { status: 409 }); }
+        },
+      }));
+      unregister.push(ctx.connection.fetch.register({
         path: '/api/jobWorkbench/controlled', methods: ['GET','POST'], requestBody: 'buffered',
         async fetch(request) {
           const url = new URL(request.url);
@@ -132,14 +152,14 @@ export async function apply(ctx) {
         try {
           for (const dispose of unregister) await dispose();
         } finally {
-          await Promise.all([reviews.close(), tasks.close(), materials.close(), boss.close(), today.close()]);
-          await Promise.all([plans.close(), feedback.close(), resumes.close()]);
+          await Promise.all([conversations.close(), applications.close(), reviews.close(), tasks.close(), materials.close(), today.close()]);
+          await Promise.all([boss.close(), fixture.close(), plans.close(), feedback.close(), resumes.close()]);
         }
       };
     });
   } catch (error) {
     await Promise.allSettled(unregister.map(dispose => Promise.resolve().then(dispose)));
-    await Promise.allSettled([today?.close(), boss?.close(), materials?.close(), tasks?.close(), reviews?.close(), plans?.close(), feedback.close(), resumes?.close()]);
+    await Promise.allSettled([conversations?.close(), applications?.close(), today?.close(), boss?.close(), materials?.close(), tasks?.close(), reviews?.close(), plans?.close(), feedback.close(), resumes?.close(), fixture?.close()]);
     throw error;
   }
 }

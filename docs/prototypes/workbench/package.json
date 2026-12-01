@@ -1,9 +1,9 @@
 {
   "name": "@local/job-workbench",
-  "version": "0.2.1",
+  "version": "0.3.3",
   "private": true,
   "type": "module",
-  "description": "DSH 求职工作台：简历解析与确认事实、面试复盘、真实待办、BOSS 只读核对及受控前台任务。",
+  "description": "DSH 求职工作台：BOSS 岗位与对话、显式前台动作、独立回执及资料版本。",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
@@ -30,7 +30,14 @@
     "client.js",
     "cordis.patch.yml",
     "locale/*.json",
-    "icon.svg"
+    "icon.svg",
+    "boss-applications.js",
+    "boss-fixture.js",
+    "boss-jobs-dom.js",
+    "boss-live-browser.js",
+    "boss-live-operations.js",
+    "boss-messages-dom.js",
+    "boss-conversations.js"
   ],
   "dependencies": {
     "mammoth": "1.13.0",
