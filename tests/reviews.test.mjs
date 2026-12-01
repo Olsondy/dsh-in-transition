@@ -135,10 +135,10 @@ test('installed Host entry authenticates the new exact routes and reports unavai
   await apply(ctx);
   const carrier = connection.createSharedFetchHandler('/api');
   const wire = (endpoint, payload = {}) => new Request('http://127.0.0.1/api/jobWorkbench/' + endpoint, { method: 'POST', headers: { 'content-type': 'application/json', origin: 'http://127.0.0.1' }, body: JSON.stringify({ type: 'client-request', rpcId: randomUUID(), method: 'jobWorkbench/' + endpoint, payload }) });
-  for (const endpoint of ['reviews/list','reviews/generate','reviews/adopt','reviews/cancel','tasks/list','tasks/create','tasks/run','tasks/reconcile','tasks/resolve','tasks/pause','tasks/cancel']) {
+  for (const endpoint of ['reviews/list','reviews/generate','reviews/adopt','reviews/cancel','tasks/list','tasks/create','tasks/run','tasks/reconcile','tasks/resolve','tasks/pause','tasks/cancel','materials/list','materials/parse','materials/save','materials/confirm','materials/withdraw','boss/list','boss/open','boss/read','boss/select','today/list','today/remind']) {
     assert.equal((await carrier.fetch(wire(endpoint), { principal: { kind: 'api' } })).status, 403);
   }
-  for (const endpoint of ['reviews/list','tasks/list']) assert.equal((await (await carrier.fetch(wire(endpoint), owner)).json()).result.ok, true);
+  for (const endpoint of ['reviews/list','tasks/list','materials/list','boss/list','today/list']) assert.equal((await (await carrier.fetch(wire(endpoint), owner)).json()).result.ok, true);
   const result = await (await carrier.fetch(wire('reviews/generate', request(note)), owner)).json();
   assert.equal(result.result.value.status, 'failed'); assert.equal(result.result.value.model, null);
   assert.equal(coreDispatches, 0);

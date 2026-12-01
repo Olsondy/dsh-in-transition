@@ -1,11 +1,52 @@
 {
   "name": "@local/job-workbench",
-  "version": "0.1.9",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "DSH 求职工作台：原始手记、真实 AI 复盘、计划规则、附件版本与受控前台任务。",
-  "exports": { ".": "./index.js", "./client": "./client.js", "./locale/*.json": "./locale/*.json", "./icon": "./icon.svg" },
-  "files": ["index.js", "feedback-store.js", "plan-store.js", "resume-store.js", "ego-readiness.js", "interview-review.js", "controlled-tasks.js", "ego-task-driver.js", "client.js", "cordis.patch.yml", "locale/*.json", "icon.svg"],
-  "dependencies": { "zod": "4.4.3" },
-  "dsh": { "bundle": { "patch": "./cordis.patch.yml" }, "client": { "platform": "web", "immediately": true, "inject": ["@deepseek-ai/dsh-client-ui-conversation"] } }
+  "description": "DSH 求职工作台：简历解析与确认事实、面试复盘、真实待办、BOSS 只读核对及受控前台任务。",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "feedback-store.js",
+    "plan-store.js",
+    "resume-store.js",
+    "ego-readiness.js",
+    "interview-review.js",
+    "controlled-tasks.js",
+    "ego-task-driver.js",
+    "browser-coordinator.js",
+    "boss-account.js",
+    "boss-browser.js",
+    "boss-dom.js",
+    "personal-materials.js",
+    "resume-parser.js",
+    "resume-parser-worker.js",
+    "today-items.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg"
+  ],
+  "dependencies": {
+    "mammoth": "1.13.0",
+    "pdfjs-dist": "6.5.438",
+    "zod": "4.4.3"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    }
+  }
 }

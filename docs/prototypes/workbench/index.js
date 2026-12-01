@@ -5,6 +5,10 @@ import { probeEgoReadiness } from './ego-readiness.js';
 import { openInterviewReviews, reviewsHandler } from './interview-review.js';
 import { openControlledTasks, controlledPage, tasksHandler } from './controlled-tasks.js';
 import { createEgoTaskDriver } from './ego-task-driver.js';
+import { openPersonalMaterials, materialsHandler } from './personal-materials.js';
+import { createBossBrowser } from './boss-browser.js';
+import { openBossAccount, bossHandler } from './boss-account.js';
+import { openTodayItems, todayHandler } from './today-items.js';
 import { z } from 'zod';
 
 export const inject = ['storageDomain', 'connection', 'profileContext'];
@@ -12,7 +16,7 @@ export const inject = ['storageDomain', 'connection', 'profileContext'];
 export async function apply(ctx) {
   const profile = ctx.get('profileContext');
   const feedback = await openFeedbackStore(ctx.storageDomain, profile);
-  let plans, resumes, reviews, tasks, readinessRequest;
+  let plans, resumes, reviews, tasks, materials, boss, today, readinessRequest;
   const unregister = [];
   try {
     plans = await openPlanStore(ctx.storageDomain, profile);
@@ -21,13 +25,30 @@ export async function apply(ctx) {
     resumes = await openResumeStore(ctx.storageDomain, profile, ctx.get('attachments'));
     reviews = await openInterviewReviews(ctx.storageDomain, profile, feedback, ctx);
     tasks = await openControlledTasks(ctx.storageDomain, profile, plans, createEgoTaskDriver());
+    materials = await openPersonalMaterials(ctx.storageDomain, profile, resumes);
+    boss = await openBossAccount(ctx.storageDomain, profile, createBossBrowser());
+    today = await openTodayItems(ctx.storageDomain, profile, tasks, materials, boss);
     ctx.effect(() => {
       const handleFeedback = feedbackHandler(feedback);
       const handlePlans = plansHandler(plans);
       const handleResumes = resumesHandler(resumes);
       const handleReviews = reviewsHandler(reviews);
       const handleTasks = tasksHandler(tasks);
+      const handleMaterials = materialsHandler(materials);
+      const handleBoss = bossHandler(boss);
+      const handleToday = todayHandler(today);
       const handlers = {
+        'materials/list': handleMaterials,
+        'materials/parse': handleMaterials,
+        'materials/save': handleMaterials,
+        'materials/confirm': handleMaterials,
+        'materials/withdraw': handleMaterials,
+        'boss/list': handleBoss,
+        'boss/open': handleBoss,
+        'boss/read': handleBoss,
+        'boss/select': handleBoss,
+        'today/list': handleToday,
+        'today/remind': handleToday,
         'feedback/list': handleFeedback,
         'feedback/save': handleFeedback,
         'plans/list': handlePlans,
@@ -111,14 +132,14 @@ export async function apply(ctx) {
         try {
           for (const dispose of unregister) await dispose();
         } finally {
-          await Promise.all([reviews.close(), tasks.close()]);
+          await Promise.all([reviews.close(), tasks.close(), materials.close(), boss.close(), today.close()]);
           await Promise.all([plans.close(), feedback.close(), resumes.close()]);
         }
       };
     });
   } catch (error) {
     await Promise.allSettled(unregister.map(dispose => Promise.resolve().then(dispose)));
-    await Promise.allSettled([tasks?.close(), reviews?.close(), plans?.close(), feedback.close(), resumes?.close()]);
+    await Promise.allSettled([today?.close(), boss?.close(), materials?.close(), tasks?.close(), reviews?.close(), plans?.close(), feedback.close(), resumes?.close()]);
     throw error;
   }
 }

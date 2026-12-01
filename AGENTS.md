@@ -4,7 +4,7 @@
 
 本目录 `job-workbench/` 是独立项目根目录；当前演示原型包位于 `docs/prototypes/workbench/`，安装名 `@local/job-workbench`，不代表已有正式业务实现。Git、文档与原型全部属于本项目；父目录只作会话工作区容器，不得向父目录写入本项目源码、配置、文档或 Git 元数据。它是 DSH 插件，不是独立 Web 应用。业务实现现状以代码为准，产品范围见 [PRODUCT.md](PRODUCT.md)。
 
-当前可安装包已接入面试手记、计划、规则、附件版本、真实面试 AI 复盘和受控页面前台任务的 Host 持久化。复盘继承发起时的 DSH 默认模型并限制在本次专用 Agent。Ego 自动检测已有安装，未就绪时提供官方引导与重试；实际执行前另行核对可见页面。真实招聘平台适配、回复和投递仍未实现；受控页面成功不构成真实平台验收或动作授权。
+当前可安装包已接入面试手记、计划、规则、附件版本、真实面试 AI 复盘、资料草稿及个人事实、受控前台任务和今日待处理投影的 Host 持久化。复盘继承发起时的 DSH 默认模型并限制在本次专用 Agent。文字型 PDF / DOCX 可本地解析，事实必须经本人逐条确认用途与范围。Ego 提供检测与官方引导；BOSS 只读登录交接及资料核对流程已接入，实号读取须经本人登录后验收。真实招聘回复和投递仍未实现；受控页面成功不构成真实平台验收或动作授权。
 
 ## 工作规则
 
@@ -44,6 +44,10 @@
 | `docs/prototypes/workbench/interview-review.js` | 专用 Agent、原文依据快照、复盘存储及逐项采纳 |
 | `docs/prototypes/workbench/controlled-tasks.js` | 受控任务、逐动作证据、持久化、前台门禁与恢复协调 |
 | `docs/prototypes/workbench/ego-task-driver.js` | 用户明确启动的可见 Ego 受控页面操作，不接受真实平台目标 |
+| `docs/prototypes/workbench/browser-coordinator.js` | 受控任务与 BOSS 只读核对共用的 Host 进程内浏览器锁 |
+| `docs/prototypes/workbench/boss-account.js`、`boss-browser.js`、`boss-dom.js` | BOSS 只读会话、官方登录交接、可见 DOM 观察与明确选择 |
+| `docs/prototypes/workbench/personal-materials.js`、`resume-parser.js`、`resume-parser-worker.js` | 本地正文草稿、不可变资料版本、显式事实确认与有界解析 |
+| `docs/prototypes/workbench/today-items.js` | 原记录投影与独立提醒偏好，不复制任务完成状态 |
 | `docs/prototypes/workbench/client.js` | Client 原型、交互与演示数据 |
 | `docs/prototypes/workbench/locale/`、`docs/prototypes/workbench/icon.svg` | 原型显示资源 |
 | `.impeccable/design.json` | 既有设计工具使用的结构化侧车，不是第二份产品规范 |
