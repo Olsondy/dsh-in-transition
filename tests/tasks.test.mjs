@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import test from 'node:test';
-import { openControlledTasks, tasksHandler } from '../docs/prototypes/workbench/controlled-tasks.js';
+import { openControlledTasks, tasksHandler } from '../src/controlled-tasks.js';
 
 const requireHost=createRequire(join(resolve(process.env.DSH_PACKAGE_ROOT),'package.json'));
 const host=name=>import(pathToFileURL(requireHost.resolve('@deepseek-ai/'+name)).href);

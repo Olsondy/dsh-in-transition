@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
-import { probeEgoReadiness } from '../docs/prototypes/workbench/ego-readiness.js';
+import { probeEgoReadiness } from '../src/ego-readiness.js';
 
 const version = 'ego-browser 0.6.3.17\n  chromium 156.0.8078.96\n  node v24.22.1\n';
 const health = () => ({ apiAvailable: true, connected: true, browserVersion: '0.6.3.17' });
@@ -204,7 +204,7 @@ test('configuration validates before spawning; executable arguments never use a 
 });
 
 test('module has no import-time processes, credential/filesystem reads or browser/task commands', async () => {
-  const source = await readFile(new URL('../docs/prototypes/workbench/ego-readiness.js', import.meta.url), 'utf8');
+  const source = await readFile(new URL('../src/ego-readiness.js', import.meta.url), 'utf8');
   assert.doesNotMatch(source, /from ['"]node:(?:fs|http|https|net)/);
   assert.doesNotMatch(source, /\.(?:taskSpace|createTaskSpace|useTaskSpace|claimTaskSpace|goto|upgrade)\(/);
   const f = fixture([{}, {}, {}]);

@@ -2,7 +2,7 @@
 
 ## 项目边界
 
-本目录 `job-workbench/` 是独立项目根目录；插件包位于 `docs/prototypes/workbench/`，安装名 `@local/job-workbench`。Git、文档与原型全部属于本项目；父目录只作会话工作区容器，不得向父目录写入本项目源码、配置、文档或 Git 元数据。它是 DSH 插件，不是独立 Web 应用。业务实现现状以代码为准，产品范围见 [PRODUCT.md](PRODUCT.md)。
+本目录 `job-workbench/`（对应仓库 `Olsondy/dsh-in-transition`）是独立项目根目录；正式插件包位于仓库根目录（安装名 `dsh-in-transition`，源码位于 `src/`）。Git、文档与插件代码全部属于本项目；父目录只作会话工作区容器，不得向父目录写入本项目源码、配置、文档或 Git 元数据。它是 DSH 插件，不是独立 Web 应用。业务实现现状以代码为准，产品范围见 [PRODUCT.md](PRODUCT.md)。
 
 业务契约与操作边界见 [BOSS 业务实现](docs/development/boss-core-business.md)及[回复起草与审核队列](docs/development/inbox-ai-queue.md)。实号开发验收只允许读取；对外发送必须由本人核对确切对象和完整草稿后点击。未核实的平台入口必须保持阻断，受控成功不能替代实号证据。
 
@@ -43,28 +43,28 @@
 
 | 位置 | 唯一职责 |
 | --- | --- |
-| `docs/prototypes/README.md` | 原型页面说明与操作路径 |
+| `package.json` | DSH 插件包元数据、导出与分发清单（包名 `dsh-in-transition`） |
+| `cordis.patch.yml` | DSH Loader 声明 |
+| `src/index.js` | Host 入口与面试、计划、规则、附件和只读 Ego 探针 API 路由 |
+| `src/feedback-store.js` | 面试手记校验、配置隔离、持久化与版本冲突控制 |
+| `src/plan-store.js` | 计划与工作台规则校验、配置隔离、持久化与版本冲突控制 |
+| `src/resume-store.js` | 简历附件字节存储、版本元数据、摘要校验与来源检查 |
+| `src/ego-readiness.js` | Ego 只读版本与可选健康适配器探针 |
+| `src/interview-review.js` | 专用 Agent、原文依据快照、复盘存储及逐项采纳 |
+| `src/controlled-tasks.js` | 受控任务、逐动作证据、持久化、前台门禁与恢复协调 |
+| `src/ego-task-driver.js` | 用户明确启动的可见 Ego 受控页面操作，不接受真实平台目标 |
+| `src/browser-coordinator.js` | 受控任务与 BOSS 只读核对共用的 Host 进程内浏览器锁 |
+| `src/boss-account.js`、`src/boss-browser.js`、`src/boss-dom.js` | BOSS 只读会话、官方登录交接、可见 DOM 观察与明确选择 |
+| `src/boss-applications.js`、`src/boss-jobs-dom.js` | 岗位读取、明确批次、双来源引用、独立回执与恢复 |
+| `src/boss-conversations.js`、`src/boss-messages-dom.js` | 近期对话、审核队列、有限批次起草、事实版本、本人决策与发送回执 |
+| `src/reply-agent.js` | 固定默认模型快照的隔离起草 Agent、工具门禁与输出引用校验 |
+| `src/boss-live-browser.js`、`src/boss-live-operations.js`、`src/boss-fixture.js` | 可见 Ego 平台操作与隔离的合成受控页面；未核实简历入口保持阻断 |
+| `src/personal-materials.js`、`src/resume-parser.js`、`src/resume-parser-worker.js` | 本地正文草稿、不可变资料版本、显式事实确认与有界解析 |
+| `src/today-items.js` | 原记录投影与独立提醒偏好，不复制任务完成状态 |
+| `src/client.js` | Client 界面、交互与状态流转 |
+| `locale/`、`icon.svg` | 插件显示资源 |
+| `docs/prototypes/README.md` | 页面约定、交互预览说明与本地打包路径 |
 | `docs/prototypes/proposal-v2.html` | 对齐已接受 ADR 的 v2 单文件交互方案预览 |
-| `docs/prototypes/workbench/package.json` | 演示原型包元数据、导出与分发清单 |
-| `docs/prototypes/workbench/cordis.patch.yml` | 演示原型 Loader 声明 |
-| `docs/prototypes/workbench/index.js` | Host 入口与面试、计划、规则、附件和只读 Ego 探针 API 路由 |
-| `docs/prototypes/workbench/feedback-store.js` | 面试手记校验、配置隔离、持久化与版本冲突控制 |
-| `docs/prototypes/workbench/plan-store.js` | 计划与工作台规则校验、配置隔离、持久化与版本冲突控制 |
-| `docs/prototypes/workbench/resume-store.js` | 简历附件字节存储、版本元数据、摘要校验与来源检查 |
-| `docs/prototypes/workbench/ego-readiness.js` | Ego 只读版本与可选健康适配器探针 |
-| `docs/prototypes/workbench/interview-review.js` | 专用 Agent、原文依据快照、复盘存储及逐项采纳 |
-| `docs/prototypes/workbench/controlled-tasks.js` | 受控任务、逐动作证据、持久化、前台门禁与恢复协调 |
-| `docs/prototypes/workbench/ego-task-driver.js` | 用户明确启动的可见 Ego 受控页面操作，不接受真实平台目标 |
-| `docs/prototypes/workbench/browser-coordinator.js` | 受控任务与 BOSS 只读核对共用的 Host 进程内浏览器锁 |
-| `docs/prototypes/workbench/boss-account.js`、`boss-browser.js`、`boss-dom.js` | BOSS 只读会话、官方登录交接、可见 DOM 观察与明确选择 |
-| `docs/prototypes/workbench/boss-applications.js`、`boss-jobs-dom.js` | 岗位读取、明确批次、双来源引用、独立回执与恢复 |
-| `docs/prototypes/workbench/boss-conversations.js`、`boss-messages-dom.js` | 近期对话、审核队列、有限批次起草、事实版本、本人决策与发送回执 |
-| `docs/prototypes/workbench/reply-agent.js` | 固定默认模型快照的隔离起草 Agent、工具门禁与输出引用校验 |
-| `docs/prototypes/workbench/boss-live-browser.js`、`boss-live-operations.js`、`boss-fixture.js` | 可见 Ego 平台操作与隔离的合成受控页面；未核实简历入口保持阻断 |
-| `docs/prototypes/workbench/personal-materials.js`、`resume-parser.js`、`resume-parser-worker.js` | 本地正文草稿、不可变资料版本、显式事实确认与有界解析 |
-| `docs/prototypes/workbench/today-items.js` | 原记录投影与独立提醒偏好，不复制任务完成状态 |
-| `docs/prototypes/workbench/client.js` | Client 原型、交互与演示数据 |
-| `docs/prototypes/workbench/locale/`、`docs/prototypes/workbench/icon.svg` | 原型显示资源 |
 | `.impeccable/design.json` | 既有设计工具使用的结构化侧车，不是第二份产品规范 |
 | `.impeccable/review/` | 本地临时验证材料，Git 忽略 |
 | `tests/*.test.mjs` | 使用真实 DSH 存储、附件与 API 载体的集成验证，以及受控 Agent／浏览器边界验证 |

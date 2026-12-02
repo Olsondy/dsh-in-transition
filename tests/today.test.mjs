@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import test from 'node:test';
 import { runtime } from './helpers/runtime.mjs';
-import { openControlledTasks } from '../docs/prototypes/workbench/controlled-tasks.js';
-import { openTodayItems, projectPendingItems } from '../docs/prototypes/workbench/today-items.js';
+import { openControlledTasks } from '../src/controlled-tasks.js';
+import { openTodayItems, projectPendingItems } from '../src/today-items.js';
 
 test('Today projects real persisted blocked/unknown tasks, links originals and never resolves them through reminders', async testContext => {
   const state = await runtime(testContext);

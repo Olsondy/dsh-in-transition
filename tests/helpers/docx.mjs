@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
-const requirePlugin = createRequire(new URL('../../docs/prototypes/workbench/package.json', import.meta.url));
+const requirePlugin = createRequire(new URL('../../package.json', import.meta.url));
 const requireMammoth = createRequire(requirePlugin.resolve('mammoth'));
 const { default: JSZip } = await import(pathToFileURL(requireMammoth.resolve('jszip')).href);
 export async function docxFixture(text) {

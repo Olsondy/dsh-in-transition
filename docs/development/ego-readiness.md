@@ -4,7 +4,7 @@
 
 ## Host 导出契约
 
-文件：[ego-readiness.js](../prototypes/workbench/ego-readiness.js)。导出 `probeEgoReadiness(options)`、同名默认导出以及冻结的 `READINESS_STATUS` 常量。模块导入没有检测、进程或定时器副作用，无外部依赖。
+文件：[ego-readiness.js](../../src/ego-readiness.js)。导出 `probeEgoReadiness(options)`、同名默认导出以及冻结的 `READINESS_STATUS` 常量。模块导入没有检测、进程或定时器副作用，无外部依赖。
 
 ```js
 import { probeEgoReadiness } from './ego-readiness.js';

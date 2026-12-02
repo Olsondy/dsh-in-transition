@@ -1,5 +1,5 @@
 window.__ModuleLoader__.load({
-  id: '@local/job-workbench',
+  id: 'dsh-in-transition',
   factory(require) {
     const R = require('react'), h = R.createElement;
     const css = `

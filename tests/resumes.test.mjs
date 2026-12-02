@@ -6,8 +6,8 @@ import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { createHash, randomUUID } from 'node:crypto';
 import test from 'node:test';
-import { openResumeStore, resumesHandler, MAX_RESUME_BYTES } from '../docs/prototypes/workbench/resume-store.js';
-import { apply } from '../docs/prototypes/workbench/index.js';
+import { openResumeStore, resumesHandler, MAX_RESUME_BYTES } from '../src/resume-store.js';
+import { apply } from '../src/index.js';
 
 assert.ok(process.env.DSH_PACKAGE_ROOT, 'Set DSH_PACKAGE_ROOT to the installed @deepseek-ai/dsh directory.');
 const requireHost = createRequire(join(resolve(process.env.DSH_PACKAGE_ROOT), 'package.json'));

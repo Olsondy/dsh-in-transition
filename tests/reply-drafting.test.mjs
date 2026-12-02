@@ -3,10 +3,10 @@ import { randomUUID,createHash } from 'node:crypto';
 import test from 'node:test';
 import { runtime,owner } from './helpers/runtime.mjs';
 import { docxFixture } from './helpers/docx.mjs';
-import { openResumeStore } from '../docs/prototypes/workbench/resume-store.js';
-import { openPersonalMaterials } from '../docs/prototypes/workbench/personal-materials.js';
-import { openBossConversations,conversationsHandler } from '../docs/prototypes/workbench/boss-conversations.js';
-import { runReplyAgent,validateReplyOutput } from '../docs/prototypes/workbench/reply-agent.js';
+import { openResumeStore } from '../src/resume-store.js';
+import { openPersonalMaterials } from '../src/personal-materials.js';
+import { openBossConversations,conversationsHandler } from '../src/boss-conversations.js';
+import { runReplyAgent,validateReplyOutput } from '../src/reply-agent.js';
 
 const model={provider:'synthetic-provider',model:'synthetic-default',reasoningEffort:'low'};
 const outputFor=basis=>({text:basis.facts.length?'您好，我'+basis.facts[0].value+'，想进一步了解团队正在解决的问题。':'您好，很高兴交流，方便介绍一下岗位的具体工作内容吗？',questions:[],citations:basis.facts.map(fact=>({factId:fact.id,quote:fact.value}))});

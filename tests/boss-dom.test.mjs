@@ -4,9 +4,9 @@ import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { runInNewContext } from 'node:vm';
 import test from 'node:test';
-import { readBossDOM } from '../docs/prototypes/workbench/boss-dom.js';
+import { readBossDOM } from '../src/boss-dom.js';
 
-const requirePlugin = createRequire(new URL('../docs/prototypes/workbench/package.json', import.meta.url));
+const requirePlugin = createRequire(new URL('../package.json', import.meta.url));
 const { parseHTML } = await import(pathToFileURL(requirePlugin.resolve('linkedom')).href);
 const fixture = readFileSync(new URL('./fixtures/boss-resume.html', import.meta.url), 'utf8');
 function observe(html = fixture, focused = true) {

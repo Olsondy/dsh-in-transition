@@ -4,9 +4,9 @@ import { readFile, stat } from 'node:fs/promises';
 import { dirname, basename } from 'node:path';
 import test from 'node:test';
 import { runtime, owner } from './helpers/runtime.mjs';
-import { openResumeStore } from '../docs/prototypes/workbench/resume-store.js';
-import { openBossApplications, selectionFor, applicationsHandler } from '../docs/prototypes/workbench/boss-applications.js';
-import { CONTROLLED_ACCOUNT } from '../docs/prototypes/workbench/boss-fixture.js';
+import { openResumeStore } from '../src/resume-store.js';
+import { openBossApplications, selectionFor, applicationsHandler } from '../src/boss-applications.js';
+import { CONTROLLED_ACCOUNT } from '../src/boss-fixture.js';
 
 export async function applicationFixture(testContext) {
   const state = await runtime(testContext), effects = new Map(), calls = [];

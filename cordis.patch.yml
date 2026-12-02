@@ -1,4 +1,4 @@
 - insert:
     - id: personal-job-workbench
-      name: '@local/job-workbench'
+      name: 'dsh-in-transition'
       config: {}

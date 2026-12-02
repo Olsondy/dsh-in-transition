@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import test from 'node:test';
 import { runtime,owner } from './helpers/runtime.mjs';
-import { openPersonalMaterials } from '../docs/prototypes/workbench/personal-materials.js';
-import { openBossConversations,conversationsHandler } from '../docs/prototypes/workbench/boss-conversations.js';
+import { openPersonalMaterials } from '../src/personal-materials.js';
+import { openBossConversations,conversationsHandler } from '../src/boss-conversations.js';
 
 async function fixture(t){
   const state=await runtime(t),account={id:randomUUID(),revision:1,state:'observed',session:{spaceId:999,page:'p1'},selectedIntent:'one',identityConfirmedAt:new Date().toISOString(),observation:{login:'observed',displayName:'Synthetic candidate',intentState:'read',intents:[{key:'one',role:'Synthetic role',city:'Synthetic city',salary:'面议'}]}};

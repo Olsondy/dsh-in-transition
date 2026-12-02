@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import test from 'node:test';
 import { runtime, owner } from './helpers/runtime.mjs';
-import { openResumeStore } from '../docs/prototypes/workbench/resume-store.js';
-import { openPersonalMaterials, materialsHandler } from '../docs/prototypes/workbench/personal-materials.js';
-import { parseResumeContent } from '../docs/prototypes/workbench/resume-parser.js';
+import { openResumeStore } from '../src/resume-store.js';
+import { openPersonalMaterials, materialsHandler } from '../src/personal-materials.js';
+import { parseResumeContent } from '../src/resume-parser.js';
 
 import { docxFixture } from './helpers/docx.mjs';
 function pdfFixture() {

@@ -6,9 +6,9 @@ import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import test from 'node:test';
-import { openInterviewReviews, runInterviewAgent, reviewsHandler } from '../docs/prototypes/workbench/interview-review.js';
-import { openFeedbackStore } from '../docs/prototypes/workbench/feedback-store.js';
-import { apply } from '../docs/prototypes/workbench/index.js';
+import { openInterviewReviews, runInterviewAgent, reviewsHandler } from '../src/interview-review.js';
+import { openFeedbackStore } from '../src/feedback-store.js';
+import { apply } from '../src/index.js';
 
 const requireHost = createRequire(join(resolve(process.env.DSH_PACKAGE_ROOT), 'package.json'));
 const host = name => import(pathToFileURL(requireHost.resolve('@deepseek-ai/' + name)).href);

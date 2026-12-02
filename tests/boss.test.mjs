@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import test from 'node:test';
 import { runtime, owner } from './helpers/runtime.mjs';
-import { openBossAccount, bossHandler, bossApplicationPrerequisite } from '../docs/prototypes/workbench/boss-account.js';
-import { acquireBrowser } from '../docs/prototypes/workbench/browser-coordinator.js';
-import { createBossBrowser } from '../docs/prototypes/workbench/boss-browser.js';
+import { openBossAccount, bossHandler, bossApplicationPrerequisite } from '../src/boss-account.js';
+import { acquireBrowser } from '../src/browser-coordinator.js';
+import { createBossBrowser } from '../src/boss-browser.js';
 
 const permittedScope = 'identity-intents-attachment-names-read-only';
 const observed = () => ({ foreground: true, url: 'https://www.zhipin.com/web/geek/resume', login: 'observed', displayName: '虚构核对账号', intentState: 'read', intents: [{ key: '0', text: '后端 杭州 20-30K', role: '后端', city: '杭州', salary: '20-30K' }, { key: '1', text: '前端 上海 25-35K', role: '前端', city: '上海', salary: '25-35K' }], attachmentState: 'identified', attachments: [{ name: 'synthetic.pdf', readable: false }], reason: '受控观察' });

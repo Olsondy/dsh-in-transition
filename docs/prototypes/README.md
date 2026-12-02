@@ -4,7 +4,7 @@
 
 ## 承载与页面
 
-插件包 `@local/job-workbench` 位于 `workbench/`，嵌入 DSH 主区域。只迁移预览中的工作台内容；模拟 rail、固定深浅色板和主题切换器不迁入插件，颜色继承宿主变量。顶栏标题 `18px`、内边距 `14px 28px 0`，Ego／平台状态条常驻，区分浏览器就绪、账号登录、意向缺项与任务进度。
+插件包 `dsh-in-transition` 位于仓库根目录（源码位于 `src/`），嵌入 DSH 主区域。只迁移预览中的工作台内容；模拟 rail、固定深浅色板和主题切换器不迁入插件，颜色继承宿主变量。顶栏标题 `18px`、内边距 `14px 28px 0`，Ego／平台状态条常驻，区分浏览器就绪、账号登录、意向缺项与任务进度。
 
 导航顺序固定为「今日推进 → 岗位与投递 → 沟通收件箱 → 面试与复盘 → 计划与任务 → 平台与规则」。各页按以下结构迁移，具体尺寸和断点由 DESIGN.md 维护：
 
@@ -58,7 +58,7 @@ v0.1.9 已经 DSH 插件管理器安装到 web profile，核对 Host active、�
 
 ```powershell
 New-Item -ItemType Directory -Path ./.local/plugin-packages -Force
-npm pack ./docs/prototypes/workbench --ignore-scripts --pack-destination ./.local/plugin-packages
+npm pack . --ignore-scripts --pack-destination ./.local/plugin-packages
 ```
 
 将生成归档的绝对路径交给 DSH 插件管理器安装并启用；已有同名包时，按管理器要求先移除旧版，再安装新快照。随后从 DSH 左侧「求职工作台」进入。
@@ -68,9 +68,9 @@ npm pack ./docs/prototypes/workbench --ignore-scripts --pack-destination ./.loca
 插件 JavaScript 语法检查在仓库根目录执行：
 
 ```powershell
-node --check ./docs/prototypes/workbench/index.js
-node --check ./docs/prototypes/workbench/feedback-store.js
-node --check ./docs/prototypes/workbench/client.js
+node --check ./src/index.js
+node --check ./src/feedback-store.js
+node --check ./src/client.js
 ```
 
 面试手记集成验证准备与命令见[开发说明](../development/feedback-persistence.md)。每次安装均应核对归档清单与 SHA-256，不能以旧版本安装状态代替新快照已生效的证据。

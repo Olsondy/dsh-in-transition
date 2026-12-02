@@ -13,7 +13,7 @@ date: 2026-11-29
 
 - 当前先服务个人，首批支持 BOSS 直聘和智联招聘。平台可选，求职基本方向优先读取各平台账号已有求职意向，工作台独立维护执行规则与本次临时筛选，不固化对话里的示例，见 [ADR 0002](0002-drive-execution-from-explicit-job-search-plans.md)。
 - Client 负责工作台界面和交互，Host 承担后续共享业务操作、任务记录和前台执行协调；用户主动发起的 Agent 通过已登录的 Ego 有界面浏览器操作平台。Host 不承载无人值守执行循环；实际接口必须根据当前 DSH 能力核实，执行边界见 [ADR 0008](0008-run-foreground-tasks-with-persistent-recovery.md)。
-- `job-workbench/` 是独立仓库根目录，父目录只作工作区容器。按用户要求，当前演示包源码统一存放于 `docs/prototypes/workbench/`，本地打包后通过 DSH 插件管理器安装；原型说明与 v2 交互方案预览位于 `docs/prototypes/`。根目录不以演示包冒充正式实现，不为未实现功能创建空服务层或 monorepo。
+- `job-workbench/`（仓库 `Olsondy/dsh-in-transition`）是独立仓库根目录，父目录只作工作区容器。随着面试持久化、计划规则、附件版本、模型复盘与 BOSS 读写能力落地，正式插件包已于 2026-12-02 提升至仓库根目录（包名 `dsh-in-transition`，源码位于 `src/`，资源位于 `locale/` 与 `icon.svg`），支持通过 `dsh plugin --profile web add https://github.com/Olsondy/dsh-in-transition` 或本地 `.tgz` 快照安装；`docs/prototypes/` 仅保留交互方案预览稿与说明。不为未实现功能创建空服务层或 monorepo。
 - 复用 DSH 的主题与 Agent 能力；不在插件里另造模型凭证管理或第二套应用运行时。
 
 ## 影响

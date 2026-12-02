@@ -101,8 +101,8 @@
         "docs/prototypes/README.md",
         "PRODUCT.md",
         "CONTEXT.md",
-        "docs/prototypes/workbench/index.js",
-        "docs/prototypes/workbench/feedback-store.js"
+        "src/index.js",
+        "src/feedback-store.js"
       ],
       "method": "live-DSH-v2-interview-review-plus-host-integration-tests",
       "status": "0.1.6-interviews-reviewed-0.1.7-integration-pending",
