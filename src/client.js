@@ -7,6 +7,14 @@ window.__ModuleLoader__.load({
       --jw-warn-ink: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 55%, var(--dsw-alias-label-primary));
       --jw-success-ink: color-mix(in srgb, var(--dsw-alias-state-success-primary) 55%, var(--dsw-alias-label-primary));
       --jw-error-ink: color-mix(in srgb, var(--dsw-alias-state-error-primary) 55%, var(--dsw-alias-label-primary));
+      --jw-r-surface: 10px;
+      --jw-r-control: 6px;
+      --jw-r-pill: 999px;
+      --jw-canvas-bg: color-mix(in srgb, var(--dsw-alias-label-primary) 2.6%, var(--dsw-alias-bg-base));
+      --jw-border-card: color-mix(in srgb, var(--dsw-alias-label-primary) 13%, var(--dsw-alias-bg-layer-1));
+      --jw-border-divider: color-mix(in srgb, var(--dsw-alias-label-primary) 9%, var(--dsw-alias-bg-layer-1));
+      --jw-border-control: color-mix(in srgb, var(--dsw-alias-label-primary) 18%, var(--dsw-alias-bg-layer-1));
+      --jw-border-control-hover: color-mix(in srgb, var(--dsw-alias-label-primary) 26%, var(--dsw-alias-bg-layer-1));
     }
     *, *::before, *::after { box-sizing: border-box; }
 
@@ -63,7 +71,7 @@ window.__ModuleLoader__.load({
     /* 紧凑顶栏 */
     .jw-header {
       background: var(--dsw-alias-bg-layer-1);
-      border-bottom: 1px solid var(--dsw-alias-border-l1);
+      border-bottom: 1px solid var(--jw-border-card);
       padding: 14px 28px 0;
       flex-shrink: 0;
     }
@@ -77,22 +85,19 @@ window.__ModuleLoader__.load({
     .jw-brand {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 8px;
       min-width: 0;
     }
     .jw-brand-mark {
-      width: 34px;
-      height: 34px;
-      border-radius: 9px;
-      background: var(--dsw-alias-brand-soft);
-      color: var(--dsw-alias-brand-primary);
-      display: grid;
-      place-items: center;
+      color: var(--dsw-alias-label-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
     .jw-brand h1 {
-      font-size: 18px;
+      font-size: 15px;
       font-weight: 650;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.01em;
       line-height: 1.25;
     }
     .jw-header-actions {
@@ -106,27 +111,18 @@ window.__ModuleLoader__.load({
     .jw-live-bar {
       margin-top: 8px;
       padding: 4px 0;
-      border-radius: 8px;
       background: transparent;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       font-size: 12.5px;
-    }
-    .jw-live-bar.running {
-      background: var(--dsw-alias-brand-soft);
-      border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 35%, var(--dsw-alias-border-l1));
-    }
-    .jw-live-bar.offline {
-      background: var(--dsw-alias-state-warn-soft);
-      border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 35%, var(--dsw-alias-border-l1));
     }
     .jw-status-group {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 12px;
       flex-wrap: wrap;
     }
     .jw-status-item {
@@ -150,6 +146,7 @@ window.__ModuleLoader__.load({
     }
     button.badge:hover {
       background: var(--dsw-alias-bg-layer-2);
+      border-color: var(--jw-border-control-hover);
     }
     .dot {
       width: 7px;
@@ -162,14 +159,6 @@ window.__ModuleLoader__.load({
     .dot.warn { background: var(--dsw-alias-state-warn-primary); }
     .dot.err { background: var(--dsw-alias-state-error-primary); }
     .dot.brand { background: var(--dsw-alias-brand-primary); }
-    .dot.pulse {
-      background: var(--dsw-alias-brand-primary);
-      animation: jw-pulse 1.4s ease-in-out infinite;
-    }
-    @keyframes jw-pulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.4; transform: scale(0.82); }
-    }
 
     /* 主导航 Tabs */
     .jw-tabs {
@@ -220,6 +209,7 @@ window.__ModuleLoader__.load({
       flex: 1;
       overflow: auto;
       padding: 22px 28px 40px;
+      background: var(--jw-canvas-bg);
     }
     .jw-container {
       max-width: 1380px;
@@ -236,7 +226,7 @@ window.__ModuleLoader__.load({
       gap: 6px;
       min-height: 32px;
       padding: 6px 12px;
-      border-radius: 7px;
+      border-radius: var(--jw-r-control);
       border: 1px solid var(--dsw-alias-border-l2);
       background: var(--dsw-alias-bg-layer-1);
       color: var(--dsw-alias-label-primary);
@@ -244,35 +234,35 @@ window.__ModuleLoader__.load({
       font-weight: 500;
       white-space: nowrap;
     }
-    .btn:hover:not(:disabled) { background: var(--dsw-alias-bg-layer-2); }
+    .btn:hover:not(:disabled) { background: var(--dsw-alias-bg-layer-2); border-color: var(--jw-border-control-hover); }
     .btn-primary {
       background: var(--dsw-alias-brand-primary);
       border-color: var(--dsw-alias-brand-primary);
       color: #ffffff;
       font-weight: 600;
     }
-    .btn-primary:hover:not(:disabled) { filter: brightness(0.92); background: var(--dsw-alias-brand-primary); }
+    .btn-primary:hover:not(:disabled) { filter: brightness(0.92); background: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); }
     .btn-soft {
       background: var(--dsw-alias-brand-soft);
       border-color: transparent;
       color: var(--dsw-alias-brand-primary);
       font-weight: 600;
     }
-    .btn-soft:hover:not(:disabled) { filter: brightness(0.96); }
+    .btn-soft:hover:not(:disabled) { filter: brightness(0.96); border-color: transparent; }
     .btn-ghost {
       border-color: transparent;
       background: transparent;
       color: var(--dsw-alias-label-secondary);
       padding: 6px 8px;
     }
-    .btn-ghost:hover:not(:disabled) { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); }
+    .btn-ghost:hover:not(:disabled) { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); border-color: transparent; }
     .btn-danger-ghost {
       border-color: transparent;
       background: transparent;
       color: var(--jw-error-ink);
       padding: 6px 8px;
     }
-    .btn-danger-ghost:hover:not(:disabled) { background: var(--dsw-alias-state-error-soft); }
+    .btn-danger-ghost:hover:not(:disabled) { background: var(--dsw-alias-state-error-soft); border-color: transparent; }
     .btn-sm { min-height: 28px; padding: 4px 10px; font-size: 12.5px; }
     .btn-link {
       border: 0;
@@ -376,8 +366,8 @@ window.__ModuleLoader__.load({
 
     .surface {
       background: var(--dsw-alias-bg-layer-1);
-      border: 1px solid var(--dsw-alias-border-l1);
-      border-radius: 12px;
+      border: 1px solid var(--jw-border-card);
+      border-radius: var(--jw-r-surface);
       overflow: hidden;
     }
     .surface-pad { padding: 18px 20px; }
@@ -406,22 +396,23 @@ window.__ModuleLoader__.load({
 
     .section-title {
       display: flex;
-      align-items: flex-end;
+      align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
       flex-wrap: wrap;
     }
     .section-title h2 {
-      font-size: 17px;
+      font-size: 20px;
       font-weight: 650;
-      letter-spacing: -0.015em;
+      letter-spacing: -0.02em;
+      line-height: 1.3;
     }
 
     /* 表单输入 */
     .input, .select, .textarea {
       border: 1px solid var(--dsw-alias-border-l2);
-      border-radius: 7px;
+      border-radius: var(--jw-r-control);
       background: var(--dsw-alias-bg-base);
       color: var(--dsw-alias-label-primary);
       padding: 7px 10px;
@@ -485,11 +476,11 @@ window.__ModuleLoader__.load({
       background: #ffffff;
     }
 
-    /* 状态提示条 */
+    /* 状态提示条（中性底面 + 左侧语义圆点，避免整块同色浅底） */
     .banner {
       padding: 11px 14px;
-      border-radius: 9px;
-      border: 1px solid var(--dsw-alias-border-l1);
+      border-radius: var(--jw-r-surface);
+      border: 1px solid var(--jw-border-card);
       background: var(--dsw-alias-bg-layer-1);
       display: flex;
       align-items: center;
@@ -499,9 +490,16 @@ window.__ModuleLoader__.load({
       font-size: 13px;
       margin-bottom: 16px;
     }
-    .banner.warn { background: var(--dsw-alias-state-warn-soft); border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 28%, transparent); }
-    .banner.info { background: var(--dsw-alias-brand-soft); border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 25%, transparent); }
-    .banner.ok { background: var(--dsw-alias-state-success-soft); border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 25%, transparent); }
+    .banner-main {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+    .banner.warn .banner-dot { background: var(--dsw-alias-state-warn-primary); }
+    .banner.info .banner-dot { background: var(--dsw-alias-brand-primary); }
+    .banner.ok .banner-dot { background: var(--dsw-alias-state-success-primary); }
 
     /* ==========================================================================
        页面专属布局
@@ -522,20 +520,6 @@ window.__ModuleLoader__.load({
       gap: 14px;
     }
     .list-row:first-child { border-top: 0; }
-    .list-icon {
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
-      background: var(--dsw-alias-bg-layer-2);
-      color: var(--dsw-alias-label-secondary);
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-      margin-top: 2px;
-    }
-    .list-icon.warn { background: var(--dsw-alias-state-warn-soft); color: var(--jw-warn-ink); }
-    .list-icon.brand { background: var(--dsw-alias-brand-soft); color: var(--dsw-alias-brand-primary); }
-    .list-icon.ok { background: var(--dsw-alias-state-success-soft); color: var(--jw-success-ink); }
 
     /* 岗位与投递：平台意向条 + Master-Detail */
     .intent-strip {
@@ -546,9 +530,9 @@ window.__ModuleLoader__.load({
     }
     .intent-item {
       padding: 12px 16px;
-      border-radius: 10px;
+      border-radius: var(--jw-r-surface);
       background: var(--dsw-alias-bg-layer-1);
-      border: 1px solid var(--dsw-alias-border-l1);
+      border: 1px solid var(--jw-border-card);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -556,8 +540,7 @@ window.__ModuleLoader__.load({
       flex-wrap: wrap;
     }
     .intent-item.blocked {
-      border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 40%, var(--dsw-alias-border-l1));
-      background: var(--dsw-alias-state-warn-soft);
+      border-color: var(--dsw-alias-border-l2);
     }
 
     .jobs-split {
@@ -598,7 +581,7 @@ window.__ModuleLoader__.load({
     }
     .receipt-cell {
       padding: 8px 10px;
-      border-radius: 8px;
+      border-radius: var(--jw-r-control);
       background: var(--dsw-alias-bg-base);
       border: 1px solid var(--dsw-alias-border-l1);
       font-size: 12px;
@@ -612,9 +595,9 @@ window.__ModuleLoader__.load({
     }
     .reply-card {
       background: var(--dsw-alias-bg-layer-1);
-      border: 1px solid var(--dsw-alias-border-l1);
-      border-radius: 12px;
-      padding: 20px;
+      border: 1px solid var(--jw-border-card);
+      border-radius: var(--jw-r-surface);
+      padding: 18px 20px;
       display: flex;
       flex-direction: column;
       gap: 10px;
@@ -628,8 +611,8 @@ window.__ModuleLoader__.load({
     }
     .reply-incoming {
       padding: 9px 12px;
-      border-radius: 8px;
-      background: var(--dsw-alias-bg-base);
+      border-radius: var(--jw-r-control);
+      background: var(--dsw-alias-bg-layer-2);
       font-size: 13px;
       line-height: 1.55;
       color: var(--dsw-alias-label-primary);
@@ -661,12 +644,13 @@ window.__ModuleLoader__.load({
       padding: 9px 11px;
     }
     .reply-actions {
-      display: flex;
-      flex-direction: column;
+      display: grid;
+      grid-template-columns: repeat(2, max-content);
       gap: 6px;
       align-items: stretch;
       min-width: 96px;
     }
+    .reply-actions > .btn:not(.btn-sm) { grid-column: 1 / -1; }
     .reply-drawer {
       margin-top: 4px;
       padding-top: 12px;
@@ -675,38 +659,15 @@ window.__ModuleLoader__.load({
       grid-template-columns: minmax(0, 1.4fr) minmax(220px, 0.8fr);
       gap: 16px;
     }
-    .reply-incoming { background:var(--dsw-alias-bg-layer-2); }
-    .reply-actions { display:grid; grid-template-columns:repeat(2,max-content); }
-    .reply-actions>.btn:not(.btn-sm) { grid-column:1 / -1; }
-    .reply-card .decision-box .textarea { min-height:76px; }
-    @media(max-width:760px){.reply-actions{display:flex;}}
-    .queue-filters { gap:6px; margin-bottom:14px; }
-    .reply-card > *, .reply-drawer > * { min-width:0; overflow-wrap:anywhere; }
-    .reply-card .row-wrap { gap:8px; }
-    .queue-error { color:var(--jw-warn-ink); font-size:13px; }
-    .queue-empty { display:grid; justify-items:center; gap:12px; padding:32px 20px; }
-    .reply-drawer blockquote { margin:8px 0; padding:0 10px; border-left:1px solid var(--dsw-alias-border-l2); font-size:13px; }
-    @media(max-width:760px){ .reply-composer,.reply-drawer{grid-template-columns:1fr;} .reply-actions{flex-direction:row;flex-wrap:wrap;} .reply-actions>.btn-primary{flex:1;} }
+    .reply-card .decision-box .textarea { min-height: 76px; }
+    .queue-filters { gap: 6px; margin-bottom: 14px; }
+    .reply-card > *, .reply-drawer > * { min-width: 0; overflow-wrap: anywhere; }
+    .reply-card .row-wrap { gap: 8px; }
+    .queue-error { color: var(--jw-warn-ink); font-size: 13px; }
+    .queue-empty { display: grid; justify-items: center; gap: 12px; padding: 32px 20px; }
+    .reply-drawer blockquote { margin: 8px 0; padding: 0 10px; border-left: 1px solid var(--dsw-alias-border-l2); font-size: 13px; }
+    @media(max-width:760px){ .reply-composer, .reply-drawer { grid-template-columns: 1fr; } .reply-actions { display: flex; flex-direction: row; flex-wrap: wrap; } .reply-actions > .btn-primary { flex: 1; } }
 
-    /* Legacy shared conversation styles */
-    .inbox-layout {
-      display: grid;
-      grid-template-columns: 270px minmax(0, 1.4fr) 270px;
-      gap: 16px;
-      align-items: start;
-    }
-    .chat-list-btn {
-      display: block;
-      width: 100%;
-      text-align: left;
-      border: 0;
-      border-top: 1px solid var(--dsw-alias-border-l1);
-      background: transparent;
-      padding: 13px 15px;
-    }
-    .chat-list-btn:first-child { border-top: 0; }
-    .chat-list-btn:hover { background: var(--dsw-alias-bg-base); }
-    .chat-list-btn.active { background: var(--dsw-alias-brand-soft); }
     .chat-thread {
       display: flex;
       flex-direction: column;
@@ -716,7 +677,7 @@ window.__ModuleLoader__.load({
     .bubble {
       max-width: 88%;
       padding: 10px 14px;
-      border-radius: 10px;
+      border-radius: var(--jw-r-control);
       background: var(--dsw-alias-bg-layer-2);
       font-size: 13px;
       line-height: 1.65;
@@ -724,14 +685,14 @@ window.__ModuleLoader__.load({
     }
     .bubble.mine {
       margin-left: auto;
-      background: var(--dsw-alias-brand-soft);
-      border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 24%, transparent);
+      background: var(--dsw-alias-bg-base);
+      border: 1px solid var(--dsw-alias-border-l2);
     }
     .decision-box {
       padding: 14px;
-      border-radius: 9px;
-      background: var(--dsw-alias-state-warn-soft);
-      border: 1px solid color-mix(in srgb, var(--dsw-alias-state-warn-primary) 30%, transparent);
+      border-radius: var(--jw-r-control);
+      background: var(--dsw-alias-bg-base);
+      border: 1px solid var(--dsw-alias-border-l2);
     }
 
     /* 面试与复盘：左右对照 */
@@ -741,48 +702,23 @@ window.__ModuleLoader__.load({
       gap: 20px;
       align-items: start;
     }
+    .action-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 0;
+    }
+    .action-row + .action-row { border-top: 1px solid var(--dsw-alias-border-l1); }
     .cue-chip {
       border: 1px solid var(--dsw-alias-border-l2);
       background: var(--dsw-alias-bg-base);
       color: var(--dsw-alias-label-secondary);
-      border-radius: 999px;
+      border-radius: var(--jw-r-pill);
       padding: 3px 10px;
       font-size: 12px;
     }
     .cue-chip:hover { color: var(--dsw-alias-label-primary); border-color: var(--dsw-alias-brand-primary); }
-
-    /* 任务进度步骤条 */
-    .step-track {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-      margin-top: 8px;
-    }
-    .step-node {
-      font-size: 11.5px;
-      padding: 2px 8px;
-      border-radius: 5px;
-      background: var(--dsw-alias-bg-base);
-      border: 1px solid var(--dsw-alias-border-l1);
-      color: var(--dsw-alias-label-muted);
-    }
-    .step-node.done {
-      background: var(--dsw-alias-state-success-soft);
-      border-color: transparent;
-      color: var(--jw-success-ink);
-    }
-    .step-node.active {
-      background: var(--dsw-alias-brand-soft);
-      border-color: var(--dsw-alias-brand-primary);
-      color: var(--dsw-alias-brand-primary);
-      font-weight: 600;
-    }
-    .step-node.warn {
-      background: var(--dsw-alias-state-warn-soft);
-      border-color: transparent;
-      color: var(--jw-warn-ink);
-    }
 
     /* 设置页字段差异预览 */
     .diff-table {
@@ -791,7 +727,7 @@ window.__ModuleLoader__.load({
       font-size: 12.5px;
       margin-top: 10px;
       border: 1px solid var(--dsw-alias-border-l1);
-      border-radius: 8px;
+      border-radius: var(--jw-r-control);
       overflow: hidden;
     }
     .diff-table th { padding: 8px 10px; font-size: 11.5px; }
@@ -808,8 +744,6 @@ window.__ModuleLoader__.load({
 
     /* 响应式断点 */
     @media (max-width: 1160px) {
-      .inbox-layout { grid-template-columns: 240px minmax(0, 1fr); }
-      .inbox-context { grid-column: 1 / -1; }
       .jobs-split { grid-template-columns: 1fr; }
     }
     @media (max-width: 960px) {
@@ -818,7 +752,6 @@ window.__ModuleLoader__.load({
       .jw-scroll { padding: 16px 16px 32px; }
     }
     @media (max-width: 700px) {
-      .inbox-layout { grid-template-columns: 1fr; }
       .field-grid { grid-template-columns: 1fr; }
       .receipt-grid { grid-template-columns: 1fr; }
     }
@@ -826,18 +759,18 @@ window.__ModuleLoader__.load({
       *, *::before, *::after { animation: none !important; transition: none !important; }
     }
 
-:host{display:block;height:100%;min-height:0;min-width:0;color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-base);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;--jw-brand-soft:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,var(--dsw-alias-bg-layer-1));--dsw-alias-brand-soft:var(--jw-brand-soft);--dsw-alias-label-muted:var(--dsw-alias-label-secondary);--dsw-alias-state-warn-soft:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 10%,var(--dsw-alias-bg-layer-1));--dsw-alias-state-success-soft:color-mix(in srgb,var(--dsw-alias-state-success-primary) 10%,var(--dsw-alias-bg-layer-1));--dsw-alias-state-error-soft:color-mix(in srgb,var(--dsw-alias-state-error-primary) 10%,var(--dsw-alias-bg-layer-1))}
+:host{display:block;height:100%;min-height:0;min-width:0;color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-base);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;--dsw-alias-border-l1:var(--jw-border-divider);--dsw-alias-border-l2:var(--jw-border-control);--jw-brand-soft:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,var(--dsw-alias-bg-layer-1));--dsw-alias-brand-soft:var(--jw-brand-soft);--dsw-alias-label-muted:var(--dsw-alias-label-secondary);--dsw-alias-state-warn-soft:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 10%,var(--dsw-alias-bg-layer-1));--dsw-alias-state-success-soft:color-mix(in srgb,var(--dsw-alias-state-success-primary) 10%,var(--dsw-alias-bg-layer-1));--dsw-alias-state-error-soft:color-mix(in srgb,var(--dsw-alias-state-error-primary) 10%,var(--dsw-alias-bg-layer-1))}
 .jw-v2-mount{height:100%;display:flex;flex-direction:column;min-height:0;overflow:hidden}.jw-scroll{min-height:0;scrollbar-color:var(--dsw-alias-border-l2) transparent}.jw-container>*{min-width:0}.btn-primary{color:var(--dsw-alias-bg-base)}.session-picker{max-width:100%;display:flex;gap:6px;flex-wrap:wrap}.interview-meta{display:grid;grid-template-columns:1fr 1.2fr .8fr;gap:8px}.interview-meta .input{width:100%}.interview-review{min-height:420px}.save-scope{font-size:12px;line-height:1.6;color:var(--dsw-alias-label-secondary)}.review-section{padding-top:14px;border-top:1px solid var(--dsw-alias-border-l1)}.review-section ul{padding-left:18px;margin:8px 0 0}.review-section li{margin:6px 0}.cue-chip{min-height:28px}.cue-chip:focus-visible{outline-offset:2px}.btn[aria-pressed=true]{background:var(--dsw-alias-brand-soft);color:var(--dsw-alias-brand-primary)}.field-error{color:var(--jw-warn-ink);font-size:13px}.sub,.muted,.save-scope{overflow-wrap:anywhere}.jw-live-bar .muted{max-width:68ch}.list-row{min-width:0}.receipt-cell strong{overflow-wrap:anywhere}.list-row>.btn{white-space:normal}.jw-header{max-height:48%;overflow:auto}.jw-tabs{min-height:44px}.section-title{align-items:flex-start}.surface-pad{min-width:0}
-@media(max-width:700px){.interview-meta{grid-template-columns:1fr 1fr}.interview-meta .field:last-child{grid-column:1/-1}.jw-header-top{gap:8px}.jw-header-actions{margin-left:auto}.jw-live-bar{padding:7px 9px;gap:6px}.jw-status-group{gap:6px}.jw-brand-mark{width:30px;height:30px}.jw-brand h1{font-size:18px}.list-row{flex-wrap:wrap}.field-grid{min-width:0}.session-picker .btn{white-space:normal;text-align:left}.jw-header{max-height:44%}.jw-header-actions .btn-ghost{display:none}.row-wrap>.input{max-width:100%!important}.interview-review{min-height:320px}}
+@media(max-width:700px){.interview-meta{grid-template-columns:1fr 1fr}.interview-meta .field:last-child{grid-column:1/-1}.jw-header-top{gap:8px}.jw-header-actions{margin-left:auto}.jw-live-bar{padding:0;gap:6px}.jw-status-group{gap:8px}.jw-brand h1{font-size:15px}.list-row{flex-wrap:wrap}.field-grid{min-width:0}.session-picker .btn{white-space:normal;text-align:left}.jw-header{max-height:44%}.jw-header-actions .btn-ghost{display:none}.row-wrap>.input{max-width:100%!important}.interview-review{min-height:320px}}
 
     .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0; }
     .info-help { color:var(--dsw-alias-label-secondary); font-size:13px; min-width:0; flex-shrink:0; align-self:flex-start; }
-    .info-help > summary { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-width:28px; min-height:28px; padding:4px; border-radius:5px; cursor:pointer; list-style:none; }
+    .info-help > summary { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-width:28px; min-height:28px; padding:4px; border-radius:var(--jw-r-control); cursor:pointer; list-style:none; }
     .info-help > summary::-webkit-details-marker { display:none; }
     .info-help > summary:hover { background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-primary); }
     .info-help[open] { width:100%; flex-basis:100%; }
     .info-help[open] > summary .sr-only { position:static; width:auto; height:auto; margin:0; overflow:visible; clip-path:none; white-space:normal; }
-    .help-copy { max-width:68ch; margin-top:6px; padding:12px; background:var(--dsw-alias-bg-base); border-radius:7px; overflow-wrap:anywhere; }
+    .help-copy { max-width:68ch; margin-top:6px; padding:12px; background:var(--dsw-alias-bg-base); border-radius:var(--jw-r-control); overflow-wrap:anywhere; }
     .content-disclosure { min-width:0; }
     summary { cursor:pointer; }
     .content-disclosure > summary { min-height:32px; padding:5px 0; color:var(--dsw-alias-label-secondary); font-size:13px; }
@@ -850,13 +783,12 @@ window.__ModuleLoader__.load({
     .jobs-split th { position:sticky; top:0; z-index:1; background:var(--dsw-alias-bg-layer-1); }
     .task-record > summary { min-height:32px; cursor:pointer; list-style:none; }
     .task-record > summary::-webkit-details-marker { display:none; }
-    .task-record > summary::after { content:''; width:7px; height:7px; border:solid currentColor; border-width:0 1.7px 1.7px 0; transform:rotate(45deg); margin:0 4px; }
-    .task-record[open] > summary::after { transform:rotate(225deg); }
+    .task-summary-meta { display:inline-flex; align-items:center; gap:10px; flex-shrink:0; }
+    .task-summary-meta::after { content:''; width:7px; height:7px; border:solid var(--dsw-alias-label-secondary); border-width:0 1.7px 1.7px 0; transform:rotate(45deg); margin:0 2px; transition:transform 150ms ease-out; }
+    .task-record[open] .task-summary-meta::after { transform:rotate(225deg); }
     .task-record > .stack { margin-top:14px; }
     .today-actions { flex-shrink:0; }
     .today-actions > :last-child { border-color:transparent; background:transparent; color:var(--dsw-alias-label-secondary); }
-    .jw-status-group { gap:12px; }
-    .jw-live-bar { flex-wrap:nowrap; }
     .jw-live-bar > .row-wrap { flex-shrink:0; }
     .jw-live-bar:has(.info-help[open]) { flex-wrap:wrap; }
     .jw-live-bar > .row-wrap:has(.info-help[open]) { width:100%; }
@@ -927,11 +859,8 @@ function mountWorkbench(root, ctx) {
         close: '<path d="M6 6l12 12M18 6 6 18"/>',
         plus: '<path d="M12 5v14M5 12h14"/>',
         refresh: '<path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/>',
-        sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
-        moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
         browser: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/>',
         file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>',
-        spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/>',
         chat: '<path d="M21 11a8 8 0 0 1-8 8H5l-3 3V11a9 9 0 0 1 19 0z"/>',
         external: '<path d="M14 3h7v7M10 14L21 3M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/>',
         info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>'
@@ -1238,9 +1167,9 @@ function mountWorkbench(root, ctx) {
       function renderRealToday(){
         const current=latestBoss(),ready=!!current?.prerequisite?.ready,initial=!bossState.records.length;
         const rows=items=>items.map(item=>`<article class="list-row"><div class="grow"><div class="row-wrap">${/BOSS/i.test(item.source)?platformTag('BOSS 直聘'):/受控/.test(item.source)?platformTag('受控合成'):''}<strong class="entity-company">${esc(item.title)}</strong>${helpInfo('事项来源',esc(item.source))}</div><p class="sub">${esc(item.description)}</p></div><div class="row-wrap today-actions"><button class="btn btn-sm" data-action="today-go:${item.key}">去处理</button>${item.kind!=='unknown'?`<button class="btn btn-sm" data-action="today-defer:${item.key}">${item.deferred?'恢复提醒':'稍后'}</button>`:'<span class="badge warn">待核对</span>'}</div></article>`).join('');
-        return `<div class="section-title"><div><h2>今日推进</h2></div><button class="btn btn-sm" data-action="reload-today">刷新事项</button></div>
-          <div class="banner ${initial?'info':ready?'ok':'warn'}"><div class="row-wrap">${platformTag('BOSS 直聘')}<strong>${initial?'先准备简历与平台账号':ready?'账号与求职意向已核对':'身份或求职意向待核对'}</strong></div><button class="btn btn-sm" data-action="goto-tab:settings">${initial?'准备资料与账号':'检查平台前提'}</button></div>
-          ${todayState.error?`<p class="field-error" role="alert">${esc(todayState.error)}</p>`:''}<div class="grid-main-aside"><section class="surface"><div class="surface-head"><h3>待本人处理</h3><span class="badge brand">${todayState.items.filter(item=>!item.deferred).length} 项</span></div>${!todayState.loaded?'<p class="surface-pad sub">正在载入真实记录…</p>':rows(todayState.items.filter(item=>!item.deferred))||'<p class="surface-pad sub">暂无待处理事项</p>'}${todayState.items.some(item=>item.deferred)?`<details class="surface-pad"><summary>稍后查看</summary>${rows(todayState.items.filter(item=>item.deferred))}</details>`:''}</section><aside class="surface surface-pad stack"><h3>快捷入口</h3><button class="btn" data-action="goto-tab:interviews">记录面试</button><button class="btn btn-sm" data-action="goto-tab:tasks">查看任务</button></aside></div>`;
+        return `<div class="section-title"><div><h2>今日推进</h2></div><div class="row-wrap"><button class="btn btn-sm" data-action="goto-tab:interviews">记录面试</button><button class="btn btn-sm" data-action="goto-tab:tasks">查看任务</button><button class="btn btn-sm btn-ghost" data-action="reload-today">${icon('refresh',14)} 刷新事项</button></div></div>
+          <div class="banner ${initial?'info':ready?'ok':'warn'}"><div class="banner-main"><span class="dot banner-dot"></span>${platformTag('BOSS 直聘')}<strong>${initial?'先准备简历与平台账号':ready?'账号与求职意向已核对':'身份或求职意向待核对'}</strong></div><button class="btn btn-sm" data-action="goto-tab:settings">${initial?'准备资料与账号':'检查平台前提'}</button></div>
+          ${todayState.error?`<p class="field-error" role="alert">${esc(todayState.error)}</p>`:''}<section class="surface"><div class="surface-head"><h3>待本人处理</h3><span class="badge brand">${todayState.items.filter(item=>!item.deferred).length} 项</span></div>${!todayState.loaded?'<p class="surface-pad sub">正在载入真实记录…</p>':rows(todayState.items.filter(item=>!item.deferred))||'<p class="surface-pad sub">暂无待处理事项</p>'}${todayState.items.some(item=>item.deferred)?`<details class="surface-pad"><summary>稍后查看</summary>${rows(todayState.items.filter(item=>item.deferred))}</details>`:''}</section>`;
       }
 
       const reviewsState={records:[],loading:false,running:null,error:''};
@@ -1568,7 +1497,7 @@ function mountWorkbench(root, ctx) {
         return `<div class="section-title"><div><h2>岗位与投递</h2></div><div class="row-wrap"><button class="btn btn-sm" data-action="application-reload">刷新记录</button><button class="btn btn-sm btn-primary" data-action="application-collect" ${s.busy?'disabled':''}>读取 BOSS 岗位</button></div></div>
         <div class="intent-strip"><div class="intent-item"><div class="grow"><div class="row-wrap">${platformTag(s.environment==='controlled'?'受控合成':'BOSS 直聘')}<span class="badge ${s.environment==='controlled'?'warn':account?.identityConfirmedAt?'ok':'warn'}">${s.environment==='controlled'?'合成账号':account?.identityConfirmedAt?'身份已确认':'身份待本人核对'}</span></div><p class="sub" style="margin-top:4px">${s.environment==='controlled'?'合成职位 · 合成城市 · 面议':esc(intent?Object.entries(intent).filter(([key])=>key!=='key').map(([,value])=>value).join(' · '):'尚未选择求职意向')}</p></div><button class="btn btn-sm" data-action="goto-tab:settings">核对平台与规则</button></div></div>
         <details class="surface surface-pad" ${s.environment==='controlled'?'open':''}><summary>验收环境与故障场景</summary><div class="row-wrap"><label>数据环境 <select class="select" data-change="application-environment"><option value="live" ${s.environment==='live'?'selected':''}>真实 BOSS</option><option value="controlled" ${s.environment==='controlled'?'selected':''}>受控合成页面</option></select></label><label>受控故障 <select class="select" data-change="application-mode">${[['none','正常'],['lost-ack','回执丢失'],['lost-ack-no-save','未保存且回执丢失'],['failure','动作失败'],['account-change','账号变化']].map(([key,label])=>`<option value="${key}" ${s.mode===key?'selected':''}>${label}</option>`).join('')}</select></label></div><p class="muted">受控页面只写本机合成回执；切换不会发送或启动任务。</p></details>
-        ${s.error?`<div class="banner warn" role="alert">${esc(s.error)}</div>`:''}${s.busy?'<p class="sub" role="status">正在处理本次前台操作，请保持 Ego 页面可见…</p>':''}
+        ${s.error?`<div class="banner warn" role="alert"><span class="banner-main"><span class="dot banner-dot"></span><span>${esc(s.error)}</span></span></div>`:''}${s.busy?'<p class="sub" role="status">正在处理本次前台操作，请保持 Ego 页面可见…</p>':''}
         <div class="jobs-split"><section class="surface"><div class="surface-head"><h3>已读取岗位 · ${jobs.length}</h3>${helpInfo('读取范围','最多读取当前页 20 个岗位。查看详情不会勾选投递目标。')}</div><div class="table-wrap"><table><thead><tr><th>选择</th><th>职位 / 公司</th><th>薪资 / 地点</th></tr></thead><tbody>${jobs.map(item=>`<tr class="${item.id===job?.id?'selected':''}"><td><input type="checkbox" aria-label="选择 ${esc(item.title)}" data-change="application-target:${item.id}" ${s.selected.includes(item.id)?'checked':''} ${item.ended?'disabled':''}></td><td><button class="job-title-btn" data-action="application-select:${item.id}">${esc(item.title)}</button><div class="row-wrap" style="gap:6px"><span class="job-company">${esc(item.company||'公司未读出')}</span>${item.ended?'<span class="badge muted">机会已结束</span>':''}</div></td><td><div class="job-salary">${esc(item.salary)}</div><p class="muted">${esc(item.location)}</p></td></tr>`).join('')||`<tr><td colspan="3"><p class="sub">${s.loaded?'暂无岗位，先读取 BOSS 岗位':'正在载入…'}</p></td></tr>`}</tbody></table></div>
         <div class="surface-pad stack-sm"><h3>本次投递 · ${s.selected.length} 个岗位</h3><div class="row-wrap">${['contact','online','attachment'].map(kind=>`<label><input type="checkbox" data-change="application-action:${kind}" ${s.actions.includes(kind)?'checked':''}> ${actionLabel(kind)}</label>`).join('')}</div><label>本次附件版本<select class="select" data-change="application-source"><option value="">请选择，不自动替换</option>${sources.map(item=>`<option value="${item.id}:${item.version}" ${s.attachment===item.id+':'+item.version?'selected':''}>${esc((item.origin==='workbench-upload'?'工作台':'BOSS 账号')+' · '+item.name+' · v'+item.version+(item.selection?' · '+item.selection.description:''))}</option>`).join('')}</select></label><div class="row-wrap"><button class="btn btn-sm" data-action="application-attachments" ${s.busy?'disabled':''}>读取 BOSS 附件引用</button><button class="btn btn-primary" data-action="application-prepare" ${s.busy||!s.selected.length||!s.actions.length?'disabled':''}>核对本次投递范围</button></div>${helpInfo('附件与执行范围','附件投递无需解析正文。核对本次范围后，仍须明确确认才能执行。')}
         ${s.environment==='live'?'<p class="field-error">在线简历与附件发送入口待核实，暂不可执行。</p>':''}</div></section>
@@ -1615,7 +1544,7 @@ function mountWorkbench(root, ctx) {
         const list=records.filter(record=>inFilter(record,s.filter));
         return `<div class="section-title"><h2>沟通收件箱</h2><div class="row-wrap"><select class="select" aria-label="对话数据环境" data-change="queue-environment" ${s.busy?'disabled':''}><option value="live" ${s.environment==='live'?'selected':''}>真实账号</option><option value="controlled" ${s.environment==='controlled'?'selected':''}>受控合成</option></select><select class="select" aria-label="按平台筛选对话" data-change="queue-platform"><option value="all" ${s.platform==='all'?'selected':''}>全部平台</option><option value="boss" ${s.platform==='boss'?'selected':''}>BOSS 直聘</option></select>${s.environment==='controlled'?`<select class="select" aria-label="受控测试情形" data-change="queue-mode" ${s.busy?'disabled':''}>${[['none','正常'],['fresh-questions','新一轮问题'],['lost-ack','回执丢失'],['stale-message','新消息'],['failure','发送失败']].map(([key,label])=>`<option value="${key}" ${s.mode===key?'selected':''}>${label}</option>`).join('')}</select>`:''}<button class="btn btn-sm btn-ghost" aria-label="刷新已保存队列" title="刷新已保存队列" data-action="queue-reload">${icon('refresh',14)}</button><button class="btn btn-primary" data-action="queue-sync" ${s.busy?'disabled':''}>${s.runningId?'正在批量起草…':'同步并批量起草'}</button>${s.runningId?'<button class="btn" data-action="queue-cancel">停止起草</button>':''}</div></div>
         <div class="row-wrap queue-filters" role="group" aria-label="按回复状态筛选">${filters.map(([key,label])=>`<button class="btn btn-sm ${s.filter===key?'btn-soft':''}" aria-pressed="${s.filter===key}" data-action="queue-filter:${key}">${label}${['todo','ready','decision'].includes(key)?` <span class="num">${records.filter(record=>inFilter(record,key)).length}</span>`:''}</button>`).join('')}</div>
-        ${s.error?`<div class="banner warn" role="alert">${esc(s.error)}</div>`:''}
+        ${s.error?`<div class="banner warn" role="alert"><span class="banner-main"><span class="dot banner-dot"></span><span>${esc(s.error)}</span></span></div>`:''}
         <div class="reply-queue" aria-label="待回复审核队列">${list.map(record=>{
           const draft=rowDraft(record.id),status=rowState(record),done=['success','skipped','ended'].includes(status),note=rowNote(record.id),incoming=record.thread?.messages.filter(item=>item.direction==='incoming').at(-1),expanded=s.open.has(record.id),editor=s.edits.has(draft?.id)?s.edits.get(draft.id):draft?.text||'';
           const ready=status==='prepared',needsAccount=s.environment==='live'&&!latestBoss()?.prerequisite?.ready;
@@ -1666,7 +1595,7 @@ function mountWorkbench(root, ctx) {
             <section class="surface surface-pad stack interview-review" aria-label="AI 辅助复盘区">
               <div class="between row-wrap"><h3>AI 面试复盘</h3>${helpInfo('复盘依据与保存范围','基于已保存手记，使用发起时的 DSH 默认模型。原文与 AI 分析独立保存，不改写手记。复盘及原文依据在当前配置内跨工作空间共享，其他配置隔离。点击生成即按此范围保存。')}</div>
 
-              <div class="row-wrap"><button type="button" class="btn btn-primary" data-action="gen-iv-review:${iv.id}" ${!iv.saved||dirtyNote(iv)||reviewsState.running?'disabled':''}>${icon('spark',14)} ${reviewsState.running?'正在生成复盘…':review?'重新生成复盘':'生成面试复盘'}</button>${reviewsState.running?`<button type="button" class="btn" data-action="cancel-review">停止生成</button>`:''}<button type="button" class="btn btn-ghost" data-action="reload-reviews">重新载入复盘</button></div>
+              <div class="row-wrap"><button type="button" class="btn btn-primary" data-action="gen-iv-review:${iv.id}" ${!iv.saved||dirtyNote(iv)||reviewsState.running?'disabled':''}>${reviewsState.running?'正在生成复盘…':review?'重新生成复盘':'生成面试复盘'}</button>${reviewsState.running?`<button type="button" class="btn" data-action="cancel-review">停止生成</button>`:''}<button type="button" class="btn btn-ghost" data-action="reload-reviews">重新载入复盘</button></div>
               ${!iv.saved?'<p class="sub">先保存原始手记，再生成复盘</p>':''}
               <p class="field-error" data-review-stale role="status">${dirtyNote(iv)?'当前有未保存编辑；已有复盘仍基于生成时的原文。':review&&review.basis.revision!==iv.saved?.revision?'手记版本已变化，以下保留上次生成依据；不会自动重新生成。':''}</p>
               ${reviewsState.error||latestReview?.error?`<p class="field-error" role="alert">${esc(reviewsState.error||latestReview.error)}</p>`:''}
@@ -1674,7 +1603,7 @@ function mountWorkbench(root, ctx) {
               ${review?`
                 <details class="content-disclosure"><summary>生成依据 · 原文 v${review.basis.revision}</summary><p class="muted">${esc(review.model.provider)} / ${esc(review.model.model)} · ${esc(new Date(review.createdAt).toLocaleString())}</p><p class="sub" style="white-space:pre-wrap;margin-top:8px">${esc(review.basis.raw)}</p></details>
                 ${[['原文事实引用','facts'],['个人感受原文','feelings'],['AI 分析与建议','analysis'],['针对性追问','questions']].map(([label,key])=>`<details class="review-section content-disclosure" ${key==='analysis'?'open':''}><summary>${label}</summary>${review.content[key].length?`<ul class="sub">${review.content[key].map(item=>`<li>${esc(item)}</li>`).join('')}</ul>`:'<p class="sub">原文信息不足，保持未知。</p>'}</details>`).join('')}
-                <div class="review-section stack-sm"><div class="row-wrap"><strong>准备行动</strong>${helpInfo('采纳范围','采纳只保存为准备清单，不创建任务、不修改平台意向、不对外跟进。')}</div>${review.content.actions.map((action,index)=>`<div class="between row-wrap" style="gap:10px;padding:9px 0"><span class="sub">${esc(action)}</span><button type="button" class="btn btn-sm" aria-pressed="${review.adoptedActions.includes(index)}" data-action="adopt-review:${review.id}:${index}">${review.adoptedActions.includes(index)?'已采纳':'采纳'}</button></div>`).join('')}</div>
+                <div class="review-section stack-sm"><div class="row-wrap"><strong>准备行动</strong>${helpInfo('采纳范围','采纳只保存为准备清单，不创建任务、不修改平台意向、不对外跟进。')}</div>${review.content.actions.map((action,index)=>`<div class="action-row"><span class="sub grow">${esc(action)}</span><button type="button" class="btn btn-sm" style="flex-shrink:0" aria-pressed="${review.adoptedActions.includes(index)}" data-action="adopt-review:${review.id}:${index}">${review.adoptedActions.includes(index)?'已采纳':'采纳'}</button></div>`).join('')}</div>
               `:'<div class="sub" style="padding:24px 0">暂无复盘</div>'}
             </section>
           </div>`;
@@ -1712,8 +1641,8 @@ function mountWorkbench(root, ctx) {
             <button type="button" class="btn btn-primary" data-action="toggle-plan-form">${icon('plus', 14)} 新建求职计划</button>
           </div>
 
-          ${plansState.error?`<div class="banner warn" role="alert"><span>${esc(plansState.error)}</span><button type="button" class="btn btn-sm" data-action="reload-plans">重新载入核对</button></div>`:''}
-          ${plansState.message?`<div class="banner info" role="status">${esc(plansState.message)}</div>`:''}
+          ${plansState.error?`<div class="banner warn" role="alert"><span class="banner-main"><span class="dot banner-dot"></span><span>${esc(plansState.error)}</span></span><button type="button" class="btn btn-sm" data-action="reload-plans">重新载入核对</button></div>`:''}
+          ${plansState.message?`<div class="banner info" role="status"><span class="banner-main"><span class="dot banner-dot"></span><span>${esc(plansState.message)}</span></span></div>`:''}
           ${state.planFormOpen?`
             <form class="surface surface-pad stack" style="margin-bottom:20px" id="plan-form">
               <div class="between row-wrap"><h3>${plansState.editing?'编辑':'新建'}可复用求职计划</h3>${helpInfo('计划保存范围','前提不完整也可保存草稿。平台意向从平台读取，不在此填写。计划保存至当前配置，跨工作空间共享；保存不会执行。')}</div>
@@ -1744,9 +1673,9 @@ function mountWorkbench(root, ctx) {
               </div></details>
               ${tasksState.loading?'<p class="surface-pad sub">正在读取已保存任务…</p>':''}
               ${!tasksState.records.length?'<div class="surface-pad sub">暂无任务</div>':tasksState.records.map(task=>`<article id="task-${task.id}" class="surface-pad" style="border-top:1px solid var(--dsw-alias-border-l1)"><details class="task-record" ${!['success','cancelled'].includes(task.status)?'open':''}>
-                <summary class="between row-wrap"><strong>受控任务 · ${esc(task.id.slice(0,8))}</strong><span class="badge ${task.status==='success'?'ok':task.status==='running'?'brand':'warn'}">${controlledStatus(tasksState.running===task.id?'running':task.status)}</span></summary><div class="stack">
+                <summary class="between row-wrap"><strong>受控任务 · ${esc(task.id.slice(0,8))}</strong><span class="task-summary-meta"><span class="badge ${task.status==='success'?'ok':task.status==='running'?'brand':task.status==='cancelled'?'muted':'warn'}">${controlledStatus(tasksState.running===task.id?'running':task.status)}</span></span></summary><div class="stack">
                 <p class="sub">${esc(task.reason)}</p><details class="content-disclosure"><summary>执行依据</summary><p class="muted">创建于 ${esc(new Date(task.createdAt).toLocaleString())} · 固定单次上限 ${task.basis.rules.maxBatch} · 来源 ${esc(task.basis.source.id)} v${esc(task.basis.source.version)}${task.previousId?' · 关联旧尝试 '+esc(task.previousId.slice(0,8)):''}</p></details>
-                ${task.targets.map((target,index)=>`<div class="stack-sm" style="padding:10px 0"><div class="between row-wrap"><strong>${esc(target.id)}</strong><span class="sub">${controlledStatus(target.status)}</span></div>${['waiting-for-user','prerequisite-blocked','failure'].includes(target.status)?`<button type="button" class="btn btn-sm" data-action="task-op:resolve:${task.id}:${index}" ${tasksState.running?'disabled':''}>处理此受控阻塞（不执行）</button>`:''}<details><summary class="muted">动作证据 · ${target.evidence.length}</summary><p class="muted">${esc(target.account)}</p>${target.evidence.map(item=>`<p class="muted">${esc(item.phase)} · ${esc(new Date(item.at).toLocaleString())}${item.observation?' · '+esc(item.observation.target)+' · 回执 '+(item.observation.applied?'已保存':'未观察到保存'):''}</p>`).join('')||'<p class="muted">尚未派发动作。</p>'}</details></div>`).join('')}
+                ${task.targets.map((target,index)=>`<div class="stack-sm" style="padding:10px 0"><div class="between row-wrap"><strong>${esc(target.id)}</strong><span class="badge ${target.status==='success'?'ok':target.status==='running'?'brand':['waiting-for-user','prerequisite-blocked','unknown','failure'].includes(target.status)?'warn':'muted'}">${controlledStatus(target.status)}</span></div>${['waiting-for-user','prerequisite-blocked','failure'].includes(target.status)?`<div class="row-wrap"><button type="button" class="btn btn-sm" data-action="task-op:resolve:${task.id}:${index}" ${tasksState.running?'disabled':''}>处理此受控阻塞（不执行）</button></div>`:''}<details><summary class="muted">动作证据 · ${target.evidence.length}</summary><p class="muted">${esc(target.account)}</p>${target.evidence.map(item=>`<p class="muted">${esc(item.phase)} · ${esc(new Date(item.at).toLocaleString())}${item.observation?' · '+esc(item.observation.target)+' · 回执 '+(item.observation.applied?'已保存':'未观察到保存'):''}</p>`).join('')||'<p class="muted">尚未派发动作。</p>'}</details></div>`).join('')}
                 <div class="row-wrap"><button type="button" class="btn btn-primary btn-sm" data-action="task-op:run:${task.id}" ${tasksState.running||['success','cancelled'].includes(task.status)||task.targets.some(target=>target.status==='unknown')?'disabled':''}>在线发起 / 继续</button><button type="button" class="btn btn-sm" data-action="task-op:pause:${task.id}" ${tasksState.running!==task.id?'disabled':''}>暂停</button><button type="button" class="btn btn-sm" data-action="task-op:cancel:${task.id}" ${['success','cancelled'].includes(task.status)?'disabled':''} title="仅停止后续动作，已发动作无法撤回">取消剩余动作</button>${task.targets.some(target=>target.status==='unknown')?`<button type="button" class="btn btn-sm" data-action="task-op:reconcile:${task.id}" ${tasksState.running?'disabled':''}>只核对未知结果</button>`:''}<button type="button" class="btn btn-ghost btn-sm" data-action="new-controlled-attempt:${task.id}" ${tasksState.running?'disabled':''} title="按当前规则与来源建立新尝试，旧记录保留">新建关联尝试</button></div>
               </div></details></article>`).join('')}
             </section>
@@ -1799,22 +1728,23 @@ function mountWorkbench(root, ctx) {
       const onlineField=key=>({name:'姓名',advantage:'个人优势',organization:'组织 / 公司',title:'职位 / 项目名称',start:'开始时间',end:'结束时间',description:'内容'}[key]||key);
       const onlineValue=value=>typeof value==='string'?value:value?Object.entries(value).filter(([key])=>!['id','sourceId'].includes(key)).map(([,value])=>value).join(' · '):'未核实 / 无匹配条目';
       function onlineSourceLabel(source){if(source.kind==='workbench'){const material=materialsState.materials.find(item=>item.id===source.reference.id&&item.version===source.reference.version);return '资料 v'+source.reference.version+' / 原附件 v'+source.attachment.version+(material?.source.observedAt?' · '+new Date(material.source.observedAt).toLocaleString():'');}const record=resumesState.records.find(item=>item.id===source.reference.id&&item.version===source.reference.version);return 'BOSS 引用 v'+source.reference.version+(record?.selection?.description?' · '+record.selection.description:'');}
+      const onlineTone=value=>['finished','success','existing'].includes(value)?'ok':['unknown','partial','blocked','sending'].includes(value)?'warn':['running','prepared','pending'].includes(value)?'brand':['cancelled','kept'].includes(value)?'muted':'';
       function renderOnlineSync(){
         const s=onlineState,p=s.draft,kind=p&&(p.bossOverride==='default'?(p.preferWorkbench?'workbench':'platform'):p.bossOverride),task=s.tasks.find(item=>item.id===s.selected)||s.tasks.find(item=>item.environment===s.environment),sources=materialsState.materials.filter(item=>item.source.kind==='attachment'),platforms=resumesState.records.filter(item=>item.origin==='platform-attachment'&&item.accountId===onlineScope().accountRecordId),status=value=>({prepared:'待确认',running:'同步中',finished:'已核对',partial:'部分保存',paused:'已暂停',cancelled:'已取消',unknown:'结果未知',pending:'待保存',sending:'派发中',success:'已核对',existing:'已符合',kept:'保留平台',blocked:'待处理'}[value]||value);
-        return `<section class="surface" id="sec-sync"><div class="surface-head"><div class="row-wrap"><h3>在线简历同步</h3>${helpInfo('在线同步边界','仅更新本次确认的在线字段与条目；不替换附件、改意向或向招聘方发送。来源与映射变更仅用于新尝试，已有任务按其快照保存。')}</div><select class="select" aria-label="在线同步验收环境" data-change="online-environment" ${s.busy?'disabled':''}><option value="live" ${s.environment==='live'?'selected':''}>BOSS 实号只读</option><option value="controlled" ${s.environment==='controlled'?'selected':''}>受控合成</option></select><button class="btn btn-sm btn-ghost" aria-label="重新载入在线同步记录" title="重新载入在线同步记录" data-action="online-reload">${icon('refresh',14)}</button></div><div class="surface-pad stack-sm">
+        return `<section class="surface" id="sec-sync"><div class="surface-head"><div class="row-wrap"><h3>在线简历同步</h3>${helpInfo('在线同步边界','仅更新本次确认的在线字段与条目；不替换附件、改意向或向招聘方发送。来源与映射变更仅用于新尝试，已有任务按其快照保存。')}</div><div class="row-wrap"><select class="select" aria-label="在线同步验收环境" data-change="online-environment" ${s.busy?'disabled':''}><option value="live" ${s.environment==='live'?'selected':''}>BOSS 实号只读</option><option value="controlled" ${s.environment==='controlled'?'selected':''}>受控合成</option></select><button class="btn btn-sm btn-ghost" aria-label="重新载入在线同步记录" title="重新载入在线同步记录" data-action="online-reload">${icon('refresh',14)}</button></div></div><div class="surface-pad stack-sm">
         ${s.error?`<p class="field-error" role="alert">${esc(s.error)}</p>`:''}
         ${p?`<div class="between row-wrap"><label class="check-label"><input type="checkbox" data-change="online-prefer" ${p.preferWorkbench?'checked':''}> 优先使用工作台简历</label><label class="field">BOSS 来源<select class="select" data-change="online-override">${[['default','跟随默认'],['workbench','工作台附件'],['platform','BOSS 已有附件']].map(([value,label])=>`<option value="${value}" ${p.bossOverride===value?'selected':''}>${label}</option>`).join('')}</select></label></div>
         <label class="field">${kind==='workbench'?'工作台正文版本':'BOSS 附件版本'}<select class="select" aria-label="在线同步来源版本" data-change="online-reference"><option value="">请选择确切版本</option>${(kind==='workbench'?sources:platforms).map(item=>`<option value="${item.id}:${item.version}" ${(kind==='workbench'?p.workbench:p.platform)?.id===item.id&&(kind==='workbench'?p.workbench:p.platform)?.version===item.version?'selected':''}>${esc((item.source?.name||item.name)+' · '+(kind==='workbench'?'资料':'附件')+' v'+item.version+(kind==='workbench'?' / 原附件 v'+item.source.reference.version+' · '+new Date(item.source.observedAt).toLocaleString():'')+(item.selection?' · '+item.selection.description:''))}</option>`).join('')}</select></label><div class="row-wrap"><button class="btn" data-action="online-source" ${s.busy?'disabled':''}>读取来源正文</button><button class="btn btn-sm" data-action="online-catalog" ${s.busy?'disabled':''}>读取 BOSS 附件引用</button><button class="btn btn-sm" data-action="online-inspect" ${s.busy?'disabled':''}>只读查看平台现状</button></div>`:'<p class="sub">正在载入…</p>'}
         ${s.environment==='controlled'?`<details class="content-disclosure"><summary>受控情形</summary><div class="row-wrap"><select class="select" aria-label="在线同步受控情形" data-change="online-mode">${[['normal','正常'],['reset','重置合成平台'],['lost-ack','回执丢失'],['fail-next','首项保存失败'],['partial-failure','第二项保存失败'],['external-edit','本人改动平台'],['duplicate','重复经历'],['missing-required','缺少必填项'],['verification','平台验证']].map(([value,label])=>`<option value="${value}" ${s.mode===value?'selected':''}>${label}</option>`).join('')}</select><button class="btn btn-sm" data-action="online-configure" ${s.busy?'disabled':''}>应用受控情形</button></div></details>`:'<p class="field-error">实际 BOSS 保存入口待核实；当前仅支持只读比较。</p>'}
-        ${s.source&&s.mapping?`<div class="row-wrap"><strong>${esc(s.source.name)}</strong><span class="badge">${esc(onlineSourceLabel(s.source))}</span><span class="badge">${s.mapping.reviewed?'映射已核对':'映射待核对'}</span></div><details class="content-disclosure"><summary>来源正文与字段映射</summary><div class="stack-sm"><pre class="source-text">${esc(s.source.text)}</pre><div class="field-grid">${['name','advantage'].map(key=>`<label class="field">${onlineField(key)}<textarea class="textarea" aria-label="同步来源${onlineField(key)}" data-input="online-field:${key}" maxlength="6000">${esc(s.mapping.content.fields[key]||'')}</textarea></label>`).join('')}</div>${['work','projects'].map(group=>`<section class="stack-sm"><div class="between row-wrap"><h4>${onlineGroup(group)}</h4><button class="btn btn-sm" data-action="online-add:${group}">添加映射</button></div>${s.mapping.content[group].map(item=>`<div class="sync-entry"><div class="field-grid">${['organization','title','start','end','description'].map(key=>`<label class="field">${onlineField(key)}<textarea class="textarea" data-input="online-entry:${group}:${item.sourceId}:${key}" maxlength="6000">${esc(item[key])}</textarea></label>`).join('')}</div><button class="btn btn-sm btn-ghost" data-action="online-remove:${group}:${item.sourceId}" title="仅移除本次来源映射，不删除平台经历">移除此映射</button></div>`).join('')}</section>`).join('')}<button class="btn" data-action="online-mapping" ${s.busy?'disabled':''}>核对并保存映射</button></div></details><button class="btn btn-primary" data-action="online-prepare" ${s.busy||!s.mapping.reviewed?'disabled':''}>读取平台并比较</button>`:''}
+        ${s.source&&s.mapping?`<div class="row-wrap"><strong class="entity-company">${esc(s.source.name)}</strong><span class="badge muted">${esc(onlineSourceLabel(s.source))}</span><span class="badge ${s.mapping.reviewed?'ok':'warn'}">${s.mapping.reviewed?'映射已核对':'映射待核对'}</span></div><details class="content-disclosure"><summary>来源正文与字段映射</summary><div class="stack-sm"><pre class="source-text">${esc(s.source.text)}</pre><div class="field-grid">${['name','advantage'].map(key=>`<label class="field">${onlineField(key)}<textarea class="textarea" aria-label="同步来源${onlineField(key)}" data-input="online-field:${key}" maxlength="6000">${esc(s.mapping.content.fields[key]||'')}</textarea></label>`).join('')}</div>${['work','projects'].map(group=>`<section class="stack-sm"><div class="between row-wrap"><h4>${onlineGroup(group)}</h4><button class="btn btn-sm" data-action="online-add:${group}">添加映射</button></div>${s.mapping.content[group].map(item=>`<div class="sync-entry"><div class="field-grid">${['organization','title','start','end','description'].map(key=>`<label class="field">${onlineField(key)}<textarea class="textarea" data-input="online-entry:${group}:${item.sourceId}:${key}" maxlength="6000">${esc(item[key])}</textarea></label>`).join('')}</div><button class="btn btn-sm btn-ghost" data-action="online-remove:${group}:${item.sourceId}" title="仅移除本次来源映射，不删除平台经历">移除此映射</button></div>`).join('')}</section>`).join('')}<button class="btn" data-action="online-mapping" ${s.busy?'disabled':''}>核对并保存映射</button></div></details><div class="row-wrap"><button class="btn btn-primary" data-action="online-prepare" ${s.busy||!s.mapping.reviewed?'disabled':''}>读取平台并比较</button></div>`:''}
         ${s.observed?`<details class="content-disclosure"><summary>平台当前内容 ${s.observed.snapshot.readable?'':'· 部分未核实'}</summary><div class="stack-sm">${Object.entries(s.observed.snapshot.fields).map(([key,value])=>`<p><strong>${esc(onlineField(key))}</strong> ${esc(value)}</p>`).join('')}${['work','projects'].map(group=>s.observed.snapshot[group].map(entry=>`<div><strong>${onlineGroup(group)}</strong><p>${esc(onlineValue(entry))}</p><label class="check-label"><input type="checkbox" data-change="online-delete:${group}:${entry.id}" ${s.deletions.some(item=>item.group===group&&item.targetId===entry.id)?'checked':''}> 请求移除此平台条目</label></div>`).join('')).join('')}</div></details>`:''}
         ${s.tasks.some(item=>item.environment===s.environment)?`<label class="field">同步记录<select class="select" aria-label="在线同步记录" data-change="online-task">${s.tasks.filter(item=>item.environment===s.environment).map(item=>`<option value="${item.id}" ${task?.id===item.id?'selected':''}>${new Date(item.createdAt).toLocaleString()} · ${status(item.state)} · ${esc(item.basis.source.name)}</option>`).join('')}</select></label>`:''}
         ${task&&task.environment===s.environment?renderOnlineTask(task,status):''}</div></section>`;
       }
-      function renderOnlineTask(task,status){const s=onlineState,unresolved=task.operations.some(op=>op.decision&&!op.decision.resolved),unknown=task.operations.some(op=>['unknown','sending'].includes(op.status));return `<div class="stack-sm" id="online-${task.id}"><div class="between row-wrap"><div class="row-wrap"><h4>本次同步</h4><span class="badge">${esc(status(task.state))}</span><span class="sub">${esc(task.basis.source.name)} · ${esc(onlineSourceLabel(task.basis.source))} · 映射 v${task.basis.mapping.revision}</span></div>${s.running===task.id?`<button class="btn btn-sm" data-action="online-stop:${task.id}">停止后续保存</button>`:''}</div>
-        <div class="table-wrap" role="region" aria-label="在线简历差异，可横向滚动查看全部列" tabindex="0"><table><thead><tr><th>字段 / 条目</th><th>当前平台</th><th>所选来源</th><th>回执 / 决定</th></tr></thead><tbody>${task.operations.map(op=>`<tr><td>${esc(op.group==='fields'?'':onlineGroup(op.group))} ${esc(op.key?onlineField(op.key):op.value?.title||op.before?.title||'区域')} ${op.action==='delete'?'<strong>请求删除</strong>':''}</td><td class="sync-value">${esc(op.decision?.kind==='ambiguous'&&!op.targetId?op.candidates.length+' 条候选，待选择':onlineValue(op.before))}</td><td class="sync-value">${esc(op.action==='delete'?'移除此条目':onlineValue(op.value))}</td><td><span class="badge" title="${esc(op.receipt)}">${esc(op.decision&&!op.decision.resolved?(op.decision.kind==='required'?'待补齐':op.decision.kind==='unreadable'?'未核实':'待决定'):status(op.status))}</span>${op.receipt&&['unknown','blocked'].includes(op.status)?`<p class="field-error">${esc(op.receipt)}</p>`:''}${op.readbackBefore&&['unknown','sending'].includes(op.status)?`<button class="btn btn-sm" data-action="online-absent:${task.id}:${op.id}" title="仅标记待继续，不立即保存" ${s.busy?'disabled':''}>本人确认未保存</button>`:''}${op.decision&&!op.decision.resolved&&op.decision.kind!=='required'?`<div class="row-wrap">${(op.decision.kind==='ambiguous'||op.decision.kind==='new-entry'&&op.candidates.length)?`<select class="select" aria-label="匹配的确切平台条目" data-change="online-target:${op.id}"><option value="">请选择平台条目</option>${op.candidates.map(item=>`<option value="${esc(item.id)}">${esc(onlineValue(item))}</option>`).join('')}</select>`:''}<button class="btn btn-sm" data-action="online-decide:${task.id}:${op.id}:keep" ${s.busy?'disabled':''}>保留平台</button>${op.decision.kind==='new-entry'&&op.candidates.length?`<button class="btn btn-sm" data-action="online-decide:${task.id}:${op.id}:overwrite" ${s.busy?'disabled':''}>匹配所选条目并覆盖</button>`:''}${op.decision.kind!=='unreadable'?`<button class="btn btn-sm" data-action="online-decide:${task.id}:${op.id}:${op.decision.kind==='delete'?'delete':op.decision.kind==='new-entry'?'add':'overwrite'}" ${s.busy?'disabled':''}>${op.decision.kind==='delete'?'确认移除此条':op.decision.kind==='new-entry'?'新增此条':'按所选来源覆盖'}</button>`:''}</div>`:''}</td></tr>`).join('')}</tbody></table></div>
+      function renderOnlineTask(task,status){const s=onlineState,unresolved=task.operations.some(op=>op.decision&&!op.decision.resolved),unknown=task.operations.some(op=>['unknown','sending'].includes(op.status));return `<div class="stack-sm" id="online-${task.id}"><div class="between row-wrap"><div class="row-wrap"><h4>本次同步</h4><span class="badge ${onlineTone(task.state)}">${esc(status(task.state))}</span><span class="sub">${esc(task.basis.source.name)} · ${esc(onlineSourceLabel(task.basis.source))} · 映射 v${task.basis.mapping.revision}</span></div>${s.running===task.id?`<button class="btn btn-sm" data-action="online-stop:${task.id}">停止后续保存</button>`:''}</div>
+        <div class="table-wrap" role="region" aria-label="在线简历差异，可横向滚动查看全部列" tabindex="0"><table><thead><tr><th>字段 / 条目</th><th>当前平台</th><th>所选来源</th><th>回执 / 决定</th></tr></thead><tbody>${task.operations.map(op=>{const needsDecision=op.decision&&!op.decision.resolved;return `<tr><td>${esc(op.group==='fields'?'':onlineGroup(op.group))} ${esc(op.key?onlineField(op.key):op.value?.title||op.before?.title||'区域')} ${op.action==='delete'?'<strong>请求删除</strong>':''}</td><td class="sync-value">${esc(op.decision?.kind==='ambiguous'&&!op.targetId?op.candidates.length+' 条候选，待选择':onlineValue(op.before))}</td><td class="sync-value">${esc(op.action==='delete'?'移除此条目':onlineValue(op.value))}</td><td><span class="badge ${needsDecision?'warn':onlineTone(op.status)}" title="${esc(op.receipt)}">${esc(needsDecision?(op.decision.kind==='required'?'待补齐':op.decision.kind==='unreadable'?'未核实':'待决定'):status(op.status))}</span>${op.receipt&&['unknown','blocked'].includes(op.status)?`<p class="field-error">${esc(op.receipt)}</p>`:''}${op.readbackBefore&&['unknown','sending'].includes(op.status)?`<button class="btn btn-sm" data-action="online-absent:${task.id}:${op.id}" title="仅标记待继续，不立即保存" ${s.busy?'disabled':''}>本人确认未保存</button>`:''}${needsDecision&&op.decision.kind!=='required'?`<div class="row-wrap">${(op.decision.kind==='ambiguous'||op.decision.kind==='new-entry'&&op.candidates.length)?`<select class="select" aria-label="匹配的确切平台条目" data-change="online-target:${op.id}"><option value="">请选择平台条目</option>${op.candidates.map(item=>`<option value="${esc(item.id)}">${esc(onlineValue(item))}</option>`).join('')}</select>`:''}<button class="btn btn-sm" data-action="online-decide:${task.id}:${op.id}:keep" ${s.busy?'disabled':''}>保留平台</button>${op.decision.kind==='new-entry'&&op.candidates.length?`<button class="btn btn-sm" data-action="online-decide:${task.id}:${op.id}:overwrite" ${s.busy?'disabled':''}>匹配所选条目并覆盖</button>`:''}${op.decision.kind!=='unreadable'?`<button class="btn btn-sm" data-action="online-decide:${task.id}:${op.id}:${op.decision.kind==='delete'?'delete':op.decision.kind==='new-entry'?'add':'overwrite'}" ${s.busy?'disabled':''}>${op.decision.kind==='delete'?'确认移除此条':op.decision.kind==='new-entry'?'新增此条':'按所选来源覆盖'}</button>`:''}</div>`:''}</td></tr>`;}).join('')}</tbody></table></div>
         <div class="row-wrap">${unknown?`<button class="btn" data-action="online-reconcile:${task.id}" ${s.busy?'disabled':''}>只读核对未知结果</button>`:''}<button class="btn btn-sm" data-action="online-recompare:${task.id}" ${s.busy||unknown?'disabled':''}>重新比较并建立新尝试</button>${!['finished','cancelled'].includes(task.state)?`<button class="btn btn-sm" data-action="online-cancel:${task.id}">取消后续保存</button>`:''}</div>
-        ${!['finished','cancelled'].includes(task.state)&&!unknown&&!unresolved?`<label class="check-label"><input type="checkbox" data-change="online-confirm" ${s.confirmed?'checked':''}> 确认以上条目将保存到在线简历${task.operations.some(op=>op.action==='delete')?'，已确认删除的条目将被移除，工作台无法撤回':''}</label><button class="btn btn-primary" data-action="online-run:${task.id}" ${s.busy||!s.confirmed||task.environment==='live'?'disabled':''}>确认同步本次范围</button>`:''}</div>`;}
+        ${!['finished','cancelled'].includes(task.state)&&!unknown&&!unresolved?`<label class="check-label"><input type="checkbox" data-change="online-confirm" ${s.confirmed?'checked':''}> 确认以上条目将保存到在线简历${task.operations.some(op=>op.action==='delete')?'，已确认删除的条目将被移除，工作台无法撤回':''}</label><div class="row-wrap"><button class="btn btn-primary" data-action="online-run:${task.id}" ${s.busy||!s.confirmed||task.environment==='live'?'disabled':''}>确认同步本次范围</button></div>`:''}</div>`;}
 
       function renderSettings() {
         const wb = getWorkbenchResume();
@@ -1870,7 +1800,7 @@ function mountWorkbench(root, ctx) {
               <div class="surface-pad stack">
                 ${resumesState.error?`<div role="alert" class="field-error">${esc(resumesState.error)}</div>`:''}
                 ${resumesState.message?`<div role="status" class="sub">${esc(resumesState.message)}</div>`:''}
-                ${resumesState.appendTo?`<div class="banner info">正在为「${esc(resumesState.appendTo.name)}」导入下一版本；旧 v${resumesState.appendTo.version} 引用继续保留。</div>`:''}
+                ${resumesState.appendTo?`<div class="banner info"><span class="banner-main"><span class="dot banner-dot"></span><span>正在为「${esc(resumesState.appendTo.name)}」导入下一版本；旧 v${resumesState.appendTo.version} 引用继续保留。</span></span></div>`:''}
                 <div class="stack-sm">
                   ${resumesState.loading?'<div class="sub">正在载入附件元数据…</div>':resumesState.records.filter(x=>x.origin==='workbench-upload').map(record=>`<div class="between row-wrap" style="padding:12px 0;border-bottom:1px solid var(--dsw-alias-border-l1)"><div class="grow"><strong>${esc(record.name)} · v${record.version}</strong><div class="muted">工作台原件 · ${record.bytes} 字节 · ${esc(new Date(record.createdAt).toLocaleString())}</div><details class="content-disclosure"><summary class="muted">原件校验</summary><p class="muted">原文件已保存 · 正文与事实独立核对</p><p class="muted">SHA-256 ${esc(record.contentDigest.replace('sha256:',''))}</p></details></div><button type="button" class="btn btn-sm" data-action="parse-resume:${record.id}:${record.version}" ${materialsState.busy?'disabled':''}>解析正文草稿</button><button type="button" class="btn btn-sm" data-action="append-resume:${record.id}:${record.version}" ${resumesState.importing?'disabled':''}>导入新版本</button></div>`).join('')||'<p class="sub">暂无工作台简历</p>'}
                 </div>
@@ -1964,7 +1894,7 @@ function mountWorkbench(root, ctx) {
           <main class="jw-scroll" id="main-scroll"><div id="jw-panel" role="tabpanel" aria-labelledby="jw-tab-${state.tab}" class="jw-container">
             ${state.toast ? `
                 <div class="banner ${state.toast.tone}" role="status">
-                  <span>${esc(state.toast.text)}</span>
+                  <span class="banner-main"><span class="dot banner-dot"></span><span>${esc(state.toast.text)}</span></span>
                   <button type="button" class="btn btn-sm btn-ghost" data-action="close-toast" aria-label="关闭提示">${icon('close', 14)}</button>
                 </div>
               ` : ''}
