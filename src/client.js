@@ -97,11 +97,10 @@ window.__ModuleLoader__.load({
 
     /* Ego 前台会话与平台在线态条（ADR 0003 / 0008） */
     .jw-live-bar {
-      margin-top: 12px;
-      padding: 8px 12px;
+      margin-top: 8px;
+      padding: 4px 0;
       border-radius: 8px;
-      background: var(--dsw-alias-bg-base);
-      border: 1px solid var(--dsw-alias-border-l1);
+      background: transparent;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -128,9 +127,9 @@ window.__ModuleLoader__.load({
       align-items: center;
       gap: 6px;
       padding: 3px 9px;
-      border-radius: 999px;
-      border: 1px solid var(--dsw-alias-border-l1);
-      background: var(--dsw-alias-bg-layer-1);
+      border-radius: 5px;
+      border: 0;
+      background: transparent;
       font-size: 12px;
       color: var(--dsw-alias-label-primary);
     }
@@ -324,7 +323,7 @@ window.__ModuleLoader__.load({
       align-items: flex-end;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 14px;
+      margin-bottom: 20px;
       flex-wrap: wrap;
     }
     .section-title h2 {
@@ -529,7 +528,7 @@ window.__ModuleLoader__.load({
       background: var(--dsw-alias-bg-layer-1);
       border: 1px solid var(--dsw-alias-border-l1);
       border-radius: 12px;
-      padding: 16px 18px;
+      padding: 20px;
       display: flex;
       flex-direction: column;
       gap: 10px;
@@ -578,7 +577,6 @@ window.__ModuleLoader__.load({
       grid-template-columns: minmax(0, 1.4fr) minmax(220px, 0.8fr);
       gap: 16px;
     }
-    .queue-view .jw-footer-bar, .queue-view .jw-live-bar .muted { display:none; }
     .reply-incoming { background:var(--dsw-alias-bg-layer-2); }
     .reply-actions { display:grid; grid-template-columns:repeat(2,max-content); }
     .reply-actions>.btn:not(.btn-sm) { grid-column:1 / -1; }
@@ -710,21 +708,6 @@ window.__ModuleLoader__.load({
       margin-bottom: 16px;
     }
 
-    /* 底部诚实演示边界条 */
-    .jw-footer-bar {
-      padding: 10px 28px;
-      border-top: 1px solid var(--dsw-alias-border-l1);
-      background: var(--dsw-alias-bg-layer-1);
-      font-size: 12px;
-      color: var(--dsw-alias-label-muted);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      flex-shrink: 0;
-    }
-
     /* 响应式断点 */
     @media (max-width: 1160px) {
       .inbox-layout { grid-template-columns: 240px minmax(0, 1fr); }
@@ -735,7 +718,6 @@ window.__ModuleLoader__.load({
       .grid-main-aside, .interview-grid, .intent-strip { grid-template-columns: 1fr; }
       .jw-header { padding: 12px 16px 0; }
       .jw-scroll { padding: 16px 16px 32px; }
-      .jw-footer-bar { padding: 10px 16px; }
     }
     @media (max-width: 700px) {
       .inbox-layout { grid-template-columns: 1fr; }
@@ -747,8 +729,82 @@ window.__ModuleLoader__.load({
     }
 
 :host{display:block;height:100%;min-height:0;min-width:0;color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-base);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;--jw-brand-soft:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,var(--dsw-alias-bg-layer-1));--dsw-alias-brand-soft:var(--jw-brand-soft);--dsw-alias-label-muted:var(--dsw-alias-label-secondary);--dsw-alias-state-warn-soft:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 10%,var(--dsw-alias-bg-layer-1));--dsw-alias-state-success-soft:color-mix(in srgb,var(--dsw-alias-state-success-primary) 10%,var(--dsw-alias-bg-layer-1));--dsw-alias-state-error-soft:color-mix(in srgb,var(--dsw-alias-state-error-primary) 10%,var(--dsw-alias-bg-layer-1))}
-.jw-v2-mount{height:100%;display:flex;flex-direction:column;min-height:0;overflow:hidden}.jw-scroll{min-height:0;scrollbar-color:var(--dsw-alias-border-l2) transparent}.jw-container>*{min-width:0}.btn-primary{color:var(--dsw-alias-bg-base)}.session-picker{max-width:100%;display:flex;gap:6px;flex-wrap:wrap}.interview-meta{display:grid;grid-template-columns:1fr 1.2fr .8fr;gap:8px}.interview-meta .input{width:100%}.interview-review{min-height:420px}.save-scope{font-size:12px;line-height:1.6;color:var(--dsw-alias-label-secondary)}.review-section{padding-top:14px;border-top:1px solid var(--dsw-alias-border-l1)}.review-section ul{padding-left:18px;margin:8px 0 0}.review-section li{margin:6px 0}.cue-chip{min-height:28px}.cue-chip:focus-visible{outline-offset:2px}.btn[aria-pressed=true]{background:var(--dsw-alias-brand-soft);color:var(--dsw-alias-brand-primary)}.field-error{color:var(--jw-warn-ink);font-size:13px}.sub,.muted,.save-scope{overflow-wrap:anywhere}.jw-footer-bar{font-size:11px}.jw-live-bar .muted{max-width:68ch}.list-row{min-width:0}.receipt-cell strong{overflow-wrap:anywhere}.list-row>.btn{white-space:normal}.jw-header{max-height:48%;overflow:auto}.jw-tabs{min-height:44px}.section-title{align-items:flex-start}.surface-pad{min-width:0}
-@media(max-width:700px){.interview-meta{grid-template-columns:1fr 1fr}.interview-meta .field:last-child{grid-column:1/-1}.jw-header-top{gap:8px}.jw-header-actions{margin-left:auto}.jw-live-bar{padding:7px 9px;gap:6px}.jw-status-group{gap:6px}.jw-brand-mark{width:30px;height:30px}.jw-brand h1{font-size:18px}.jw-footer-bar>span:last-child{display:none}.list-row{flex-wrap:wrap}.field-grid{min-width:0}.jw-footer-bar{padding:7px 16px}.session-picker .btn{white-space:normal;text-align:left}.jw-header{max-height:44%}.jw-header-actions .btn-ghost{display:none}.row-wrap>.input{max-width:100%!important}.interview-review{min-height:320px}}
+.jw-v2-mount{height:100%;display:flex;flex-direction:column;min-height:0;overflow:hidden}.jw-scroll{min-height:0;scrollbar-color:var(--dsw-alias-border-l2) transparent}.jw-container>*{min-width:0}.btn-primary{color:var(--dsw-alias-bg-base)}.session-picker{max-width:100%;display:flex;gap:6px;flex-wrap:wrap}.interview-meta{display:grid;grid-template-columns:1fr 1.2fr .8fr;gap:8px}.interview-meta .input{width:100%}.interview-review{min-height:420px}.save-scope{font-size:12px;line-height:1.6;color:var(--dsw-alias-label-secondary)}.review-section{padding-top:14px;border-top:1px solid var(--dsw-alias-border-l1)}.review-section ul{padding-left:18px;margin:8px 0 0}.review-section li{margin:6px 0}.cue-chip{min-height:28px}.cue-chip:focus-visible{outline-offset:2px}.btn[aria-pressed=true]{background:var(--dsw-alias-brand-soft);color:var(--dsw-alias-brand-primary)}.field-error{color:var(--jw-warn-ink);font-size:13px}.sub,.muted,.save-scope{overflow-wrap:anywhere}.jw-live-bar .muted{max-width:68ch}.list-row{min-width:0}.receipt-cell strong{overflow-wrap:anywhere}.list-row>.btn{white-space:normal}.jw-header{max-height:48%;overflow:auto}.jw-tabs{min-height:44px}.section-title{align-items:flex-start}.surface-pad{min-width:0}
+@media(max-width:700px){.interview-meta{grid-template-columns:1fr 1fr}.interview-meta .field:last-child{grid-column:1/-1}.jw-header-top{gap:8px}.jw-header-actions{margin-left:auto}.jw-live-bar{padding:7px 9px;gap:6px}.jw-status-group{gap:6px}.jw-brand-mark{width:30px;height:30px}.jw-brand h1{font-size:18px}.list-row{flex-wrap:wrap}.field-grid{min-width:0}.session-picker .btn{white-space:normal;text-align:left}.jw-header{max-height:44%}.jw-header-actions .btn-ghost{display:none}.row-wrap>.input{max-width:100%!important}.interview-review{min-height:320px}}
+
+    .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0; }
+    .info-help { color:var(--dsw-alias-label-secondary); font-size:13px; min-width:0; flex-shrink:0; align-self:flex-start; }
+    .info-help > summary { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-width:28px; min-height:28px; padding:4px; border-radius:5px; cursor:pointer; list-style:none; }
+    .info-help > summary::-webkit-details-marker { display:none; }
+    .info-help > summary:hover { background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-primary); }
+    .info-help[open] { width:100%; flex-basis:100%; }
+    .info-help[open] > summary .sr-only { position:static; width:auto; height:auto; margin:0; overflow:visible; clip-path:none; white-space:normal; }
+    .help-copy { max-width:68ch; margin-top:6px; padding:12px; background:var(--dsw-alias-bg-base); border-radius:7px; overflow-wrap:anywhere; }
+    .content-disclosure { min-width:0; }
+    summary { cursor:pointer; }
+    .content-disclosure > summary { min-height:32px; padding:5px 0; color:var(--dsw-alias-label-secondary); font-size:13px; }
+    .content-disclosure[open] > summary { color:var(--dsw-alias-label-primary); }
+    .content-disclosure > :not(summary) { margin-top:10px; }
+    .surface-head > div:has(> .info-help) { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .account-check { padding:20px; border-top:1px solid var(--dsw-alias-border-l1); }
+    .jobs-split { align-items:start; }
+    .jobs-split .table-wrap { max-height:460px; overflow:auto; scrollbar-color:var(--dsw-alias-border-l2) transparent; }
+    .jobs-split th { position:sticky; top:0; z-index:1; background:var(--dsw-alias-bg-layer-1); }
+    .task-record > summary { min-height:32px; cursor:pointer; list-style:none; }
+    .task-record > summary::-webkit-details-marker { display:none; }
+    .task-record > summary::after { content:''; width:7px; height:7px; border:solid currentColor; border-width:0 1.7px 1.7px 0; transform:rotate(45deg); margin:0 4px; }
+    .task-record[open] > summary::after { transform:rotate(225deg); }
+    .task-record > .stack { margin-top:14px; }
+    .today-actions { flex-shrink:0; }
+    .today-actions > :last-child { border-color:transparent; background:transparent; color:var(--dsw-alias-label-secondary); }
+    .jw-status-group { gap:6px; }
+    .jw-pill-btn { min-height:28px; padding:3px 6px; }
+    .jw-live-bar { flex-wrap:nowrap; }
+    .jw-live-bar > .row-wrap { flex-shrink:0; }
+    .jw-live-bar:has(.info-help[open]) { flex-wrap:wrap; }
+    .jw-live-bar > .row-wrap:has(.info-help[open]) { width:100%; }
+    .interview-grid > .surface { align-self:start; }
+    .field-error:empty { display:none; }
+    .sub-nav a { text-decoration:none; }
+    .section-title .row-wrap { min-width:0; }
+    .input, .select, .field { max-width:100%; }
+    .surface h3 { font-size:15px; }
+    .surface h4 { font-size:14px; }
+    @media(max-width:700px) {
+      .jw-live-bar { padding:0; }
+      .jw-status-group { gap:2px; }
+      .jw-pill-btn { font-size:12px; padding:3px 4px; }
+      .jw-tab { padding:10px; }
+      .surface-pad, .account-check, .reply-card { padding:16px; }
+      .surface-head, .list-row { padding:14px 16px; }
+      .section-title { gap:14px; }
+      .section-title > .row-wrap { width:100%; }
+      .section-title > .row-wrap > .btn-primary { flex:1; }
+      .section-title .select { flex:1; min-width:100px; width:auto; }
+      .section-title > .row-wrap:has([data-change="queue-environment"]) { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) 28px; gap:8px; }
+      .section-title [data-change="queue-environment"], .section-title [data-change="queue-platform"] { min-width:0; width:100%; }
+      .section-title [data-change="queue-mode"], .section-title [data-action="queue-sync"], .section-title [data-action="queue-cancel"] { grid-column:1/-1; width:100%; }
+      .jobs-split table { table-layout:fixed; }
+      .jobs-split th:first-child { width:38px; }
+      .jobs-split th:last-child { width:86px; }
+      .jobs-split th, .jobs-split td { padding:10px 6px; white-space:normal; overflow-wrap:anywhere; }
+      .jobs-split [data-action^="application-select:"] { white-space:normal; text-align:left; justify-content:flex-start; padding:4px 0; }
+      .info-help > summary { min-width:36px; min-height:36px; }
+      .jw-live-bar .info-help > summary { min-width:28px; min-height:32px; }
+      .session-picker { width:100%; }
+      .today-actions { width:100%; justify-content:flex-end; }
+      .today-actions .btn { min-height:36px; }
+      #sec-resumes .between > .grow, .list-row > .grow { flex-basis:100%; }
+      .field-grid { width:100%; }
+      .field-grid .input, .field-grid .select { width:100%; }
+      .sub-nav { gap:6px; }
+      .sub-nav .btn { flex:1 0 40%; }
+      .interview-meta { grid-template-columns:1fr; }
+      .interview-meta .field:last-child { grid-column:auto; }
+      .diff-table { display:block; overflow-x:auto; }
+      .jobs-split .table-wrap { max-height:340px; }
+      .info-help, .help-copy { max-width:100%; }
+    }
 
 `;
 function mountWorkbench(root, ctx) {
@@ -779,7 +835,8 @@ function mountWorkbench(root, ctx) {
         file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>',
         spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/>',
         chat: '<path d="M21 11a8 8 0 0 1-8 8H5l-3 3V11a9 9 0 0 1 19 0z"/>',
-        external: '<path d="M14 3h7v7M10 14L21 3M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/>'
+        external: '<path d="M14 3h7v7M10 14L21 3M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/>',
+        info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>'
       };
 
       function icon(name, size = 16) {
@@ -796,6 +853,20 @@ function mountWorkbench(root, ctx) {
 
       function nowClock() {
         return new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+      }
+
+      // Native disclosure works with pointer, keyboard and touch without changing task state.
+      function helpInfo(label, content) {
+        return `<details class="info-help"><summary aria-label="${esc(label)}" title="${esc(label)}">${icon('info',16)}<span class="sr-only">${esc(label)}</span></summary><div class="help-copy">${content}</div></details>`;
+      }
+
+      function scrollToContent(target) {
+        const scroll = root.querySelector('#main-scroll');
+        if (!target || !scroll) return;
+        const taskDetails = target.querySelector('.task-record');
+        if (taskDetails) taskDetails.open = true;
+        // scrollIntoView also scrolls hidden flex ancestors and can displace the header.
+        scroll.scrollTop += target.getBoundingClientRect().top - scroll.getBoundingClientRect().top - 16;
       }
 
       /* ========================================================================
@@ -1039,14 +1110,12 @@ function mountWorkbench(root, ctx) {
       }
       function renderBossAccount(){
         const current=latestBoss(),value=current?.observation;
-        return `<div class="surface-pad stack" aria-label="BOSS 只读账号核对"><div class="between row-wrap"><strong>BOSS 直聘 · 官方只读核对</strong><span class="badge ${current?.error?'warn':''}">${current?.error?'读取失败':intentLabel(value?.intentState)}</span></div>
-          <p class="sub">本次仅打开官方页面，由本人完成扫码／验证，读取当前身份、已有求职意向及可见附件名称。不填写、不发送、不投递，不调用模型。</p>
-          <div class="row-wrap"><button class="btn btn-sm btn-primary" data-action="boss-open" ${bossState.busy?'disabled':''}>打开 BOSS 官方登录</button><button class="btn btn-sm" data-action="boss-read" ${!current||bossState.busy?'disabled':''}>我已完成登录，读取当前页面</button><button class="btn btn-sm" data-action="reload-boss">载入核对记录</button></div>
+        return `<div class="account-check stack" aria-label="BOSS 只读账号核对"><div class="between row-wrap"><div class="row-wrap"><strong>BOSS 直聘 · 只读核对</strong>${helpInfo('账号核对说明','本人在官方页面完成扫码／验证，再返回读取身份、已有求职意向及附件名称。此处只读，不发送、不投递。显示名不代表稳定账号 ID；重新读取会清除本次选择。补齐意向请在官方页面进入「我的简历 → 期望职位」，修改后返回读取。')}</div><span class="badge ${current?.error?'warn':''}">${current?.error?'读取失败':intentLabel(value?.intentState)}</span></div>
+          <div class="row-wrap"><button class="btn btn-sm btn-primary" data-action="boss-open" ${bossState.busy?'disabled':''}>打开 BOSS 官方登录</button><button class="btn btn-sm" data-action="boss-read" ${!current||bossState.busy?'disabled':''}>读取当前页面</button><button class="btn btn-sm" data-action="reload-boss">载入核对记录</button></div>
           ${bossState.busy?'<p class="sub" role="status">正在打开或读取本次可见 Ego 页面…</p>':''}${bossState.error||current?.error?`<p class="field-error" role="alert">${esc(bossState.error||current.error)}</p>`:''}
-          ${current?`<p class="sub">${esc(value?.reason||'官方页面已交给你操作。完成登录或补齐意向后，请回工作台主动读取；不会自动继续。')}</p><p class="muted">最近观察：${current.observedAt?esc(new Date(current.observedAt).toLocaleString()):'尚未读取'} · ${current.identityConfirmedAt?'本次身份已确认':'身份待本人核对'}。显示名不当作跨会话账号 ID；重新读取清除本次选择，历史记录不授权执行。</p>`:''}
-          ${value?.login==='observed'?`<div class="stack-sm"><strong>当前页面身份：${esc(value.displayName)}</strong><label class="check-label"><input type="checkbox" data-change="boss-confirm" ${bossState.confirmed?'checked':''}/><span>我已核对这是本次要读取的账号，仅确认当前观察</span></label><label class="field">本次求职意向（不默认选中）<select class="input" data-change="boss-intent"><option value="">请选择一项；未读出时保持未知</option>${value.intents.map(item=>`<option value="${esc(item.key)}" ${bossState.intentKey===item.key?'selected':''}>${esc(item.text)}</option>`).join('')}</select></label><button class="btn btn-sm" data-action="boss-select" ${!bossState.confirmed||bossState.busy?'disabled':''}>确认本次身份与意向选择</button>${current.selectedIntent!==null?`<p class="sub">已保存明确选择：${esc(value.intents.find(item=>item.key===current.selectedIntent)?.text||'')}</p>`:''}<div class="sub">平台附件：${value.attachmentState==='identified'?value.attachments.map(item=>esc(item.name)+'（仅识别名称，正文未读取，投递引用未核实）').join('；'):value.attachmentState==='missing'?'页面确认暂无附件':'状态未知，不能推断不存在'}</div></div>`:''}
-          <p class="muted">补齐求职意向：在上述可见 BOSS 页面进入「我的简历 → 期望职位」，由本人修改后再点读取。平台验证出现时仅交给本人处理。</p>
-        </div><div class="list-row"><strong>智联招聘</strong><span class="sub">账号读取尚未接入，状态未知。</span></div>`;
+          ${current?`<div class="row-wrap"><span class="sub">${current.identityConfirmedAt?'身份已核对':'身份待核对'}</span>${helpInfo('最近观察',esc(value?.reason||'完成官方登录后返回读取。')+'<br>'+ (current.observedAt?esc(new Date(current.observedAt).toLocaleString()):'尚未读取'))}</div>`:''}
+          ${value?.login==='observed'?`<div class="stack-sm"><strong>当前页面身份：${esc(value.displayName)}</strong><label class="check-label"><input type="checkbox" data-change="boss-confirm" ${bossState.confirmed?'checked':''}/><span>我确认这是本次账号</span></label><label class="field">本次求职意向<select class="input" data-change="boss-intent"><option value="">请选择求职意向</option>${value.intents.map(item=>`<option value="${esc(item.key)}" ${bossState.intentKey===item.key?'selected':''}>${esc(item.text)}</option>`).join('')}</select></label><button class="btn btn-sm" data-action="boss-select" ${!bossState.confirmed||bossState.busy?'disabled':''}>确认本次身份与意向选择</button>${current.selectedIntent!==null?`<p class="sub">已保存明确选择：${esc(value.intents.find(item=>item.key===current.selectedIntent)?.text||'')}</p>`:''}<div class="sub">平台附件：${value.attachmentState==='identified'?value.attachments.map(item=>esc(item.name)+'（正文未读取）').join('；'):value.attachmentState==='missing'?'页面确认暂无附件':'状态未知，不能推断不存在'}</div></div>`:''}
+        </div><div class="list-row"><strong>智联招聘</strong><span class="sub">尚未接入</span></div>`;
       }
       function renderReusableFacts(platform,context){
         const values=materialsState.reusable.filter(item=>item.scope.purpose==='reply'&&(item.scope.platform==='all'||item.scope.platform===platform)&&(item.scope.context==='*'||item.scope.context===context));
@@ -1056,22 +1125,22 @@ function mountWorkbench(root, ctx) {
         const editor=materialsState.editor,versions=[...materialsState.materials].sort((left,right)=>right.createdAt.localeCompare(left.createdAt));
         const conflicts=materialsState.reusable.filter(item=>item.label===materialsState.label);
         const editorDirty=!!editor&&editor.text!==materialsState.materials.find(item=>item.id===editor.id&&item.version===editor.version)?.text;
-        return `<div class="stack" aria-label="资料草稿与已确认事实"><div class="between row-wrap"><strong>资料草稿与已确认个人事实</strong><div class="row-wrap"><button class="btn btn-sm" data-action="material-new">手工补充资料</button><button class="btn btn-sm" data-action="reload-materials">重新载入资料</button></div></div><p class="sub">文字型 PDF / DOCX 可本地解析；旧 DOC、加密、图片扫描或损坏文件可手工补充。原附件不变；每次修正另存资料版本。草稿尚不能作为个人事实。</p>
+        return `<div class="stack" aria-label="资料草稿与已确认事实"><div class="between row-wrap"><strong>资料与事实</strong><div class="row-wrap"><button class="btn btn-sm" data-action="material-new">手工补充资料</button><button class="btn btn-sm" data-action="reload-materials">重新载入资料</button></div>${helpInfo('正文与事实','文字型 PDF / DOCX 可本地解析；旧 DOC、扫描、加密或损坏文件请手工补充。修正另存资料版本，原附件保留。事实须逐条确认后才能引用。')}</div>
           ${materialsState.error?`<p class="field-error" role="alert">${esc(materialsState.error)}</p>`:''}${materialsState.message?`<p class="sub" role="status">${esc(materialsState.message)}</p>`:''}
           <label class="field">已保存的资料版本<select class="input" data-change="material-select"><option value="">选择查看，或手工补充</option>${versions.map(item=>`<option value="${item.id}:${item.version}" ${editor?.id===item.id&&editor.version===item.version?'selected':''}>${esc(item.source.kind==='attachment'?item.source.name:item.source.label)} · 资料 v${item.version}${item.state==='unreadable'?' · 未读出正文':''}</option>`).join('')}</select></label>
-          ${editor?`<div class="stack-sm"><p class="save-scope">当前 DSH 配置内共享，其他配置隔离。${editor.source?.kind==='attachment'?`固定原件 v${editor.source.reference.version}；原始解析资料与历史确认继续保留。`:'本人补充，不要求平台登录。'}</p>${editor.source?.kind!=='attachment'?`<label class="field">来源说明<input class="input" data-input="material-source" value="${esc(editor.sourceLabel||editor.source?.label||'')}" maxlength="240" placeholder="例如：本人核对的项目记录"/></label>`:''}<label class="field">正文草稿（修正不会改写原附件）<textarea class="textarea" data-input="material-text" maxlength="200000" style="min-height:220px">${esc(editor.text)}</textarea></label><div><button class="btn btn-sm btn-primary" data-action="material-save" ${materialsState.busy?'disabled':''}>${materialsState.busy?'处理中…':'另存资料草稿版本'}</button></div>
-          <div class="review-section stack-sm"><strong>逐条确认事实</strong><p class="sub">内容必须逐字来自已保存草稿。先保存修正，再核对用途和范围；未勾选确认不纳入后续引用。</p><div class="field-grid"><label class="field">事实名称<input class="input" data-input="material-label" value="${esc(materialsState.label)}" maxlength="120" placeholder="例如：项目经历"/></label><label class="field">用途<select class="input" data-change="material-purpose"><option value="reply" ${materialsState.purpose==='reply'?'selected':''}>辅助回复</option><option value="preparation" ${materialsState.purpose==='preparation'?'selected':''}>本人面试准备</option></select></label></div><label class="field">事实内容<textarea class="textarea" data-input="material-value" maxlength="4000" style="min-height:85px">${esc(materialsState.value)}</textarea></label><div class="field-grid"><label class="field">适用平台<select class="input" data-change="material-platform">${[['all','跨平台'],['boss','BOSS 直聘'],['zhaopin','智联招聘']].map(([key,label])=>`<option value="${key}" ${materialsState.platform===key?'selected':''}>${label}</option>`).join('')}</select></label><label class="field">适用范围<input class="input" data-input="material-context" value="${esc(materialsState.context)}" maxlength="240" placeholder="* 表示全部对话；或 conversation:42"/></label></div>
+          ${editor?`<div class="stack-sm">${helpInfo('资料保存范围','当前 DSH 配置内跨工作空间共享，其他配置隔离。'+(editor.source?.kind==='attachment'?`固定原件 v${editor.source.reference.version}；原始解析与历史确认保留。`:'本人补充资料。'))}${editor.source?.kind!=='attachment'?`<label class="field">来源说明<input class="input" data-input="material-source" value="${esc(editor.sourceLabel||editor.source?.label||'')}" maxlength="240" placeholder="例如：本人核对的项目记录"/></label>`:''}<label class="field">正文草稿（修正不会改写原附件）<textarea class="textarea" data-input="material-text" maxlength="200000" style="min-height:220px">${esc(editor.text)}</textarea></label><div><button class="btn btn-sm btn-primary" data-action="material-save" ${materialsState.busy?'disabled':''}>${materialsState.busy?'处理中…':'另存资料草稿版本'}</button></div>
+          <div class="review-section stack-sm"><div class="row-wrap"><strong>确认个人事实</strong>${helpInfo('事实确认要求','内容须逐字来自已保存草稿。先保存修正，再核对用途与范围；未勾选确认不引用。')}</div><div class="field-grid"><label class="field">事实名称<input class="input" data-input="material-label" value="${esc(materialsState.label)}" maxlength="120" placeholder="例如：项目经历"/></label><label class="field">用途<select class="input" data-change="material-purpose"><option value="reply" ${materialsState.purpose==='reply'?'selected':''}>辅助回复</option><option value="preparation" ${materialsState.purpose==='preparation'?'selected':''}>本人面试准备</option></select></label></div><label class="field">事实内容<textarea class="textarea" data-input="material-value" maxlength="4000" style="min-height:85px">${esc(materialsState.value)}</textarea></label><div class="field-grid"><label class="field">适用平台<select class="input" data-change="material-platform">${[['all','跨平台'],['boss','BOSS 直聘'],['zhaopin','智联招聘']].map(([key,label])=>`<option value="${key}" ${materialsState.platform===key?'selected':''}>${label}</option>`).join('')}</select></label><label class="field">适用范围<input class="input" data-input="material-context" value="${esc(materialsState.context)}" maxlength="240" placeholder="* 表示全部对话；或 conversation:42"/></label></div>
           ${conflicts.length?`<div class="stack-sm"><p class="sub">同名既有事实如下；存在重叠冲突时须明确选择替代，不自动拼接：</p>${conflicts.map(item=>`<label class="check-label"><input type="checkbox" data-change="material-replace:${item.id}:${item.version}" ${materialsState.supersedes.some(ref=>ref.id===item.id)?'checked':''}/><span>替代「${esc(item.value)}」· ${esc(item.scope.platform)} / ${esc(item.scope.context)}；旧版本保留</span></label>`).join('')}</div>`:''}
-          <label class="check-label"><input type="checkbox" data-change="material-confirm" ${materialsState.confirmed?'checked':''}/><span>我确认该内容真实，并同意仅按上述用途、平台与范围引用</span></label><div><button class="btn btn-sm btn-primary" data-action="material-confirm" ${!materialsState.confirmed||!editor.version||editorDirty||materialsState.busy?'disabled':''}>确认并保存这条个人事实</button></div></div></div>`:'<p class="sub">从原附件点击「解析正文草稿」，或使用手工补充资料。</p>'}
-          <div class="review-section stack-sm"><strong>当前可复用事实（${materialsState.reusable.length}）</strong>${materialsState.reusable.map(item=>`<div class="list-row" style="padding:12px 0"><div class="grow"><strong>${esc(item.label)}</strong><p class="sub">${esc(item.value)}</p><p class="muted">事实 v${item.version} · 资料 v${item.materialVersion} · ${esc(item.source.kind==='attachment'?item.source.name:item.source.label)} · ${esc(item.scope.purpose)} / ${esc(item.scope.platform)} / ${esc(item.scope.context)}</p></div><button class="btn btn-sm" data-action="material-withdraw:${item.id}:${item.version}" ${materialsState.busy?'disabled':''}>撤回后续引用</button></div>`).join('')||'<p class="sub">尚无已确认事实，不使用演示资料填充。</p>'}<p class="muted">历史版本 ${materialsState.facts.length} 条，撤回或新版本不改历史执行依据。</p><details><summary class="sub">查看历史事实与来源依据</summary>${materialsState.facts.map(item=>`<div class="review-section"><strong>${esc(item.label)} · 事实 v${item.version}</strong><p class="sub">${esc(item.value)}</p><p class="muted">${esc(item.source.kind==='attachment'?item.source.name:item.source.label)} · 资料 v${item.materialVersion} · ${esc(item.scope.purpose)} / ${esc(item.scope.platform)} / ${esc(item.scope.context)} · ${esc(new Date(item.confirmedAt).toLocaleString())} · ${item.status==='withdrawn'?'已撤回':materialsState.reusable.some(current=>current.id===item.id&&current.version===item.version)?'当前可引用':'历史版本 / 已被替代'}</p><button class="btn btn-sm" data-action="material-basis:${item.materialId}:${item.materialVersion}">查看该版本资料依据</button></div>`).join('')||'<p class="sub">暂无历史事实。</p>'}</details></div>
+          <label class="check-label"><input type="checkbox" data-change="material-confirm" ${materialsState.confirmed?'checked':''}/><span>我确认该内容真实，并同意仅按上述用途、平台与范围引用</span></label><div><button class="btn btn-sm btn-primary" data-action="material-confirm" ${!materialsState.confirmed||!editor.version||editorDirty||materialsState.busy?'disabled':''}>确认并保存这条个人事实</button></div></div></div>`:'<p class="sub">选择资料版本，或手工补充</p>'}
+          <div class="review-section stack-sm"><strong>当前可复用事实（${materialsState.reusable.length}）</strong>${materialsState.reusable.map(item=>`<div class="list-row" style="padding:12px 0"><div class="grow"><strong>${esc(item.label)}</strong><p class="sub">${esc(item.value)}</p><details class="content-disclosure"><summary class="muted">来源与范围</summary><p class="muted">事实 v${item.version} · 资料 v${item.materialVersion} · ${esc(item.source.kind==='attachment'?item.source.name:item.source.label)} · ${esc(item.scope.purpose)} / ${esc(item.scope.platform)} / ${esc(item.scope.context)}</p></details></div><button class="btn btn-sm" data-action="material-withdraw:${item.id}:${item.version}" ${materialsState.busy?'disabled':''}>撤回后续引用</button></div>`).join('')||'<p class="sub">暂无已确认事实</p>'}<details class="content-disclosure"><summary>历史事实与来源 · ${materialsState.facts.length}</summary><p class="muted">撤回与换版不改变历史执行依据。</p>${materialsState.facts.map(item=>`<div class="review-section"><strong>${esc(item.label)} · 事实 v${item.version}</strong><p class="sub">${esc(item.value)}</p><p class="muted">${esc(item.source.kind==='attachment'?item.source.name:item.source.label)} · 资料 v${item.materialVersion} · ${esc(item.scope.purpose)} / ${esc(item.scope.platform)} / ${esc(item.scope.context)} · ${esc(new Date(item.confirmedAt).toLocaleString())} · ${item.status==='withdrawn'?'已撤回':materialsState.reusable.some(current=>current.id===item.id&&current.version===item.version)?'当前可引用':'历史版本 / 已被替代'}</p><button class="btn btn-sm" data-action="material-basis:${item.materialId}:${item.materialVersion}">查看该版本资料依据</button></div>`).join('')||'<p class="sub">暂无历史事实。</p>'}</details></div>
         </div>`;
       }
       function renderRealToday(){
         const current=latestBoss(),ready=!!current?.prerequisite?.ready,initial=!bossState.records.length;
-        const rows=items=>items.map(item=>`<article class="list-row"><div class="grow"><strong>${esc(item.title)}</strong><p class="muted">${esc(item.source)}</p><p class="sub">${esc(item.description)}</p></div><div class="row-wrap"><button class="btn btn-sm btn-primary" data-action="today-go:${item.key}">回到原流程</button>${item.kind!=='unknown'?`<button class="btn btn-sm" data-action="today-defer:${item.key}">${item.deferred?'恢复提醒':'稍后查看'}</button>`:'<span class="badge warn">未知结果保持可见</span>'}</div></article>`).join('');
-        return `<div class="section-title"><div><h2>今日推进</h2><p class="sub">从已保存的任务、资料和平台核对记录汇总；处理仍回到原记录，提醒不执行任务。</p></div><button class="btn btn-sm" data-action="reload-today">刷新待处理事项</button></div>
-          <div class="banner ${initial?'info':ready?'info':'warn'}"><span>${initial?'首次使用：可先导入简历或记录面试，再按需核对一个平台。':ready?'一个平台的历史资料条件已核对；真实操作前仍须在线重检。':'局部前提待完善：BOSS 身份或意向尚未完成核对，不影响本地资料与面试。'}</span><button class="btn btn-sm" data-action="goto-tab:settings">${initial?'准备资料与账号':'检查平台前提'}</button></div>
-          ${todayState.error?`<p class="field-error" role="alert">${esc(todayState.error)}</p>`:''}<div class="grid-main-aside"><section class="surface"><div class="surface-head"><h3>待本人处理</h3><span class="badge">${todayState.items.filter(item=>!item.deferred).length} 项</span></div>${!todayState.loaded?'<p class="surface-pad sub">正在载入真实记录…</p>':rows(todayState.items.filter(item=>!item.deferred))||'<p class="surface-pad sub">目前没有待处理事项。保存计划不会自动运行，可去任务页查看记录。</p>'}${todayState.items.some(item=>item.deferred)?`<details class="surface-pad"><summary>稍后查看（原问题仍未解决）</summary>${rows(todayState.items.filter(item=>item.deferred))}</details>`:''}</section><aside class="surface surface-pad stack"><h3>面试记录始终可用</h3><p class="sub">无需招聘平台登录；保存原文与按需复盘独立运行。</p><button class="btn" data-action="goto-tab:interviews">记录面试与复盘</button><button class="btn btn-sm" data-action="goto-tab:tasks">查看真实前台任务</button></aside></div>`;
+        const rows=items=>items.map(item=>`<article class="list-row"><div class="grow"><div class="row-wrap"><strong>${esc(item.title)}</strong>${/受控/.test(item.source)?'<span class="badge">受控</span>':''}${helpInfo('事项来源',esc(item.source))}</div><p class="sub">${esc(item.description)}</p></div><div class="row-wrap today-actions"><button class="btn btn-sm" data-action="today-go:${item.key}">去处理</button>${item.kind!=='unknown'?`<button class="btn btn-sm" data-action="today-defer:${item.key}">${item.deferred?'恢复提醒':'稍后'}</button>`:'<span class="badge warn">待核对</span>'}</div></article>`).join('');
+        return `<div class="section-title"><div><h2>今日推进</h2></div><button class="btn btn-sm" data-action="reload-today">刷新事项</button></div>
+          <div class="banner ${initial?'info':ready?'info':'warn'}"><span>${initial?'先准备简历与平台账号':ready?'BOSS 资料已核对':'BOSS 身份或意向待核对'}</span><button class="btn btn-sm" data-action="goto-tab:settings">${initial?'准备资料与账号':'检查平台前提'}</button></div>
+          ${todayState.error?`<p class="field-error" role="alert">${esc(todayState.error)}</p>`:''}<div class="grid-main-aside"><section class="surface"><div class="surface-head"><h3>待本人处理</h3><span class="badge">${todayState.items.filter(item=>!item.deferred).length} 项</span></div>${!todayState.loaded?'<p class="surface-pad sub">正在载入真实记录…</p>':rows(todayState.items.filter(item=>!item.deferred))||'<p class="surface-pad sub">暂无待处理事项</p>'}${todayState.items.some(item=>item.deferred)?`<details class="surface-pad"><summary>稍后查看</summary>${rows(todayState.items.filter(item=>item.deferred))}</details>`:''}</section><aside class="surface surface-pad stack"><h3>快捷入口</h3><button class="btn" data-action="goto-tab:interviews">记录面试</button><button class="btn btn-sm" data-action="goto-tab:tasks">查看任务</button></aside></div>`;
       }
 
       const reviewsState={records:[],loading:false,running:null,error:''};
@@ -1126,7 +1195,7 @@ function mountWorkbench(root, ctx) {
         if(browserState.loading)return '正在检测';
         if(browserState.error)return '检测失败';
         const result=browserState.result;if(!result)return '状态未核实';
-        return {ready:'连接已验证（执行前仍会核对）','not-installed':'未发现本机安装',incompatible:'版本不兼容',disconnected:'连接未就绪',error:result.version?'本机已安装 · 连接待验证':'检测失败'}[result.status];
+        return {ready:'连接已验证','not-installed':'未安装',incompatible:'版本不兼容',disconnected:'连接未就绪',error:result.version?'已安装 · 待验证':'检测失败'}[result.status];
       }
       async function loadResumes(){
         resumesState.loading=true;
@@ -1357,8 +1426,8 @@ function mountWorkbench(root, ctx) {
       function renderLiveBar() {
         return `<div class="jw-live-bar" role="region" aria-label="前台执行与平台状态"><div class="jw-status-group">
           <button type="button" class="jw-pill-btn" data-action="goto-tab:settings" title="查看 Ego 检测结果与重新检测"><span class="dot ${browserState.result?.status==='ready'?'ok':'warn'}"></span><span>Ego：<strong>${esc(browserLabel())}</strong></span></button>
-          ${PLATFORMS.map(platform=>`<button type="button" class="jw-pill-btn" data-action="goto-tab:settings"><span>${esc(platform)}：${platform==='BOSS 直聘'?intentLabel(latestBoss()?.observation?.intentState):'尚未接入'}</span></button>`).join('')}
-        </div><div class="row-wrap">${tasksState.running?`<strong class="sub" role="status">受控前台操作进行中 · 离开前台会停止新派发</strong><button type="button" class="btn btn-sm" data-action="task-op:pause:${tasksState.running}">暂停派发</button><button type="button" class="btn btn-sm" data-action="goto-tab:tasks">查看任务</button>`:'<span class="muted">岗位与对话只读保存；对外动作需本人确认具体范围。检测与重连不会自动执行。</span>'}</div></div>`;
+          ${PLATFORMS.map(platform=>`<button type="button" class="jw-pill-btn" data-action="goto-tab:settings"><span>${platform==='BOSS 直聘'?'BOSS':'智联'}：${platform==='BOSS 直聘'?intentLabel(latestBoss()?.observation?.intentState):'尚未接入'}</span></button>`).join('')}
+        </div><div class="row-wrap">${tasksState.running?`<strong class="sub" role="status">受控任务执行中</strong><button type="button" class="btn btn-sm" data-action="task-op:pause:${tasksState.running}">暂停派发</button><button type="button" class="btn btn-sm" data-action="goto-tab:tasks">查看任务</button>`:helpInfo('前台操作边界','岗位与对话保存至 DSH。对外动作须核对具体对象、内容与范围；检测、重连与保存不会自动执行。离开前台会停止新派发，已发动作无法撤回。')}</div></div>`;
       }
 
       /* -------------------- Tab 1: 今日推进 -------------------- */
@@ -1392,15 +1461,15 @@ function mountWorkbench(root, ctx) {
         const s=applicationState,account=latestBoss(),intent=account?.observation?.intents.find(item=>item.key===account.selectedIntent),jobs=s.jobs.filter(item=>item.environment===s.environment),job=jobs.find(item=>item.id===s.active)||jobs[0];
         const sources=resumesState.records.filter(item=>item.origin==='workbench-upload'||item.origin==='platform-attachment'&&item.accountId===(s.environment==='controlled'?controlledAccountId:account?.id));
         const runs=s.runs.filter(item=>item.environment===s.environment),proposal=runs.find(item=>item.id===s.confirm),source=proposal&&resumesState.records.find(item=>item.id===proposal.basis.attachment?.id&&item.version===proposal.basis.attachment?.version);
-        return `<div class="section-title"><div><h2>岗位与投递</h2><p class="sub">从可见 BOSS 页面读取；每次确认固定具体岗位、动作与附件版本。</p></div><div class="row-wrap"><button class="btn btn-sm" data-action="application-reload">载入已保存记录</button><button class="btn btn-sm btn-primary" data-action="application-collect" ${s.busy?'disabled':''}>读取当前 BOSS 职位列表</button></div></div>
-        <div class="intent-strip"><div class="intent-item"><div class="grow"><strong>${s.environment==='controlled'?'受控合成账号':'BOSS · '+(account?.identityConfirmedAt?'身份已确认':'身份待本人核对')}</strong><p class="sub">${s.environment==='controlled'?'合成职位 · 合成城市 · 面议':esc(intent?Object.entries(intent).filter(([key])=>key!=='key').map(([,value])=>value).join(' · '):'尚无本人选定意向。可只读岗位；对外动作仍需先核对身份与意向。')}</p></div><button class="btn btn-sm" data-action="goto-tab:settings">核对平台与规则</button></div></div>
+        return `<div class="section-title"><div><h2>岗位与投递</h2></div><div class="row-wrap"><button class="btn btn-sm" data-action="application-reload">刷新记录</button><button class="btn btn-sm btn-primary" data-action="application-collect" ${s.busy?'disabled':''}>读取 BOSS 岗位</button></div></div>
+        <div class="intent-strip"><div class="intent-item"><div class="grow"><strong>${s.environment==='controlled'?'受控合成账号':'BOSS · '+(account?.identityConfirmedAt?'身份已确认':'身份待本人核对')}</strong><p class="sub">${s.environment==='controlled'?'合成职位 · 合成城市 · 面议':esc(intent?Object.entries(intent).filter(([key])=>key!=='key').map(([,value])=>value).join(' · '):'尚未选择求职意向')}</p></div><button class="btn btn-sm" data-action="goto-tab:settings">核对平台与规则</button></div></div>
         <details class="surface surface-pad" ${s.environment==='controlled'?'open':''}><summary>验收环境与故障场景</summary><div class="row-wrap"><label>数据环境 <select class="select" data-change="application-environment"><option value="live" ${s.environment==='live'?'selected':''}>真实 BOSS</option><option value="controlled" ${s.environment==='controlled'?'selected':''}>受控合成页面</option></select></label><label>受控故障 <select class="select" data-change="application-mode">${[['none','正常'],['lost-ack','回执丢失'],['failure','动作失败'],['account-change','账号变化']].map(([key,label])=>`<option value="${key}" ${s.mode===key?'selected':''}>${label}</option>`).join('')}</select></label></div><p class="muted">受控页面只写本机合成回执；切换不会发送或启动任务。</p></details>
         ${s.error?`<div class="banner warn" role="alert">${esc(s.error)}</div>`:''}${s.busy?'<p class="sub" role="status">正在处理本次前台操作，请保持 Ego 页面可见…</p>':''}
-        <div class="jobs-split"><section class="surface"><div class="surface-head"><h3>已读取岗位 · ${jobs.length}</h3><span class="muted">最多读取当前页 20 项</span></div><div class="table-wrap"><table><thead><tr><th>选择</th><th>公司 / 职位</th><th>薪资 / 地点</th></tr></thead><tbody>${jobs.map(item=>`<tr class="${item.id===job?.id?'selected':''}"><td><input type="checkbox" aria-label="选择 ${esc(item.title)}" data-change="application-target:${item.id}" ${s.selected.includes(item.id)?'checked':''} ${item.ended?'disabled':''}></td><td><button class="btn btn-ghost" data-action="application-select:${item.id}">${esc(item.title)}</button><p class="sub">${esc(item.company||'公司未读出')} ${item.ended?'· 机会已结束':''}</p></td><td>${esc(item.salary)}<p class="muted">${esc(item.location)}</p></td></tr>`).join('')||`<tr><td colspan="3"><p class="sub">${s.loaded?'尚未读取岗位。点击上方按钮，将当前 BOSS 页面的岗位保存到工作台。':'正在载入…'}</p></td></tr>`}</tbody></table></div>
-        <div class="surface-pad stack-sm"><h3>本次具体范围 · ${s.selected.length} 个岗位</h3><div class="row-wrap">${['contact','online','attachment'].map(kind=>`<label><input type="checkbox" data-change="application-action:${kind}" ${s.actions.includes(kind)?'checked':''}> ${actionLabel(kind)}</label>`).join('')}</div><label>本次附件版本<select class="select" data-change="application-source"><option value="">请选择，不自动替换</option>${sources.map(item=>`<option value="${item.id}:${item.version}" ${s.attachment===item.id+':'+item.version?'selected':''}>${esc((item.origin==='workbench-upload'?'工作台':'BOSS 账号')+' · '+item.name+' · v'+item.version+(item.selection?' · '+item.selection.description:''))}</option>`).join('')}</select></label><div class="row-wrap"><button class="btn btn-sm" data-action="application-attachments" ${s.busy?'disabled':''}>读取 BOSS 附件引用</button><button class="btn btn-primary" data-action="application-prepare" ${s.busy||!s.selected.length||!s.actions.length?'disabled':''}>核对本次投递范围</button></div><p class="muted">附件与正文解析无关；仅收集规则不会派发任何动作。</p>
-        ${s.environment==='live'?'<p class="sub">BOSS 附件已可选择引用；在线简历与附件的实页发送步骤待核实，当前保持阻断，不会点击未核实入口。受控页面可验证双来源与独立回执。</p>':''}</div></section>
-        <section class="surface surface-pad stack-sm">${job?`<h3>${esc(job.title)}</h3><p>${esc(job.company)} · ${esc(job.salary)}</p><p class="sub">${esc(job.location)} · ${esc(new Date(job.observedAt).toLocaleString())}</p><a href="${esc(job.url)}" target="_blank" rel="noreferrer">查看 BOSS 官方岗位</a><div class="row-wrap"><button class="btn btn-sm" data-action="application-detail:${job.id}" ${s.busy?'disabled':''}>只读核对岗位详情</button><button class="btn btn-sm" data-action="application-end:${job.id}:${job.ended?'false':'true'}">${job.ended?'撤销本人结束标记':'结束此机会'}</button></div><p class="sub">${esc(job.ended?.reason||job.detail?.description||'详情尚未读取。')}</p><h4>独立动作回执</h4>${runs.filter(run=>run.targets.some(target=>target.jobId===job.id)).map(run=>`<div id="application-${run.id}" class="stack-sm"><strong>${esc(outcomeLabel(run.state))} · ${esc(new Date(run.createdAt).toLocaleString())}</strong><div class="receipt-grid">${Object.entries(run.targets.find(target=>target.jobId===job.id).receipts).map(([kind,result])=>`<div><strong>${actionLabel(kind)}</strong><p>${esc(outcomeLabel(result.status))}</p><p class="muted">${esc(result.reason)}</p></div>`).join('')}</div><p class="sub">${esc(run.reason)}</p><div class="row-wrap">${run.state==='unknown'?`<button class="btn btn-sm" data-action="application-reconcile:${run.id}">只读核对未知结果</button>`:''}${['prepared','paused'].includes(run.state)?`<button class="btn btn-sm" data-action="application-review:${run.id}">核对后继续</button>`:''}${!['finished','cancelled'].includes(run.state)?`<button class="btn btn-sm" data-action="application-stop:${run.id}:false">暂停</button><button class="btn btn-sm" data-action="application-stop:${run.id}:true">取消后续动作</button>`:''}</div></div>`).join('')||'<p class="sub">还没有本次岗位的执行记录。</p>'}`:'<p class="sub">选择左侧岗位查看详情与独立回执。</p>'}</section></div>
-        ${proposal?`<section class="surface surface-pad stack-sm" id="application-confirm"><h3>确认本次具体岗位与动作</h3><p>${proposal.environment==='controlled'?'受控合成环境':'真实 BOSS 招聘方'} · ${proposal.targets.length} 个岗位</p><ul>${proposal.targets.map(target=>{const item=s.jobs.find(job=>job.id===target.jobId);return `<li>${esc(item?.company)} · ${esc(item?.title)} · ${esc(item?.salary)}</li>`;}).join('')}</ul><p>允许动作：${esc(proposal.basis.actions.map(actionLabel).join('、')||'仅收集，不发送')}</p><p>附件：${source?esc(source.name+' · v'+source.version+' · '+(source.origin==='workbench-upload'?'工作台':'BOSS 账号')):'未请求附件'}</p><label><input type="checkbox" data-change="application-approved" ${s.approved?'checked':''}> 我已核对以上具体目标、动作与来源，同意本次在线执行</label><button class="btn btn-primary" data-action="application-run:${proposal.id}" ${!s.approved||s.busy||!['prepared','paused'].includes(proposal.state)?'disabled':''}>确认并执行本次范围</button><p class="muted">保存或恢复登录不自动执行；取消只停止后续派发。</p></section>`:''}`;
+        <div class="jobs-split"><section class="surface"><div class="surface-head"><h3>已读取岗位 · ${jobs.length}</h3>${helpInfo('读取范围','最多读取当前页 20 个岗位。查看详情不会勾选投递目标。')}</div><div class="table-wrap"><table><thead><tr><th>选择</th><th>公司 / 职位</th><th>薪资 / 地点</th></tr></thead><tbody>${jobs.map(item=>`<tr class="${item.id===job?.id?'selected':''}"><td><input type="checkbox" aria-label="选择 ${esc(item.title)}" data-change="application-target:${item.id}" ${s.selected.includes(item.id)?'checked':''} ${item.ended?'disabled':''}></td><td><button class="btn btn-ghost" data-action="application-select:${item.id}">${esc(item.title)}</button><p class="sub">${esc(item.company||'公司未读出')} ${item.ended?'· 机会已结束':''}</p></td><td>${esc(item.salary)}<p class="muted">${esc(item.location)}</p></td></tr>`).join('')||`<tr><td colspan="3"><p class="sub">${s.loaded?'暂无岗位，先读取 BOSS 岗位':'正在载入…'}</p></td></tr>`}</tbody></table></div>
+        <div class="surface-pad stack-sm"><h3>本次投递 · ${s.selected.length} 个岗位</h3><div class="row-wrap">${['contact','online','attachment'].map(kind=>`<label><input type="checkbox" data-change="application-action:${kind}" ${s.actions.includes(kind)?'checked':''}> ${actionLabel(kind)}</label>`).join('')}</div><label>本次附件版本<select class="select" data-change="application-source"><option value="">请选择，不自动替换</option>${sources.map(item=>`<option value="${item.id}:${item.version}" ${s.attachment===item.id+':'+item.version?'selected':''}>${esc((item.origin==='workbench-upload'?'工作台':'BOSS 账号')+' · '+item.name+' · v'+item.version+(item.selection?' · '+item.selection.description:''))}</option>`).join('')}</select></label><div class="row-wrap"><button class="btn btn-sm" data-action="application-attachments" ${s.busy?'disabled':''}>读取 BOSS 附件引用</button><button class="btn btn-primary" data-action="application-prepare" ${s.busy||!s.selected.length||!s.actions.length?'disabled':''}>核对本次投递范围</button></div>${helpInfo('附件与执行范围','附件投递无需解析正文。核对本次范围后，仍须明确确认才能执行。')}
+        ${s.environment==='live'?'<p class="field-error">在线简历与附件发送入口待核实，暂不可执行。</p>':''}</div></section>
+        <section class="surface surface-pad stack-sm">${job?`<h3>${esc(job.title)}</h3><p>${esc(job.company)} · ${esc(job.salary)}</p><p class="sub">${esc(job.location)} · ${esc(new Date(job.observedAt).toLocaleString())}</p><a href="${esc(job.url)}" target="_blank" rel="noreferrer">查看 BOSS 官方岗位</a><div class="row-wrap"><button class="btn btn-sm" data-action="application-detail:${job.id}" ${s.busy?'disabled':''}>只读核对岗位详情</button><button class="btn btn-sm" data-action="application-end:${job.id}:${job.ended?'false':'true'}">${job.ended?'撤销本人结束标记':'结束此机会'}</button></div>${job.ended?`<p class="field-error">${esc(job.ended.reason)}</p>`:`<details class="content-disclosure"><summary>岗位描述</summary><p class="sub">${esc(job.detail?.description||'详情尚未读取')}</p></details>`}<h4>独立动作回执</h4>${runs.filter(run=>run.targets.some(target=>target.jobId===job.id)).map(run=>`<div id="application-${run.id}" class="stack-sm"><strong>${esc(outcomeLabel(run.state))} · ${esc(new Date(run.createdAt).toLocaleString())}</strong><div class="receipt-grid">${Object.entries(run.targets.find(target=>target.jobId===job.id).receipts).map(([kind,result])=>`<div><strong>${actionLabel(kind)}</strong><p>${esc(outcomeLabel(result.status))}</p><p class="muted">${esc(result.reason)}</p></div>`).join('')}</div><p class="sub">${esc(run.reason)}</p><div class="row-wrap">${run.state==='unknown'?`<button class="btn btn-sm" data-action="application-reconcile:${run.id}">只读核对未知结果</button>`:''}${['prepared','paused'].includes(run.state)?`<button class="btn btn-sm" data-action="application-review:${run.id}">核对后继续</button>`:''}${!['finished','cancelled'].includes(run.state)?`<button class="btn btn-sm" data-action="application-stop:${run.id}:false">暂停</button><button class="btn btn-sm" data-action="application-stop:${run.id}:true">取消后续动作</button>`:''}</div></div>`).join('')||'<p class="sub">还没有本次岗位的执行记录。</p>'}`:'<p class="sub">选择左侧岗位查看详情与独立回执。</p>'}</section></div>
+        ${proposal?`<section class="surface surface-pad stack-sm" id="application-confirm"><h3>确认本次具体岗位与动作</h3><p>${proposal.environment==='controlled'?'受控合成环境':'真实 BOSS 招聘方'} · ${proposal.targets.length} 个岗位</p><ul>${proposal.targets.map(target=>{const item=s.jobs.find(job=>job.id===target.jobId);return `<li>${esc(item?.company)} · ${esc(item?.title)} · ${esc(item?.salary)}</li>`;}).join('')}</ul><p>允许动作：${esc(proposal.basis.actions.map(actionLabel).join('、')||'仅收集，不发送')}</p><p>附件：${source?esc(source.name+' · v'+source.version+' · '+(source.origin==='workbench-upload'?'工作台':'BOSS 账号')):'未请求附件'}</p><label><input type="checkbox" data-change="application-approved" ${s.approved?'checked':''}> 我已核对以上具体目标、动作与来源，同意本次在线执行</label><button class="btn btn-primary" data-action="application-run:${proposal.id}" ${!s.approved||s.busy||!['prepared','paused'].includes(proposal.state)?'disabled':''}>确认并执行本次范围</button><p class="field-error">确认后将向以上岗位执行所选动作；已发送内容无法撤回。</p></section>`:''}`;
       }
 
       /* -------------------- Tab 3: 沟通收件箱 -------------------- */
@@ -1447,9 +1516,9 @@ function mountWorkbench(root, ctx) {
           const draft=rowDraft(record.id),status=rowState(record),done=['success','skipped','ended'].includes(status),note=rowNote(record.id),incoming=record.thread?.messages.filter(item=>item.direction==='incoming').at(-1),expanded=s.open.has(record.id),editor=s.edits.has(draft?.id)?s.edits.get(draft.id):draft?.text||'';
           const ready=status==='prepared',needsAccount=s.environment==='live'&&!latestBoss()?.prerequisite?.ready;
           return `<article class="reply-card ${done?'done':''}" id="conversation-${record.id}" data-conversation="${record.id}"><div class="between row-wrap"><div class="row-wrap"><span class="badge">BOSS 直聘</span><strong>${esc(record.descriptor.company)} · ${esc(record.thread?.positionTitle||'岗位待同步')}</strong><span class="sub">${esc(record.descriptor.name)}${record.descriptor.title?' · '+esc(record.descriptor.title):''}</span></div><div class="row-wrap"><span class="badge ${status==='prepared'?'brand':['decision','unknown','stale','failed'].includes(status)?'warn':status==='success'?'ok':''}">${esc(statusLabels[status]||status)}</span><button class="btn btn-sm btn-ghost" aria-expanded="${expanded}" aria-controls="queue-drawer-${record.id}" data-action="queue-drawer:${record.id}">${expanded?'收起':'对话与依据'}</button></div></div>
-          ${!done?`<div class="reply-incoming"><span class="muted">对方：</span><span>${esc(incoming?.text||record.preview||'暂无消息')}</span></div>`:''}
+          ${!done?`<div class="reply-incoming"><span class="sr-only">对方最新消息：</span><span>${esc(incoming?.text||record.preview||'暂无消息')}</span></div>`:''}
           ${status==='decision'?`<div class="decision-box stack-sm"><label class="field">${esc(draft.required.join('、'))}<textarea class="textarea" aria-label="给 ${esc(record.descriptor.name)} 的本次决定" data-input="queue-answer:${record.id}" maxlength="4000">${esc(note.answer)}</textarea></label><div class="between row-wrap"><label class="check-label"><input type="checkbox" data-change="queue-retain:${record.id}" ${note.retain?'checked':''}> 存为个人事实</label><div class="row-wrap"><button class="btn btn-sm btn-ghost" data-action="queue-skip:${record.id}" ${s.busy?'disabled':''}>跳过</button><button class="btn btn-primary" data-action="queue-decide:${record.id}" ${s.busy?'disabled':''}>保存本次回答</button></div></div>${note.retain?`<label class="field">事实名称<input class="input" data-input="queue-label:${record.id}" value="${esc(note.label)}" maxlength="120" title="仅适用于 BOSS 当前对话，不修改平台意向"></label>`:''}</div>`:
-          !done?`<div class="reply-composer">${draft?`<textarea class="textarea" aria-label="给 ${esc(record.descriptor.name)} 的回复草稿" data-input="queue-text:${draft.id}" maxlength="5000" ${!ready||s.busy?'disabled':''}>${esc(editor)}</textarea>`:'<div></div>'}<div class="reply-actions">${ready?`<button class="btn btn-primary" title="向此接收方发送上方完整草稿，发出后无法撤回" data-action="queue-send:${record.id}" ${s.busy||!editor.trim()||needsAccount?'disabled':''}>发送</button>`:''}${status==='unknown'?`<button class="btn" data-action="queue-reconcile:${record.id}" ${s.busy?'disabled':''}>核对结果</button>`:`<button class="btn ${draft?'btn-sm btn-ghost':'btn-soft'}" data-action="queue-generate:${record.id}" ${s.busy||status==='sending'?'disabled':''}>${draft?'重写':'生成草稿'}</button>`}${!['unknown','sending'].includes(status)?`<button class="btn btn-sm btn-ghost" data-action="queue-skip:${record.id}" ${s.busy?'disabled':''}>跳过</button>`:''}</div></div>`:status==='skipped'?`<div><button class="btn btn-sm" data-action="queue-restore:${record.id}" ${s.busy?'disabled':''}>恢复到待处理</button></div>`:''}
+          !done?`<div class="reply-composer">${draft?`<textarea class="textarea" aria-label="给 ${esc(record.descriptor.name)} 的回复草稿" data-input="queue-text:${draft.id}" maxlength="5000" ${!ready||s.busy?'disabled':''}>${esc(editor)}</textarea>`:'<div></div>'}<div class="reply-actions">${ready?`<button class="btn btn-primary" aria-description="向此接收方发送上方完整草稿，发出后无法撤回" title="向此接收方发送上方完整草稿，发出后无法撤回" data-action="queue-send:${record.id}" ${s.busy||!editor.trim()||needsAccount?'disabled':''}>发送</button>`:''}${status==='unknown'?`<button class="btn" data-action="queue-reconcile:${record.id}" ${s.busy?'disabled':''}>核对结果</button>`:`<button class="btn ${draft?'btn-sm btn-ghost':'btn-soft'}" data-action="queue-generate:${record.id}" ${s.busy||status==='sending'?'disabled':''}>${draft?'重写':'生成草稿'}</button>`}${!['unknown','sending'].includes(status)?`<button class="btn btn-sm btn-ghost" data-action="queue-skip:${record.id}" ${s.busy?'disabled':''}>跳过</button>`:''}</div></div>`:status==='skipped'?`<div><button class="btn btn-sm" data-action="queue-restore:${record.id}" ${s.busy?'disabled':''}>恢复到待处理</button></div>`:''}
           ${ready&&needsAccount?'<div><button class="btn-link" data-action="goto-tab:settings">核对账号与意向后发送</button></div>':''}
           ${['unknown','stale','failed','blocked'].includes(status)&&draft?`<p class="queue-error" role="status">${esc(draft.receipt)}</p>`:''}
           ${expanded?renderQueueDrawer(record,draft):''}</article>`;
@@ -1470,7 +1539,7 @@ function mountWorkbench(root, ctx) {
         const latestReview=reviewsState.records.find(item=>item.feedbackId===iv.id);
         return `
           <div class="section-title">
-            <div><h2>面试与复盘</h2><p class="sub">自主手记保留原文；AI 整理、追问与可采纳行动在右栏独立呈现。</p></div>
+            <div><h2>面试与复盘</h2></div>
             <div class="session-picker" role="group" aria-label="切换面试场次">
               ${[...feedback.drafts.values()].map(item=>`<button type="button" class="btn btn-sm ${item.id===iv.id?'btn-soft':''}" aria-pressed="${item.id===iv.id}" data-action="select-iv:${item.id}">${esc(item.company||'未命名面试')} · ${esc(item.round||'待补轮次')}${dirtyNote(item)?' · 未保存':''}</button>`).join('')}
               <button type="button" class="btn btn-sm" data-action="new-iv">${icon('plus',13)} 新建记录</button>
@@ -1483,29 +1552,26 @@ function mountWorkbench(root, ctx) {
               <div class="interview-meta">
                 ${[['company','公司'],['role','岗位'],['round','轮次']].map(([key,label])=>`<label class="field">${label}<input class="input" aria-label="面试${label}" maxlength="160" value="${esc(iv[key])}" placeholder="可稍后补充" data-input="iv-meta:${key}" /></label>`).join('')}
               </div>
-              <div><div class="muted" style="margin-bottom:6px">点击插入回忆线索（不必填满）</div><div class="row-wrap" style="gap:6px">${cues.map((cue,i)=>`<button type="button" class="cue-chip" data-action="insert-cue:${iv.id}:${i}">+ ${esc(cue.slice(0,-1))}</button>`).join('')}</div></div>
-              <label class="field">原始记录 · AI 不会改写此处<textarea class="textarea" aria-label="我的原始面试手记" maxlength="200000" style="min-height:280px" data-input="iv-raw:${iv.id}" placeholder="写下被问到的问题、自己的回答、哪里卡住了，以及对团队的真实感受……">${esc(iv.raw)}</textarea></label>
-              <div class="save-scope">${feedback.scope?'保存至当前 DSH 配置「'+esc(feedback.scope.name)+'」，本配置内各工作空间共享，其他配置隔离。点击「保存原始手记」即按此范围保存；未保存的编辑只在当前页面。':'正在确认 DSH 保存范围；可先写手记，载入后保存。'}</div>
+              <details class="content-disclosure"><summary>插入回忆线索</summary><div class="row-wrap" style="gap:6px">${cues.map((cue,i)=>`<button type="button" class="cue-chip" data-action="insert-cue:${iv.id}:${i}">+ ${esc(cue.slice(0,-1))}</button>`).join('')}</div></details>
+              <label class="field">原始记录<textarea class="textarea" aria-label="我的原始面试手记" maxlength="200000" style="min-height:280px" data-input="iv-raw:${iv.id}" placeholder="写下被问到的问题、自己的回答、哪里卡住了，以及对团队的真实感受……">${esc(iv.raw)}</textarea></label>
               ${feedback.error?`<div class="field-error" role="alert">${esc(feedback.error)}</div>`:''}
               ${outdated?'<div class="field-error" role="alert">发现另一页面保存的新版本。草稿仍保留，请先核对，或恢复已保存版本。</div>':''}
               ${feedback.message?`<div class="sub" role="status">${esc(feedback.message)}</div>`:''}
-              <div class="between row-wrap"><div class="row-wrap"><button type="button" class="btn btn-primary" data-action="save-iv:${iv.id}" ${!feedback.loaded||feedback.saving||!iv.raw.trim()||!dirtyNote(iv)||outdated?'disabled':''}>${feedback.saving?'正在保存…':'保存原始手记'}</button>${latest?`<button type="button" class="btn btn-sm btn-ghost" data-action="revert-iv:${iv.id}" ${feedback.saving||(!dirtyNote(iv)&&!outdated)?'disabled':''}>恢复已保存版本</button>`:''}</div>${iv.saved?`<span class="muted num">最近保存 ${esc(new Date(iv.saved.updatedAt).toLocaleString())}</span>`:''}</div>
+              <div class="between row-wrap"><div class="row-wrap"><button type="button" class="btn btn-primary" data-action="save-iv:${iv.id}" ${!feedback.loaded||feedback.saving||!iv.raw.trim()||!dirtyNote(iv)||outdated?'disabled':''}>${feedback.saving?'正在保存…':'保存原始手记'}</button>${helpInfo('手记保存范围',feedback.scope?'保存至当前 DSH 配置「'+esc(feedback.scope.name)+'」，本配置内跨工作空间共享，其他配置隔离。点击保存即按此范围保存；未保存编辑仅保留在当前页面。':'正在确认保存范围；可先填写，载入后保存。')}${latest?`<button type="button" class="btn btn-sm btn-ghost" data-action="revert-iv:${iv.id}" ${feedback.saving||(!dirtyNote(iv)&&!outdated)?'disabled':''}>恢复已保存版本</button>`:''}</div>${iv.saved?`<span class="muted num">最近保存 ${esc(new Date(iv.saved.updatedAt).toLocaleString())}</span>`:''}</div>
             </section>
             <section class="surface surface-pad stack interview-review" aria-label="AI 辅助复盘区">
-              <div class="between row-wrap"><h3>AI 面试复盘</h3><span class="badge">${reviewsState.running?'正在生成':'按需生成'}</span></div>
-              <p class="sub">基于已保存手记，使用发起时的 DSH 默认模型。原文引用、个人感受与 AI 分析分开保存；不会改写左侧内容，也不会对外发送。</p>
-              <p class="save-scope">复盘及本次原文依据保存在当前 DSH 配置内，各工作空间共享，其他配置隔离；点击生成即按此范围保存。</p>
+              <div class="between row-wrap"><h3>AI 面试复盘</h3>${helpInfo('复盘依据与保存范围','基于已保存手记，使用发起时的 DSH 默认模型。原文与 AI 分析独立保存，不改写手记。复盘及原文依据在当前配置内跨工作空间共享，其他配置隔离。点击生成即按此范围保存。')}</div>
+
               <div class="row-wrap"><button type="button" class="btn btn-primary" data-action="gen-iv-review:${iv.id}" ${!iv.saved||dirtyNote(iv)||reviewsState.running?'disabled':''}>${icon('spark',14)} ${reviewsState.running?'正在生成复盘…':review?'重新生成复盘':'生成面试复盘'}</button>${reviewsState.running?`<button type="button" class="btn" data-action="cancel-review">停止生成</button>`:''}<button type="button" class="btn btn-ghost" data-action="reload-reviews">重新载入复盘</button></div>
-              ${!iv.saved?'<p class="sub">先保存左侧原始手记，再选择生成；保存本身不会调用模型。</p>':''}
+              ${!iv.saved?'<p class="sub">先保存原始手记，再生成复盘</p>':''}
               <p class="field-error" data-review-stale role="status">${dirtyNote(iv)?'当前有未保存编辑；已有复盘仍基于生成时的原文。':review&&review.basis.revision!==iv.saved?.revision?'手记版本已变化，以下保留上次生成依据；不会自动重新生成。':''}</p>
               ${reviewsState.error||latestReview?.error?`<p class="field-error" role="alert">${esc(reviewsState.error||latestReview.error)}</p>`:''}
               ${reviewsState.loading?'<p class="sub" role="status">正在载入已保存复盘…</p>':''}
               ${review?`
-                <p class="muted">依据原文 v${review.basis.revision} · ${esc(review.model.provider)} / ${esc(review.model.model)} · ${esc(new Date(review.createdAt).toLocaleString())}</p>
-                <details><summary class="sub">查看本次生成依据原文</summary><p class="sub" style="white-space:pre-wrap;margin-top:8px">${esc(review.basis.raw)}</p></details>
-                ${[['原文事实引用','facts'],['个人感受原文','feelings'],['AI 分析与建议','analysis'],['针对性追问','questions']].map(([label,key])=>`<div class="review-section"><strong>${label}</strong>${review.content[key].length?`<ul class="sub">${review.content[key].map(item=>`<li>${esc(item)}</li>`).join('')}</ul>`:'<p class="sub">原文信息不足，保持未知。</p>'}</div>`).join('')}
-                <div class="review-section stack-sm"><strong>可采纳的准备行动</strong><p class="muted">逐项采纳仅保存为准备清单，不创建执行任务、不修改平台意向、不对外跟进。</p>${review.content.actions.map((action,index)=>`<div class="between row-wrap" style="gap:10px;padding:9px 0"><span class="sub">${esc(action)}</span><button type="button" class="btn btn-sm" aria-pressed="${review.adoptedActions.includes(index)}" data-action="adopt-review:${review.id}:${index}">${review.adoptedActions.includes(index)?'已采纳':'采纳'}</button></div>`).join('')}</div>
-              `:'<div class="sub" style="padding:24px 0">尚无已生成复盘。由你主动发起，成功结果才会显示在这里。</div>'}
+                <details class="content-disclosure"><summary>生成依据 · 原文 v${review.basis.revision}</summary><p class="muted">${esc(review.model.provider)} / ${esc(review.model.model)} · ${esc(new Date(review.createdAt).toLocaleString())}</p><p class="sub" style="white-space:pre-wrap;margin-top:8px">${esc(review.basis.raw)}</p></details>
+                ${[['原文事实引用','facts'],['个人感受原文','feelings'],['AI 分析与建议','analysis'],['针对性追问','questions']].map(([label,key])=>`<details class="review-section content-disclosure" ${key==='analysis'?'open':''}><summary>${label}</summary>${review.content[key].length?`<ul class="sub">${review.content[key].map(item=>`<li>${esc(item)}</li>`).join('')}</ul>`:'<p class="sub">原文信息不足，保持未知。</p>'}</details>`).join('')}
+                <div class="review-section stack-sm"><div class="row-wrap"><strong>准备行动</strong>${helpInfo('采纳范围','采纳只保存为准备清单，不创建任务、不修改平台意向、不对外跟进。')}</div>${review.content.actions.map((action,index)=>`<div class="between row-wrap" style="gap:10px;padding:9px 0"><span class="sub">${esc(action)}</span><button type="button" class="btn btn-sm" aria-pressed="${review.adoptedActions.includes(index)}" data-action="adopt-review:${review.id}:${index}">${review.adoptedActions.includes(index)?'已采纳':'采纳'}</button></div>`).join('')}</div>
+              `:'<div class="sub" style="padding:24px 0">暂无复盘</div>'}
             </section>
           </div>`;
       }
@@ -1537,7 +1603,7 @@ function mountWorkbench(root, ctx) {
           <div class="section-title">
             <div>
               <h2>计划与前台任务</h2>
-              <p class="sub">求职计划是可复用的配置模板（无定时开关）；每次由你在线点击发起，在 Ego 前台串行运行。</p>
+
             </div>
             <button type="button" class="btn btn-primary" data-action="toggle-plan-form">${icon('plus', 14)} 新建求职计划</button>
           </div>
@@ -1546,9 +1612,9 @@ function mountWorkbench(root, ctx) {
           ${plansState.message?`<div class="banner info" role="status">${esc(plansState.message)}</div>`:''}
           ${state.planFormOpen?`
             <form class="surface surface-pad stack" style="margin-bottom:20px" id="plan-form">
-              <div class="between row-wrap"><h3>${plansState.editing?'编辑':'新建'}可复用求职计划</h3><span class="muted">前提不完整也可先保存，平台意向不在此手填。</span></div>
+              <div class="between row-wrap"><h3>${plansState.editing?'编辑':'新建'}可复用求职计划</h3>${helpInfo('计划保存范围','前提不完整也可保存草稿。平台意向从平台读取，不在此填写。计划保存至当前配置，跨工作空间共享；保存不会执行。')}</div>
               <label class="field">计划名称<input class="input" aria-label="计划名称" maxlength="160" value="${esc(state.planDraft.name)}" data-input="plan-name" /></label>
-              <div class="field"><span>目标平台 · 真实账号与意向尚待接入</span><div class="row-wrap">${PLATFORMS.map(p=>`<label class="check-label"><input type="checkbox" ${state.planDraft.platforms.includes(p)?'checked':''} data-change="plan-plat:${p}" />${esc(p)}</label>`).join('')}</div></div>
+              <div class="field"><span>目标平台</span><div class="row-wrap">${PLATFORMS.map(p=>`<label class="check-label"><input type="checkbox" ${state.planDraft.platforms.includes(p)?'checked':''} data-change="plan-plat:${p}" />${esc(p)}</label>`).join('')}</div></div>
               <label class="check-label"><input type="checkbox" data-change="plan-overrides" ${state.planDraft.useOverrides?'checked':''}/>仅此计划覆盖全局规则</label>
               ${state.planDraft.useOverrides?`<div class="field-grid">
                 <label class="field">本计划动作范围<select class="select" aria-label="本计划动作范围" data-change="plan-scope">${['collect','confirm','scoped'].map(value=>`<option value="${value}" ${state.planDraft.actionScope===value?'selected':''}>${actionScopeText(value)}</option>`).join('')}</select></label>
@@ -1556,30 +1622,29 @@ function mountWorkbench(root, ctx) {
                 <label class="field">本计划同岗跟进上限<input class="input" aria-label="本计划同岗跟进上限" type="number" min="0" max="10" value="${state.planDraft.maxFollowUps}" data-input="plan-followups" /></label>
                 <label class="field">本计划排除条件<input class="input" aria-label="本计划排除条件" value="${esc(state.planDraft.exclusions)}" data-input="plan-exclusions" placeholder="逗号分隔" /></label>
                 <label class="field field-wide">本计划回复规则<textarea class="textarea" aria-label="本计划回复规则" data-input="plan-reply">${esc(state.planDraft.replyRules)}</textarea></label>
-              </div>`: '<p class="sub">跟随已保存的全局规则，后续全局修改不覆盖其他计划的专属规则。</p>'}
-              <div class="sub">资料版本引用：${state.planDraft.materialReferences?.length?'已选择固定版本':'尚未选择，可先保存草稿；不会用演示附件填补。'}</div>
-              <div class="field"><span>固定资料版本（新导入版本不会替换已有引用）</span><div class="stack-sm">${resumesState.records.filter(x=>x.origin==='workbench-upload').map(record=>`<label class="check-label"><input type="checkbox" data-change="plan-material:${record.id}:${record.version}" ${state.planDraft.materialReferences?.some(ref=>ref.id===record.id&&String(ref.version)===String(record.version))?'checked':''} />${esc(record.name)} · v${record.version}</label>`).join('')||'<span class="muted">可稍后在附件库导入真实文件，再编辑计划关联。</span>'}</div></div>
-              <p class="save-scope">保存到当前 DSH 配置内，各工作空间共享；其他配置隔离。保存不会发起在线任务。</p>
+              </div>`: '<p class="muted">使用全局规则</p>'}
+
+              <div class="field"><span>固定资料版本</span><div class="stack-sm">${resumesState.records.filter(x=>x.origin==='workbench-upload').map(record=>`<label class="check-label"><input type="checkbox" data-change="plan-material:${record.id}:${record.version}" ${state.planDraft.materialReferences?.some(ref=>ref.id===record.id&&String(ref.version)===String(record.version))?'checked':''} />${esc(record.name)} · v${record.version}</label>`).join('')||'<span class="muted">暂无附件，可稍后关联</span>'}</div></div>
+
               <div class="row-wrap"><button type="submit" class="btn btn-primary" ${!plansState.loaded||plansState.saving?'disabled':''}>${plansState.saving?'正在保存…':'保存可复用计划'}</button><button type="button" class="btn" data-action="toggle-plan-form">取消</button></div>
             </form>`:''}
 
           <div class="grid-main-aside">
             <section class="surface">
-              <div class="surface-head"><div><h3>前台执行任务</h3><p class="sub">真实 Ego 页面操作与 DSH 回执存储；当前仅开放受控页面，不连接招聘平台。</p></div><button type="button" class="btn btn-sm" data-action="reload-tasks">刷新记录</button></div>
-              <div class="surface-pad stack">
+              <div class="surface-head"><div><h3>前台执行任务 <span class="badge">受控环境</span></h3></div><button type="button" class="btn btn-sm" data-action="reload-tasks">刷新记录</button></div>
+              <details class="surface-pad content-disclosure" ${tasksState.error?'open':''}><summary>新建受控任务</summary><div class="stack">
                 <label class="field">受控验证情形<select class="select" aria-label="受控验证情形" data-change="controlled-mode">${[['normal','正常保存与核对'],['local-blocker','一个目标等待本人处理'],['prerequisite-blocked','一个目标前提阻塞'],['lost-ack','写入后确认响应丢失'],['failure','一个目标明确保存失败']].map(([value,label])=>`<option value="${value}" ${tasksState.mode===value?'selected':''}>${label}</option>`).join('')}</select></label>
                 <label class="field">固定规则依据<select class="select" aria-label="受控任务规则依据" data-change="controlled-plan"><option value="">当前全局规则</option>${plansState.records.map(plan=>`<option value="${plan.id}" ${tasksState.planId===plan.id?'selected':''}>${esc(plan.name)}（含本计划覆盖）</option>`).join('')}</select></label>
-                <p class="save-scope">记录保存在当前 DSH 配置内，各工作空间共享。新建只固定依据，必须另点「在线发起 / 继续」才驱动可见 Ego 页面。关闭工作台或离开受控前台页面会停止新派发。</p>
-                <button type="button" class="btn" data-action="create-controlled-task">新建受控任务</button>
+                <div class="row-wrap"><button type="button" class="btn" data-action="create-controlled-task">创建任务</button>${helpInfo('任务保存与执行','仅操作本机受控页面，不连接招聘平台。记录在当前配置内跨工作空间共享。新建只保存依据，另点「在线发起 / 继续」才执行；离开前台停止新派发。')}</div>
                 ${tasksState.error?`<p class="field-error" role="alert">${esc(tasksState.error)}</p>`:''}
-              </div>
+              </div></details>
               ${tasksState.loading?'<p class="surface-pad sub">正在读取已保存任务…</p>':''}
-              ${!tasksState.records.length?'<div class="surface-pad sub">尚无真实前台任务。新建一份受控任务验证执行与恢复；保存计划不启动任务。</div>':tasksState.records.map(task=>`<article id="task-${task.id}" class="surface-pad stack" style="border-top:1px solid var(--dsw-alias-border-l1)">
-                <div class="between row-wrap"><strong>受控任务 · ${esc(task.id.slice(0,8))}</strong><span class="badge ${task.status==='success'?'ok':task.status==='running'?'brand':'warn'}">${controlledStatus(tasksState.running===task.id?'running':task.status)}</span></div>
-                <p class="sub">${esc(task.reason)}</p><p class="muted">创建于 ${esc(new Date(task.createdAt).toLocaleString())} · 固定单次上限 ${task.basis.rules.maxBatch} · 来源 ${esc(task.basis.source.id)} v${esc(task.basis.source.version)}${task.previousId?' · 关联旧尝试 '+esc(task.previousId.slice(0,8)):''}</p>
-                ${task.targets.map((target,index)=>`<div class="stack-sm" style="padding:10px 0"><div class="between row-wrap"><strong>${esc(target.id)}</strong><span class="sub">${controlledStatus(target.status)}</span></div><div class="muted">${esc(target.account)} · ${target.evidence.length} 条实际观察／派发记录</div>${['waiting-for-user','prerequisite-blocked','failure'].includes(target.status)?`<button type="button" class="btn btn-sm" data-action="task-op:resolve:${task.id}:${index}" ${tasksState.running?'disabled':''}>处理此受控阻塞（不执行）</button>`:''}<details><summary class="muted">查看逐动作证据</summary>${target.evidence.map(item=>`<p class="muted">${esc(item.phase)} · ${esc(new Date(item.at).toLocaleString())}${item.observation?' · '+esc(item.observation.target)+' · 回执 '+(item.observation.applied?'已保存':'未观察到保存'):''}</p>`).join('')||'<p class="muted">尚未派发动作。</p>'}</details></div>`).join('')}
-                <div class="row-wrap"><button type="button" class="btn btn-primary btn-sm" data-action="task-op:run:${task.id}" ${tasksState.running||['success','cancelled'].includes(task.status)||task.targets.some(target=>target.status==='unknown')?'disabled':''}>在线发起 / 继续</button><button type="button" class="btn btn-sm" data-action="task-op:pause:${task.id}" ${tasksState.running!==task.id?'disabled':''}>暂停</button><button type="button" class="btn btn-sm" data-action="task-op:cancel:${task.id}" ${['success','cancelled'].includes(task.status)?'disabled':''}>取消剩余动作</button>${task.targets.some(target=>target.status==='unknown')?`<button type="button" class="btn btn-sm" data-action="task-op:reconcile:${task.id}" ${tasksState.running?'disabled':''}>只核对未知结果</button>`:''}<button type="button" class="btn btn-ghost btn-sm" data-action="new-controlled-attempt:${task.id}" ${tasksState.running?'disabled':''}>按当前新依据建立关联尝试</button></div>
-              </article>`).join('')}
+              ${!tasksState.records.length?'<div class="surface-pad sub">暂无任务</div>':tasksState.records.map(task=>`<article id="task-${task.id}" class="surface-pad" style="border-top:1px solid var(--dsw-alias-border-l1)"><details class="task-record" ${!['success','cancelled'].includes(task.status)?'open':''}>
+                <summary class="between row-wrap"><strong>受控任务 · ${esc(task.id.slice(0,8))}</strong><span class="badge ${task.status==='success'?'ok':task.status==='running'?'brand':'warn'}">${controlledStatus(tasksState.running===task.id?'running':task.status)}</span></summary><div class="stack">
+                <p class="sub">${esc(task.reason)}</p><details class="content-disclosure"><summary>执行依据</summary><p class="muted">创建于 ${esc(new Date(task.createdAt).toLocaleString())} · 固定单次上限 ${task.basis.rules.maxBatch} · 来源 ${esc(task.basis.source.id)} v${esc(task.basis.source.version)}${task.previousId?' · 关联旧尝试 '+esc(task.previousId.slice(0,8)):''}</p></details>
+                ${task.targets.map((target,index)=>`<div class="stack-sm" style="padding:10px 0"><div class="between row-wrap"><strong>${esc(target.id)}</strong><span class="sub">${controlledStatus(target.status)}</span></div>${['waiting-for-user','prerequisite-blocked','failure'].includes(target.status)?`<button type="button" class="btn btn-sm" data-action="task-op:resolve:${task.id}:${index}" ${tasksState.running?'disabled':''}>处理此受控阻塞（不执行）</button>`:''}<details><summary class="muted">动作证据 · ${target.evidence.length}</summary><p class="muted">${esc(target.account)}</p>${target.evidence.map(item=>`<p class="muted">${esc(item.phase)} · ${esc(new Date(item.at).toLocaleString())}${item.observation?' · '+esc(item.observation.target)+' · 回执 '+(item.observation.applied?'已保存':'未观察到保存'):''}</p>`).join('')||'<p class="muted">尚未派发动作。</p>'}</details></div>`).join('')}
+                <div class="row-wrap"><button type="button" class="btn btn-primary btn-sm" data-action="task-op:run:${task.id}" ${tasksState.running||['success','cancelled'].includes(task.status)||task.targets.some(target=>target.status==='unknown')?'disabled':''}>在线发起 / 继续</button><button type="button" class="btn btn-sm" data-action="task-op:pause:${task.id}" ${tasksState.running!==task.id?'disabled':''}>暂停</button><button type="button" class="btn btn-sm" data-action="task-op:cancel:${task.id}" ${['success','cancelled'].includes(task.status)?'disabled':''} title="仅停止后续动作，已发动作无法撤回">取消剩余动作</button>${task.targets.some(target=>target.status==='unknown')?`<button type="button" class="btn btn-sm" data-action="task-op:reconcile:${task.id}" ${tasksState.running?'disabled':''}>只核对未知结果</button>`:''}<button type="button" class="btn btn-ghost btn-sm" data-action="new-controlled-attempt:${task.id}" ${tasksState.running?'disabled':''} title="按当前规则与来源建立新尝试，旧记录保留">新建关联尝试</button></div>
+              </div></details></article>`).join('')}
             </section>
 
             <!-- 右：可复用求职计划模板 -->
@@ -1587,14 +1652,14 @@ function mountWorkbench(root, ctx) {
               <div class="surface-head">
                 <div>
                   <h3>可复用求职计划</h3>
-                  <p class="sub">点击发起才运行一次，不设开关与后台定时器。</p>
+
                 </div>
               </div>
               <div>
                 ${plansState.loading?'<div class="surface-pad sub" role="status">正在载入已保存计划…</div>':plansState.records.length?plansState.records.map(plan=>{
                   const rules=rulesFor(plan);
-                  return `<article class="list-row" style="flex-direction:column;gap:10px"><div class="between row-wrap" style="width:100%"><strong>${esc(plan.name)}</strong><span class="badge warn">前提待完善</span></div><div class="sub">目标平台：${plan.platformReferences.map(x=>esc(x.platform)).join(' / ')||'待选择'}</div><div class="sub">${actionScopeText(rules.actionScope)} · 单次 ${rules.maxBatch} · 同岗跟进 ${rules.maxFollowUps} 次</div><div class="muted">${plan.overrides?'含本计划专属规则':'跟随全局规则'} · 账号、意向及资料须在运行前核对</div><div class="row-wrap"><button type="button" class="btn btn-sm" data-action="edit-plan:${plan.id}">编辑计划</button><button type="button" class="btn btn-sm btn-primary" disabled title="招聘平台执行尚未接入">在线发起本次执行</button></div></article>`;
-                }).join(''):'<div class="surface-pad sub">尚无已保存计划。可以先保存一份前提待完善的草稿。</div>'}
+                  return `<article class="list-row" style="flex-direction:column;gap:10px"><div class="between row-wrap" style="width:100%"><div class="row-wrap"><strong>${esc(plan.name)}</strong>${helpInfo('计划规则',plan.overrides?'含本计划专属规则；执行前须核对账号、意向与资料。':'跟随全局规则；执行前须核对账号、意向与资料。')}</div><span class="badge warn">前提待完善</span></div><div class="sub">目标平台：${plan.platformReferences.map(x=>esc(x.platform)).join(' / ')||'待选择'}</div><div class="sub">${actionScopeText(rules.actionScope)} · 单次 ${rules.maxBatch} · 同岗跟进 ${rules.maxFollowUps} 次</div><div class="row-wrap"><button type="button" class="btn btn-sm" data-action="edit-plan:${plan.id}">编辑计划</button><button type="button" class="btn btn-sm btn-primary" disabled title="招聘平台执行尚未接入">在线发起本次执行</button></div></article>`;
+                }).join(''):'<div class="surface-pad sub">暂无计划</div>'}
 
               </div>
             </aside>
@@ -1612,15 +1677,15 @@ function mountWorkbench(root, ctx) {
           <div class="section-title">
             <div>
               <h2>平台、简历与规则</h2>
-              <p class="sub">清晰区分浏览器状态与账号登录、按用途拆分简历来源，并独立维护工作台执行规则。</p>
+
             </div>
           </div>
 
           <div class="sub-nav">
-            <a class="btn btn-sm" href="#sec-accounts">1. Ego 与平台账号</a>
-            <a class="btn btn-sm" href="#sec-resumes">2. 附件库与个人事实</a>
-            <a class="btn btn-sm" href="#sec-sync">3. 在线简历同步与字段预览</a>
-            <a class="btn btn-sm" href="#sec-rules">4. 工作台执行规则</a>
+            <a class="btn btn-sm" href="#sec-accounts">Ego 与账号</a>
+            <a class="btn btn-sm" href="#sec-resumes">简历与事实</a>
+            <a class="btn btn-sm" href="#sec-sync">在线同步</a>
+            <a class="btn btn-sm" href="#sec-rules">执行规则</a>
           </div>
 
           <div class="stack-lg">
@@ -1628,17 +1693,15 @@ function mountWorkbench(root, ctx) {
             <section class="surface" id="sec-accounts">
               <div class="surface-head">
                 <div>
-                  <h3>1. Ego 与平台账号</h3>
-                  <p class="sub">浏览器就绪不等于平台已登录；各平台账号、求职意向与附件分别管理。</p>
+                  <h3>Ego 与账号</h3>
+                  ${helpInfo('浏览器与账号','Ego 状态与平台登录分别核对；检测、登录和重连不会启动任务。')}
                 </div>
               </div>
               <div class="surface-pad stack">
-                <div class="between row-wrap"><strong>Ego 运行环境：${esc(browserLabel())}</strong><button type="button" class="btn btn-sm" data-action="probe-browser" ${browserState.loading?'disabled':''}>${browserState.loading?'正在检测…':'重新检测浏览器'}</button></div>
-                <p class="sub">${browserState.result?.version?'已检测本机 Ego '+esc(browserState.result.version.cli)+'。':'工作台自动检测本机已安装的 Ego。'}不会自动安装或启动浏览器；版本存在不等于当前窗口与平台账号可交互。</p>
-                ${browserState.error||browserState.result?.error?`<p role="status" class="sub">${esc(browserState.error||(browserState.result.error.code==='EGO_PROBE_HEALTH_UNVERIFIED'?'已确认本机安装；连接尚未验证，发起本次前台任务时会检查实际窗口，不会凭版本直接执行。':browserState.result.error.message))}</p>`:''}
+                <div class="between row-wrap"><div class="row-wrap"><strong>Ego · ${esc(browserLabel())}</strong>${helpInfo('Ego 检测说明',(browserState.result?.version?'本机版本 '+esc(browserState.result.version.cli)+'。':'自动检测本机安装。')+'不会自动安装或启动浏览器；执行前另行核对可见窗口与账号。未就绪时打开 Ego 并完成首次引导，再重新检测。')}</div><button type="button" class="btn btn-sm" data-action="probe-browser" ${browserState.loading?'disabled':''}>${browserState.loading?'正在检测…':'重新检测浏览器'}</button></div>
+                ${browserState.error||browserState.result?.error?`<p role="status" class="sub">${esc(browserState.error||(browserState.result.error.code==='EGO_PROBE_HEALTH_UNVERIFIED'?'执行前将核对实际窗口与连接。':browserState.result.error.message))}</p>`:''}
                 <div class="row-wrap"><a class="btn btn-sm" href="https://lite.ego.app/" target="_blank" rel="noopener noreferrer">Ego 官方安装入口 ${icon('external',12)}</a><a class="btn btn-sm" href="https://github.com/citrolabs/ego-lite/blob/main/skills/ego-browser/references/install.md" target="_blank" rel="noopener noreferrer">官方启动与首次引导</a></div>
-                <p class="sub">未安装时从官方入口安装；已安装但未就绪时，在本机打开 Ego 并完成官方首次引导，保持窗口开启，再点击「重新检测浏览器」。无需在工作台填写路径或执行终端命令。</p>
-                <p class="muted">检测、登录与重连不调用模型，不会启动或恢复执行任务。每次前台执行会另外核对实际连接与可见页面。</p>
+
               </div>
               ${renderBossAccount()}
             </section>
@@ -1647,24 +1710,22 @@ function mountWorkbench(root, ctx) {
             <section class="surface" id="sec-resumes">
               <div class="surface-head">
                 <div>
-                  <h3>2. 附件简历库与已确认个人事实</h3>
-                  <p class="sub">附件投递不要求正文已解析；在线同步需要正文可读取；辅助回复仅使用下方已确认事实。</p>
+                  <h3>简历与个人事实</h3>
+                  ${helpInfo('简历用途','附件投递无需解析；在线同步需要正文；辅助回复仅使用已确认事实。平台附件可直接作为对应账号的来源，使用前须核对账号与版本。')}
                 </div>
                 <div class="row-wrap">
-                  <button type="button" class="btn btn-sm btn-primary" data-action="real-import" ${resumesState.importing||!resumesState.loaded?'disabled':''}>${icon('file',13)} ${resumesState.importing?'正在导入…':'导入本地 PDF / Word'}</button>
+                  <button type="button" class="btn btn-sm btn-primary" data-action="real-import" ${resumesState.importing||!resumesState.loaded?'disabled':''}>${icon('file',13)} ${resumesState.importing?'正在导入…':'导入本地 PDF / Word'}</button>${helpInfo('附件保存范围','PDF / DOC / DOCX，最多 10 MiB。原件保存至当前 DSH 配置，跨工作空间共享，其他配置隔离；导入不会发送到招聘平台。')}
                   <button type="button" class="btn btn-sm" data-action="reload-resumes">重新载入附件</button>
                   <input type="file" id="real-resume-input" accept=".pdf,.doc,.docx" hidden />
                 </div>
               </div>
               <div class="surface-pad stack">
-                <p class="save-scope">导入的原文件保存至当前 DSH 配置内，各工作空间共享；其他配置隔离。最多 10 MiB，仅保存在 DSH，不向招聘平台发送。</p>
                 ${resumesState.error?`<div role="alert" class="field-error">${esc(resumesState.error)}</div>`:''}
                 ${resumesState.message?`<div role="status" class="sub">${esc(resumesState.message)}</div>`:''}
                 ${resumesState.appendTo?`<div class="banner info">正在为「${esc(resumesState.appendTo.name)}」导入下一版本；旧 v${resumesState.appendTo.version} 引用继续保留。</div>`:''}
                 <div class="stack-sm">
-                  ${resumesState.loading?'<div class="sub">正在载入附件元数据…</div>':resumesState.records.filter(x=>x.origin==='workbench-upload').map(record=>`<div class="between row-wrap" style="padding:12px 0;border-bottom:1px solid var(--dsw-alias-border-l1)"><div class="grow"><strong>${esc(record.name)} · v${record.version}</strong><div class="muted">工作台原件 · ${record.bytes} 字节 · ${esc(new Date(record.createdAt).toLocaleString())}</div><div class="row-wrap" style="margin-top:5px"><span class="badge ok">原文件已保存</span><span class="badge">正文与事实独立核对</span></div><div class="muted" style="margin-top:5px;overflow-wrap:anywhere">SHA-256 ${esc(record.contentDigest.replace('sha256:',''))}</div></div><button type="button" class="btn btn-sm" data-action="parse-resume:${record.id}:${record.version}" ${materialsState.busy?'disabled':''}>解析正文草稿</button><button type="button" class="btn btn-sm" data-action="append-resume:${record.id}:${record.version}" ${resumesState.importing?'disabled':''}>导入新版本</button></div>`).join('')||'<p class="sub">尚未导入工作台原件。平台附件可直接作为对应账号来源；真实账号读取尚待平台接入工单。</p>'}
+                  ${resumesState.loading?'<div class="sub">正在载入附件元数据…</div>':resumesState.records.filter(x=>x.origin==='workbench-upload').map(record=>`<div class="between row-wrap" style="padding:12px 0;border-bottom:1px solid var(--dsw-alias-border-l1)"><div class="grow"><strong>${esc(record.name)} · v${record.version}</strong><div class="muted">工作台原件 · ${record.bytes} 字节 · ${esc(new Date(record.createdAt).toLocaleString())}</div><details class="content-disclosure"><summary class="muted">原件校验</summary><p class="muted">原文件已保存 · 正文与事实独立核对</p><p class="muted">SHA-256 ${esc(record.contentDigest.replace('sha256:',''))}</p></details></div><button type="button" class="btn btn-sm" data-action="parse-resume:${record.id}:${record.version}" ${materialsState.busy?'disabled':''}>解析正文草稿</button><button type="button" class="btn btn-sm" data-action="append-resume:${record.id}:${record.version}" ${resumesState.importing?'disabled':''}>导入新版本</button></div>`).join('')||'<p class="sub">暂无工作台简历</p>'}
                 </div>
-                <div class="sub">工作台附件、平台账号附件、在线简历与个人事实分别管理；附件存在不等于正文可读或事实已确认。平台附件不强制下载或重新上传，使用前须核对原账号与版本。</div>
 
                 <hr class="divider" style="margin:2px 0" />
 
@@ -1676,8 +1737,8 @@ function mountWorkbench(root, ctx) {
             <section class="surface" id="sec-sync">
               <div class="surface-head">
                 <div>
-                  <h3>3. 在线简历同步（含字段映射预览）</h3>
-                  <p class="sub">按选定来源填写平台在线表单，保留来源未涉及的字段；此开关不影响「岗位与投递」的附件选择。</p>
+                  <h3>在线简历同步 <span class="badge">模拟</span></h3>
+                  ${helpInfo('在线同步说明','当前为模拟配置。按选定来源填写在线表单，保留来源未涉及的字段。来源开关只影响在线同步，不改变附件投递选择。')}
                 </div>
                 <div class="row">
                   <span style="font-size:13px">优先使用工作台简历</span>
@@ -1685,7 +1746,7 @@ function mountWorkbench(root, ctx) {
                 </div>
               </div>
 
-              <div>
+              <details class="surface-pad content-disclosure"><summary>配置来源与预览字段</summary><div>
                 ${PLATFORMS.map(p => {
                   const acc = state.accounts[p];
                   const resolved = resolveOnlineSyncSource(p);
@@ -1700,8 +1761,8 @@ function mountWorkbench(root, ctx) {
                           <span class="badge ${resolved.issue ? 'warn' : 'ok'}">${resolved.issue ? '需补齐前提' : '可发起同步'}</span>
                         </label>
                         <div class="row-wrap">
-                          <button type="button" class="btn btn-sm btn-ghost" data-action="toggle-sync-diff:${p}">${diffOpen ? '收起字段预览' : '预览字段映射与保留规则'}</button>
-                          <button type="button" class="btn btn-sm" data-action="start-sync-single:${p}" ${resolved.issue || busy ? 'disabled' : ''}>单独同步此平台（模拟）</button>
+                          <button type="button" class="btn btn-sm btn-ghost" data-action="toggle-sync-diff:${p}">${diffOpen ? '收起字段预览' : '字段策略'}</button>
+                          <button type="button" class="btn btn-sm" data-action="start-sync-single:${p}" ${resolved.issue || busy ? 'disabled' : ''}>模拟同步</button>
                         </div>
                       </div>
 
@@ -1745,13 +1806,13 @@ function mountWorkbench(root, ctx) {
               </div>
 
               <div class="surface-pad between row-wrap" style="border-top:1px solid var(--dsw-alias-border-l1)">
-                <span class="sub">已勾选 ${state.syncSelectedPlatforms.length} 个平台，其中 <strong class="num">${syncReadyList.length}</strong> 个满足同步条件；发起后在前台串行执行。</span>
-                <button type="button" class="btn btn-primary" data-action="start-sync-batch" ${syncReadyList.length === 0 || busy ? 'disabled' : ''}>${icon('play', 13)} 发起所选平台同步（模拟）</button>
-              </div>
+                <span class="sub">已选 ${state.syncSelectedPlatforms.length} 个 · 可同步 ${syncReadyList.length} 个</span>
+                <button type="button" class="btn btn-primary" data-action="start-sync-batch" ${syncReadyList.length === 0 || busy ? 'disabled' : ''}>${icon('play', 13)} 模拟同步所选平台</button>
+              </div></details>
             </section>
 
             <section class="surface surface-pad stack" id="sec-rules">
-              <div class="between row-wrap"><div><h3>工作台执行规则</h3><p class="sub">独立于平台意向；保存后用于后续计划，不发起执行。</p></div><span class="badge">真实 DSH 保存</span></div>
+              <div class="between row-wrap"><div><h3>工作台执行规则</h3></div>${helpInfo('规则保存范围','独立于平台意向，保存后用于后续计划，不会执行。保存至当前 DSH 配置，跨工作空间共享，其他配置隔离。薪资、到岗和面试时间的新承诺始终由本人决定。')}</div>
               ${plansState.error?`<div role="alert" class="field-error">${esc(plansState.error)}</div>`:''}
               ${plansState.message?`<div role="status" class="sub">${esc(plansState.message)}</div>`:''}
               ${plansState.rulesDraft?`<div class="field-grid">
@@ -1761,8 +1822,7 @@ function mountWorkbench(root, ctx) {
                 <label class="field">排除条件（逗号分隔）<input class="input" aria-label="排除条件" value="${esc(plansState.rulesDraft.exclusions.join(', '))}" data-input="saved-rule:exclusions" /></label>
                 <label class="field field-wide">回复规则（每行一条）<textarea class="textarea" aria-label="回复规则" data-input="saved-rule:replyRules">${esc(plansState.rulesDraft.replyRules.join('\n'))}</textarea></label>
               </div>`:'<p class="sub">正在载入规则…</p>'}
-              <p class="sub">涉及薪资、到岗日期和面试时间的新承诺始终转交本人决定。</p>
-              <p class="save-scope">保存至当前 DSH 配置内，各工作空间共享；其他配置隔离。</p>
+
               <div class="row-wrap"><button type="button" class="btn btn-primary" data-action="save-rules" ${!plansState.loaded||plansState.saving?'disabled':''}>保存工作台规则</button><button type="button" class="btn" data-action="reload-plans">重新载入核对</button></div>
             </section>
           </div>
@@ -1782,6 +1842,7 @@ function mountWorkbench(root, ctx) {
         const focusAction=focused?.getAttribute('data-action');
         const selection=focusKey&&typeof focused.selectionStart==='number'?[focused.selectionStart,focused.selectionEnd]:null;
         const scroll=root.querySelector('#main-scroll')?.scrollTop||0;
+        const tabScroll=root.querySelector('.jw-tabs')?.scrollLeft||0;
         const pendingCount = todayState.items.filter(item=>!item.deferred).length;
         const tabs = [
           { id: 'today', label: '今日推进', icon: 'today', count: pendingCount },
@@ -1801,7 +1862,6 @@ function mountWorkbench(root, ctx) {
           settings: renderSettings
         }[state.tab]();
 
-
         app.innerHTML = `
           <header class="jw-header">
             <div class="jw-header-top">
@@ -1814,12 +1874,6 @@ function mountWorkbench(root, ctx) {
                 </div>
               </div>
 
-              <div class="jw-header-actions">
-
-                <button type="button" class="btn btn-sm btn-primary" data-action="${state.setupCompleted ? 'goto-tab:tasks' : 'goto-tab:settings'}">
-                  ${state.setupCompleted ? icon('play', 13) + ' 查看计划与任务' : '继续基础设置'}
-                </button>
-              </div>
             </div>
 
             ${renderLiveBar()}
@@ -1829,7 +1883,7 @@ function mountWorkbench(root, ctx) {
                 <button type="button" id="jw-tab-${t.id}" class="jw-tab" role="tab" aria-controls="jw-panel" tabindex="${state.tab===t.id?0:-1}" aria-selected="${state.tab === t.id}" data-action="goto-tab:${t.id}">
                   ${icon(t.icon, 15)}
                   <span>${t.label}</span>
-                  ${t.count != null ? `<span class="jw-tab-count">${t.count}</span>` : ''}
+                  ${t.count > 0 ? `<span class="jw-tab-count">${t.count}</span>` : ''}
                 </button>
               `).join('')}
             </nav>
@@ -1846,16 +1900,17 @@ function mountWorkbench(root, ctx) {
             </div>
           </main>
 
-          <footer class="jw-footer-bar">
-            <span>资料、岗位与独立回执保存至 DSH · 对外动作须核对本次范围</span>
-            <span>平台意向优先 · 来源按版本选择 · 可见前台执行</span>
-          </footer>
         `;
 
         for(const editor of root.querySelectorAll('.reply-card textarea'))fitQueueEditor(editor);
         if(focusKey){const next=[...root.querySelectorAll('[data-input]')].find(el=>el.getAttribute('data-input')===focusKey);if(next){next.focus({preventScroll:true});if(selection)next.setSelectionRange(...selection);}}
         if(!focusKey&&focusAction){const next=[...root.querySelectorAll('[data-action]')].find(el=>el.getAttribute('data-action')===focusAction);next?.focus({preventScroll:true});}
         const sc=root.querySelector('#main-scroll');if(sc)sc.scrollTop=scroll;
+        const nav=root.querySelector('.jw-tabs'),selectedTab=nav.querySelector('[aria-selected="true"]');
+        nav.scrollLeft=tabScroll;
+        const navBox=nav.getBoundingClientRect(),tabBox=selectedTab.getBoundingClientRect();
+        if(tabBox.right>navBox.right)nav.scrollLeft+=tabBox.right-navBox.right;
+        else if(tabBox.left<navBox.left)nav.scrollLeft-=navBox.left-tabBox.left;
         scheduleTaskEngine();
       }
 
@@ -1937,7 +1992,7 @@ function mountWorkbench(root, ctx) {
       }
 
       root.addEventListener('click', (e) => {
-        const anchor=e.target.closest('a[href^="#sec-"]');if(anchor){e.preventDefault();root.querySelector(anchor.getAttribute('href'))?.scrollIntoView({block:'start'});return;}
+        const anchor=e.target.closest('a[href^="#sec-"]');if(anchor){e.preventDefault();scrollToContent(root.querySelector(anchor.getAttribute('href')));return;}
         if (e.target.closest('[data-stop-click]')) return;
         const btn = e.target.closest('[data-action]');
         if (!btn) return;
@@ -1960,7 +2015,7 @@ function mountWorkbench(root, ctx) {
         if(cmd==='application-select'){applicationState.active=parts[1];render();return;}
         if(cmd==='application-detail'){applicationOperation('detail',{jobId:parts[1]});return;}
         if(cmd==='application-end'){applicationOperation('end',{jobId:parts[1],ended:parts[2]==='true'});return;}
-        if(cmd==='application-review'){applicationState.confirm=parts[1];applicationState.approved=false;render();root.querySelector('#application-confirm')?.scrollIntoView({block:'start'});return;}
+        if(cmd==='application-review'){applicationState.confirm=parts[1];applicationState.approved=false;render();scrollToContent(root.querySelector('#application-confirm'));return;}
         if(cmd==='application-prepare'){const [id,version]=applicationState.attachment.split(':');applicationOperation('prepare',{id:crypto.randomUUID(),jobIds:applicationState.selected,actions:applicationState.actions,...(id?{attachment:{id,version:Number(version)}}:{})});return;}
         if(cmd==='application-run'){const record=applicationState.runs.find(item=>item.id===parts[1]);if(record&&applicationState.approved)applicationOperation('run',{id:record.id,expectedRevision:record.revision,confirmed:true});return;}
         if(cmd==='application-reconcile'){applicationOperation('reconcile',{id:parts[1]});return;}
@@ -1971,15 +2026,14 @@ function mountWorkbench(root, ctx) {
         if(cmd==='boss-open'){bossOperation('open');return;}
         if(cmd==='boss-read'){bossOperation('read');return;}
         if(cmd==='boss-select'){bossOperation('select');return;}
-        if(cmd==='material-basis'){selectMaterial(parts[1],parts[2]);root.querySelector('[data-input="material-text"]')?.scrollIntoView({block:'start'});return;}
+        if(cmd==='material-basis'){selectMaterial(parts[1],parts[2]);scrollToContent(root.querySelector('[data-input="material-text"]'));return;}
         if(cmd==='material-new'){materialsState.editor={id:crypto.randomUUID(),version:0,text:'',sourceLabel:''};materialsState.error='';materialsState.confirmed=false;render();return;}
         if(cmd==='parse-resume'){materialOperation('parse',{id:crypto.randomUUID(),reference:{id:parts[1],version:Number(parts[2])}});return;}
         if(cmd==='material-save'){const editor=materialsState.editor;if(editor)materialOperation('save',{id:editor.id,expectedVersion:editor.version,text:editor.text,...(!editor.version?{sourceLabel:editor.sourceLabel}:{})});return;}
         if(cmd==='material-confirm'){const editor=materialsState.editor;if(editor&&materialsState.confirmed)materialOperation('confirm',{id:crypto.randomUUID(),expectedVersion:0,material:{id:editor.id,version:editor.version},label:materialsState.label,value:materialsState.value,scope:{purpose:materialsState.purpose,platform:materialsState.platform,context:materialsState.context},supersedes:materialsState.supersedes,confirmed:true});return;}
         if(cmd==='material-withdraw'){materialOperation('withdraw',{id:parts[1],expectedVersion:Number(parts[2])});return;}
-        if(cmd==='today-go'){const item=todayState.items.find(item=>item.key===parts.slice(1).join(':'));if(item){state.tab=item.tab;if(item.runId){applicationState.environment=item.environment;applicationState.confirm=item.runId;applicationState.approved=false;applicationState.active=applicationState.runs.find(run=>run.id===item.runId)?.targets[0]?.jobId;}if(item.conversationId){conversationState.environment=item.environment;conversationState.filter='all';conversationState.open.add(item.conversationId);}if(item.materialId){const versions=materialsState.materials.filter(value=>value.id===item.materialId).sort((left,right)=>right.version-left.version);if(versions[0])materialsState.editor={...versions[0]};}render();root.querySelector('#'+item.anchor)?.scrollIntoView({block:'start'});}return;}
+        if(cmd==='today-go'){const item=todayState.items.find(item=>item.key===parts.slice(1).join(':'));if(item){state.tab=item.tab;if(item.runId){applicationState.environment=item.environment;applicationState.confirm=item.runId;applicationState.approved=false;applicationState.active=applicationState.runs.find(run=>run.id===item.runId)?.targets[0]?.jobId;}if(item.conversationId){conversationState.environment=item.environment;conversationState.filter='all';conversationState.open.add(item.conversationId);}if(item.materialId){const versions=materialsState.materials.filter(value=>value.id===item.materialId).sort((left,right)=>right.version-left.version);if(versions[0])materialsState.editor={...versions[0]};}render();scrollToContent(root.querySelector('#'+item.anchor));}return;}
         if(cmd==='today-defer'){const item=todayState.items.find(item=>item.key===parts.slice(1).join(':'));if(item)callHost('today/remind',{key:item.key,basis:item.basis,deferred:!item.deferred}).then(items=>{if(!disposed){todayState.items=items;render();}}).catch(error=>{if(!disposed){todayState.error=error.message;render();}});return;}
-
 
         if (cmd === 'goto-tab') {
           state.tab = parts[1];
@@ -2480,7 +2534,6 @@ function mountWorkbench(root, ctx) {
         if(cmd==='boss-confirm'){bossState.confirmed=el.checked;render();return;}
         if(cmd==='boss-intent'){bossState.intentKey=el.value;return;}
 
-
         if (cmd === 'job-platform') {
           state.jobFilterPlatform = el.value;
           state.selectedJobIds = [];
@@ -2547,7 +2600,6 @@ function mountWorkbench(root, ctx) {
         if(cmd==='material-text'){if(materialsState.editor)materialsState.editor.text=el.value;materialsState.confirmed=false;const button=root.querySelector('[data-action="material-confirm"]');if(button)button.disabled=true;return;}
         if(cmd==='material-source'){if(materialsState.editor)materialsState.editor.sourceLabel=el.value;return;}
         if(['material-label','material-value','material-context'].includes(cmd)){materialsState[cmd.split('-')[1]]=el.value;materialsState.confirmed=false;const button=root.querySelector('[data-action="material-confirm"]');if(button)button.disabled=true;return;}
-
 
         if (cmd === 'job-search') {
           state.jobSearch = el.value;
