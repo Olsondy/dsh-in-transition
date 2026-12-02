@@ -39,6 +39,13 @@ window.__ModuleLoader__.load({
     .muted { color: var(--dsw-alias-label-muted); font-size: 12px; }
     .prose { max-width: 68ch; }
     .jw-scroll a { color: var(--dsw-alias-brand-primary); text-underline-offset: 3px; }
+    .source-text { max-height:240px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; }
+    .sync-entry { padding-top:12px; border-top:1px solid var(--dsw-alias-border-l1); }
+    .sync-value { min-width:150px; max-width:320px; white-space:pre-wrap; overflow-wrap:anywhere; }
+    #sec-sync .textarea { min-height:68px; }
+    #sec-sync .select { max-width:100%; }
+    #sec-sync th:first-child, #sec-sync td:first-child { min-width:120px; }
+    #sec-sync .row-wrap>strong { min-width:0; overflow-wrap:anywhere; }
     .jobs-split { margin-top: 16px; }
     #application-confirm { margin-top: 20px; }
 
@@ -1560,7 +1567,7 @@ function mountWorkbench(root, ctx) {
         const runs=s.runs.filter(item=>item.environment===s.environment),proposal=runs.find(item=>item.id===s.confirm),source=proposal&&resumesState.records.find(item=>item.id===proposal.basis.attachment?.id&&item.version===proposal.basis.attachment?.version);
         return `<div class="section-title"><div><h2>岗位与投递</h2></div><div class="row-wrap"><button class="btn btn-sm" data-action="application-reload">刷新记录</button><button class="btn btn-sm btn-primary" data-action="application-collect" ${s.busy?'disabled':''}>读取 BOSS 岗位</button></div></div>
         <div class="intent-strip"><div class="intent-item"><div class="grow"><div class="row-wrap">${platformTag(s.environment==='controlled'?'受控合成':'BOSS 直聘')}<span class="badge ${s.environment==='controlled'?'warn':account?.identityConfirmedAt?'ok':'warn'}">${s.environment==='controlled'?'合成账号':account?.identityConfirmedAt?'身份已确认':'身份待本人核对'}</span></div><p class="sub" style="margin-top:4px">${s.environment==='controlled'?'合成职位 · 合成城市 · 面议':esc(intent?Object.entries(intent).filter(([key])=>key!=='key').map(([,value])=>value).join(' · '):'尚未选择求职意向')}</p></div><button class="btn btn-sm" data-action="goto-tab:settings">核对平台与规则</button></div></div>
-        <details class="surface surface-pad" ${s.environment==='controlled'?'open':''}><summary>验收环境与故障场景</summary><div class="row-wrap"><label>数据环境 <select class="select" data-change="application-environment"><option value="live" ${s.environment==='live'?'selected':''}>真实 BOSS</option><option value="controlled" ${s.environment==='controlled'?'selected':''}>受控合成页面</option></select></label><label>受控故障 <select class="select" data-change="application-mode">${[['none','正常'],['lost-ack','回执丢失'],['failure','动作失败'],['account-change','账号变化']].map(([key,label])=>`<option value="${key}" ${s.mode===key?'selected':''}>${label}</option>`).join('')}</select></label></div><p class="muted">受控页面只写本机合成回执；切换不会发送或启动任务。</p></details>
+        <details class="surface surface-pad" ${s.environment==='controlled'?'open':''}><summary>验收环境与故障场景</summary><div class="row-wrap"><label>数据环境 <select class="select" data-change="application-environment"><option value="live" ${s.environment==='live'?'selected':''}>真实 BOSS</option><option value="controlled" ${s.environment==='controlled'?'selected':''}>受控合成页面</option></select></label><label>受控故障 <select class="select" data-change="application-mode">${[['none','正常'],['lost-ack','回执丢失'],['lost-ack-no-save','未保存且回执丢失'],['failure','动作失败'],['account-change','账号变化']].map(([key,label])=>`<option value="${key}" ${s.mode===key?'selected':''}>${label}</option>`).join('')}</select></label></div><p class="muted">受控页面只写本机合成回执；切换不会发送或启动任务。</p></details>
         ${s.error?`<div class="banner warn" role="alert">${esc(s.error)}</div>`:''}${s.busy?'<p class="sub" role="status">正在处理本次前台操作，请保持 Ego 页面可见…</p>':''}
         <div class="jobs-split"><section class="surface"><div class="surface-head"><h3>已读取岗位 · ${jobs.length}</h3>${helpInfo('读取范围','最多读取当前页 20 个岗位。查看详情不会勾选投递目标。')}</div><div class="table-wrap"><table><thead><tr><th>选择</th><th>职位 / 公司</th><th>薪资 / 地点</th></tr></thead><tbody>${jobs.map(item=>`<tr class="${item.id===job?.id?'selected':''}"><td><input type="checkbox" aria-label="选择 ${esc(item.title)}" data-change="application-target:${item.id}" ${s.selected.includes(item.id)?'checked':''} ${item.ended?'disabled':''}></td><td><button class="job-title-btn" data-action="application-select:${item.id}">${esc(item.title)}</button><div class="row-wrap" style="gap:6px"><span class="job-company">${esc(item.company||'公司未读出')}</span>${item.ended?'<span class="badge muted">机会已结束</span>':''}</div></td><td><div class="job-salary">${esc(item.salary)}</div><p class="muted">${esc(item.location)}</p></td></tr>`).join('')||`<tr><td colspan="3"><p class="sub">${s.loaded?'暂无岗位，先读取 BOSS 岗位':'正在载入…'}</p></td></tr>`}</tbody></table></div>
         <div class="surface-pad stack-sm"><h3>本次投递 · ${s.selected.length} 个岗位</h3><div class="row-wrap">${['contact','online','attachment'].map(kind=>`<label><input type="checkbox" data-change="application-action:${kind}" ${s.actions.includes(kind)?'checked':''}> ${actionLabel(kind)}</label>`).join('')}</div><label>本次附件版本<select class="select" data-change="application-source"><option value="">请选择，不自动替换</option>${sources.map(item=>`<option value="${item.id}:${item.version}" ${s.attachment===item.id+':'+item.version?'selected':''}>${esc((item.origin==='workbench-upload'?'工作台':'BOSS 账号')+' · '+item.name+' · v'+item.version+(item.selection?' · '+item.selection.description:''))}</option>`).join('')}</select></label><div class="row-wrap"><button class="btn btn-sm" data-action="application-attachments" ${s.busy?'disabled':''}>读取 BOSS 附件引用</button><button class="btn btn-primary" data-action="application-prepare" ${s.busy||!s.selected.length||!s.actions.length?'disabled':''}>核对本次投递范围</button></div>${helpInfo('附件与执行范围','附件投递无需解析正文。核对本次范围后，仍须明确确认才能执行。')}
@@ -1765,6 +1772,50 @@ function mountWorkbench(root, ctx) {
       }
 
       /* -------------------- Tab 6: 平台、简历与规则 -------------------- */
+      const onlineState={loaded:false,busy:false,error:'',environment:'live',preferences:{},tasks:[],mappings:[],draft:null,source:null,mapping:null,observed:null,deletions:[],selected:null,confirmed:false,configured:false,mode:'normal',running:null};
+      const onlineScope=()=>({environment:onlineState.environment,accountRecordId:onlineState.environment==='controlled'?controlledAccountId:latestBoss()?.id});
+      async function loadOnline(){try{const value=await callHost('online/list',{});if(!disposed){Object.assign(onlineState,value,{loaded:true});if(!onlineState.draft)onlineState.draft=structuredClone(value.preferences[onlineState.environment]);render();}}catch(error){if(!disposed){onlineState.error=error.message;render();}}}
+      async function onlineOperation(operation,payload){
+        const s=onlineState;if(s.busy)return;s.busy=true;s.error='';s.confirmed=false;if(operation==='run')s.running=payload.id;render();
+        try{
+          if(s.environment==='controlled'&&!s.configured&&operation!=='configure'){await callHost('online/configure',{mode:'normal'});s.configured=true;}
+          if(disposed)return;
+          if(['source','catalog','inspect','prepare'].includes(operation)){
+            if(!onlineScope().accountRecordId)throw Error('请先读取 BOSS 账号。');
+            if(operation==='source'){const saved=await callHost('online/savePreferences',{environment:s.environment,expectedRevision:s.preferences[s.environment].revision,value:{preferWorkbench:s.draft.preferWorkbench,bossOverride:s.draft.bossOverride,workbench:s.draft.workbench,platform:s.draft.platform}});s.preferences[s.environment]=saved;s.draft=structuredClone(saved);}
+            payload=operation==='prepare'?{id:crypto.randomUUID(),...onlineScope(),deletions:s.deletions,...(s.observed?{observationId:s.observed.id}:{})}:onlineScope();
+          }
+          const result=await callHost('online/'+operation,payload||{});if(disposed)return;
+          if(operation==='configure'){s.configured=true;s.observed=null;}
+          if(operation==='source'){s.source=result;s.mapping=structuredClone(result.mapping);}
+          if(operation==='mapping'&&s.mapping)s.mapping=result;
+          if(operation==='inspect'){s.observed=result;s.deletions=[];}
+          if(['prepare','decide','run','reconcile','resolveUnknown','recompare'].includes(operation))s.selected=result.id;
+          if(operation==='catalog')await loadResumes();await loadOnline();await loadToday();
+        }catch(error){if(!disposed)s.error=error.message;}
+        finally{if(!disposed){s.busy=false;s.running=null;render();}}
+      }
+      const onlineGroup=group=>({fields:'基本字段',work:'工作经历',projects:'项目经历'}[group]);
+      const onlineField=key=>({name:'姓名',advantage:'个人优势',organization:'组织 / 公司',title:'职位 / 项目名称',start:'开始时间',end:'结束时间',description:'内容'}[key]||key);
+      const onlineValue=value=>typeof value==='string'?value:value?Object.entries(value).filter(([key])=>!['id','sourceId'].includes(key)).map(([,value])=>value).join(' · '):'未核实 / 无匹配条目';
+      function onlineSourceLabel(source){if(source.kind==='workbench'){const material=materialsState.materials.find(item=>item.id===source.reference.id&&item.version===source.reference.version);return '资料 v'+source.reference.version+' / 原附件 v'+source.attachment.version+(material?.source.observedAt?' · '+new Date(material.source.observedAt).toLocaleString():'');}const record=resumesState.records.find(item=>item.id===source.reference.id&&item.version===source.reference.version);return 'BOSS 引用 v'+source.reference.version+(record?.selection?.description?' · '+record.selection.description:'');}
+      function renderOnlineSync(){
+        const s=onlineState,p=s.draft,kind=p&&(p.bossOverride==='default'?(p.preferWorkbench?'workbench':'platform'):p.bossOverride),task=s.tasks.find(item=>item.id===s.selected)||s.tasks.find(item=>item.environment===s.environment),sources=materialsState.materials.filter(item=>item.source.kind==='attachment'),platforms=resumesState.records.filter(item=>item.origin==='platform-attachment'&&item.accountId===onlineScope().accountRecordId),status=value=>({prepared:'待确认',running:'同步中',finished:'已核对',partial:'部分保存',paused:'已暂停',cancelled:'已取消',unknown:'结果未知',pending:'待保存',sending:'派发中',success:'已核对',existing:'已符合',kept:'保留平台',blocked:'待处理'}[value]||value);
+        return `<section class="surface" id="sec-sync"><div class="surface-head"><div class="row-wrap"><h3>在线简历同步</h3>${helpInfo('在线同步边界','仅更新本次确认的在线字段与条目；不替换附件、改意向或向招聘方发送。来源与映射变更仅用于新尝试，已有任务按其快照保存。')}</div><select class="select" aria-label="在线同步验收环境" data-change="online-environment" ${s.busy?'disabled':''}><option value="live" ${s.environment==='live'?'selected':''}>BOSS 实号只读</option><option value="controlled" ${s.environment==='controlled'?'selected':''}>受控合成</option></select><button class="btn btn-sm btn-ghost" aria-label="重新载入在线同步记录" title="重新载入在线同步记录" data-action="online-reload">${icon('refresh',14)}</button></div><div class="surface-pad stack-sm">
+        ${s.error?`<p class="field-error" role="alert">${esc(s.error)}</p>`:''}
+        ${p?`<div class="between row-wrap"><label class="check-label"><input type="checkbox" data-change="online-prefer" ${p.preferWorkbench?'checked':''}> 优先使用工作台简历</label><label class="field">BOSS 来源<select class="select" data-change="online-override">${[['default','跟随默认'],['workbench','工作台附件'],['platform','BOSS 已有附件']].map(([value,label])=>`<option value="${value}" ${p.bossOverride===value?'selected':''}>${label}</option>`).join('')}</select></label></div>
+        <label class="field">${kind==='workbench'?'工作台正文版本':'BOSS 附件版本'}<select class="select" aria-label="在线同步来源版本" data-change="online-reference"><option value="">请选择确切版本</option>${(kind==='workbench'?sources:platforms).map(item=>`<option value="${item.id}:${item.version}" ${(kind==='workbench'?p.workbench:p.platform)?.id===item.id&&(kind==='workbench'?p.workbench:p.platform)?.version===item.version?'selected':''}>${esc((item.source?.name||item.name)+' · '+(kind==='workbench'?'资料':'附件')+' v'+item.version+(kind==='workbench'?' / 原附件 v'+item.source.reference.version+' · '+new Date(item.source.observedAt).toLocaleString():'')+(item.selection?' · '+item.selection.description:''))}</option>`).join('')}</select></label><div class="row-wrap"><button class="btn" data-action="online-source" ${s.busy?'disabled':''}>读取来源正文</button><button class="btn btn-sm" data-action="online-catalog" ${s.busy?'disabled':''}>读取 BOSS 附件引用</button><button class="btn btn-sm" data-action="online-inspect" ${s.busy?'disabled':''}>只读查看平台现状</button></div>`:'<p class="sub">正在载入…</p>'}
+        ${s.environment==='controlled'?`<details class="content-disclosure"><summary>受控情形</summary><div class="row-wrap"><select class="select" aria-label="在线同步受控情形" data-change="online-mode">${[['normal','正常'],['reset','重置合成平台'],['lost-ack','回执丢失'],['fail-next','首项保存失败'],['partial-failure','第二项保存失败'],['external-edit','本人改动平台'],['duplicate','重复经历'],['missing-required','缺少必填项'],['verification','平台验证']].map(([value,label])=>`<option value="${value}" ${s.mode===value?'selected':''}>${label}</option>`).join('')}</select><button class="btn btn-sm" data-action="online-configure" ${s.busy?'disabled':''}>应用受控情形</button></div></details>`:'<p class="field-error">实际 BOSS 保存入口待核实；当前仅支持只读比较。</p>'}
+        ${s.source&&s.mapping?`<div class="row-wrap"><strong>${esc(s.source.name)}</strong><span class="badge">${esc(onlineSourceLabel(s.source))}</span><span class="badge">${s.mapping.reviewed?'映射已核对':'映射待核对'}</span></div><details class="content-disclosure"><summary>来源正文与字段映射</summary><div class="stack-sm"><pre class="source-text">${esc(s.source.text)}</pre><div class="field-grid">${['name','advantage'].map(key=>`<label class="field">${onlineField(key)}<textarea class="textarea" aria-label="同步来源${onlineField(key)}" data-input="online-field:${key}" maxlength="6000">${esc(s.mapping.content.fields[key]||'')}</textarea></label>`).join('')}</div>${['work','projects'].map(group=>`<section class="stack-sm"><div class="between row-wrap"><h4>${onlineGroup(group)}</h4><button class="btn btn-sm" data-action="online-add:${group}">添加映射</button></div>${s.mapping.content[group].map(item=>`<div class="sync-entry"><div class="field-grid">${['organization','title','start','end','description'].map(key=>`<label class="field">${onlineField(key)}<textarea class="textarea" data-input="online-entry:${group}:${item.sourceId}:${key}" maxlength="6000">${esc(item[key])}</textarea></label>`).join('')}</div><button class="btn btn-sm btn-ghost" data-action="online-remove:${group}:${item.sourceId}" title="仅移除本次来源映射，不删除平台经历">移除此映射</button></div>`).join('')}</section>`).join('')}<button class="btn" data-action="online-mapping" ${s.busy?'disabled':''}>核对并保存映射</button></div></details><button class="btn btn-primary" data-action="online-prepare" ${s.busy||!s.mapping.reviewed?'disabled':''}>读取平台并比较</button>`:''}
+        ${s.observed?`<details class="content-disclosure"><summary>平台当前内容 ${s.observed.snapshot.readable?'':'· 部分未核实'}</summary><div class="stack-sm">${Object.entries(s.observed.snapshot.fields).map(([key,value])=>`<p><strong>${esc(onlineField(key))}</strong> ${esc(value)}</p>`).join('')}${['work','projects'].map(group=>s.observed.snapshot[group].map(entry=>`<div><strong>${onlineGroup(group)}</strong><p>${esc(onlineValue(entry))}</p><label class="check-label"><input type="checkbox" data-change="online-delete:${group}:${entry.id}" ${s.deletions.some(item=>item.group===group&&item.targetId===entry.id)?'checked':''}> 请求移除此平台条目</label></div>`).join('')).join('')}</div></details>`:''}
+        ${s.tasks.some(item=>item.environment===s.environment)?`<label class="field">同步记录<select class="select" aria-label="在线同步记录" data-change="online-task">${s.tasks.filter(item=>item.environment===s.environment).map(item=>`<option value="${item.id}" ${task?.id===item.id?'selected':''}>${new Date(item.createdAt).toLocaleString()} · ${status(item.state)} · ${esc(item.basis.source.name)}</option>`).join('')}</select></label>`:''}
+        ${task&&task.environment===s.environment?renderOnlineTask(task,status):''}</div></section>`;
+      }
+      function renderOnlineTask(task,status){const s=onlineState,unresolved=task.operations.some(op=>op.decision&&!op.decision.resolved),unknown=task.operations.some(op=>['unknown','sending'].includes(op.status));return `<div class="stack-sm" id="online-${task.id}"><div class="between row-wrap"><div class="row-wrap"><h4>本次同步</h4><span class="badge">${esc(status(task.state))}</span><span class="sub">${esc(task.basis.source.name)} · ${esc(onlineSourceLabel(task.basis.source))} · 映射 v${task.basis.mapping.revision}</span></div>${s.running===task.id?`<button class="btn btn-sm" data-action="online-stop:${task.id}">停止后续保存</button>`:''}</div>
+        <div class="table-wrap" role="region" aria-label="在线简历差异，可横向滚动查看全部列" tabindex="0"><table><thead><tr><th>字段 / 条目</th><th>当前平台</th><th>所选来源</th><th>回执 / 决定</th></tr></thead><tbody>${task.operations.map(op=>`<tr><td>${esc(op.group==='fields'?'':onlineGroup(op.group))} ${esc(op.key?onlineField(op.key):op.value?.title||op.before?.title||'区域')} ${op.action==='delete'?'<strong>请求删除</strong>':''}</td><td class="sync-value">${esc(op.decision?.kind==='ambiguous'&&!op.targetId?op.candidates.length+' 条候选，待选择':onlineValue(op.before))}</td><td class="sync-value">${esc(op.action==='delete'?'移除此条目':onlineValue(op.value))}</td><td><span class="badge" title="${esc(op.receipt)}">${esc(op.decision&&!op.decision.resolved?(op.decision.kind==='required'?'待补齐':op.decision.kind==='unreadable'?'未核实':'待决定'):status(op.status))}</span>${op.receipt&&['unknown','blocked'].includes(op.status)?`<p class="field-error">${esc(op.receipt)}</p>`:''}${op.readbackBefore&&['unknown','sending'].includes(op.status)?`<button class="btn btn-sm" data-action="online-absent:${task.id}:${op.id}" title="仅标记待继续，不立即保存" ${s.busy?'disabled':''}>本人确认未保存</button>`:''}${op.decision&&!op.decision.resolved&&op.decision.kind!=='required'?`<div class="row-wrap">${(op.decision.kind==='ambiguous'||op.decision.kind==='new-entry'&&op.candidates.length)?`<select class="select" aria-label="匹配的确切平台条目" data-change="online-target:${op.id}"><option value="">请选择平台条目</option>${op.candidates.map(item=>`<option value="${esc(item.id)}">${esc(onlineValue(item))}</option>`).join('')}</select>`:''}<button class="btn btn-sm" data-action="online-decide:${task.id}:${op.id}:keep" ${s.busy?'disabled':''}>保留平台</button>${op.decision.kind==='new-entry'&&op.candidates.length?`<button class="btn btn-sm" data-action="online-decide:${task.id}:${op.id}:overwrite" ${s.busy?'disabled':''}>匹配所选条目并覆盖</button>`:''}${op.decision.kind!=='unreadable'?`<button class="btn btn-sm" data-action="online-decide:${task.id}:${op.id}:${op.decision.kind==='delete'?'delete':op.decision.kind==='new-entry'?'add':'overwrite'}" ${s.busy?'disabled':''}>${op.decision.kind==='delete'?'确认移除此条':op.decision.kind==='new-entry'?'新增此条':'按所选来源覆盖'}</button>`:''}</div>`:''}</td></tr>`).join('')}</tbody></table></div>
+        <div class="row-wrap">${unknown?`<button class="btn" data-action="online-reconcile:${task.id}" ${s.busy?'disabled':''}>只读核对未知结果</button>`:''}<button class="btn btn-sm" data-action="online-recompare:${task.id}" ${s.busy||unknown?'disabled':''}>重新比较并建立新尝试</button>${!['finished','cancelled'].includes(task.state)?`<button class="btn btn-sm" data-action="online-cancel:${task.id}">取消后续保存</button>`:''}</div>
+        ${!['finished','cancelled'].includes(task.state)&&!unknown&&!unresolved?`<label class="check-label"><input type="checkbox" data-change="online-confirm" ${s.confirmed?'checked':''}> 确认以上条目将保存到在线简历${task.operations.some(op=>op.action==='delete')?'，已确认删除的条目将被移除，工作台无法撤回':''}</label><button class="btn btn-primary" data-action="online-run:${task.id}" ${s.busy||!s.confirmed||task.environment==='live'?'disabled':''}>确认同步本次范围</button>`:''}</div>`;}
+
       function renderSettings() {
         const wb = getWorkbenchResume();
         const busy = !!getActiveRunningTask();
@@ -1830,83 +1881,7 @@ function mountWorkbench(root, ctx) {
               </div>
             </section>
 
-            <!-- 区块 3：在线简历同步与字段差异预览 -->
-            <section class="surface" id="sec-sync">
-              <div class="surface-head">
-                <div>
-                  <h3>在线简历同步 <span class="badge">模拟</span></h3>
-                  ${helpInfo('在线同步说明','当前为模拟配置。按选定来源填写在线表单，保留来源未涉及的字段。来源开关只影响在线同步，不改变附件投递选择。')}
-                </div>
-                <div class="row">
-                  <span style="font-size:13px">优先使用工作台简历</span>
-                  <button type="button" class="switch" role="switch" aria-label="在线同步优先使用工作台上传的简历" aria-checked="${state.preferWorkbenchForOnlineSync}" data-action="toggle-prefer-wb"><span></span></button>
-                </div>
-              </div>
-
-              <details class="surface-pad content-disclosure"><summary>配置来源与预览字段</summary><div>
-                ${PLATFORMS.map(p => {
-                  const acc = state.accounts[p];
-                  const resolved = resolveOnlineSyncSource(p);
-                  const conflictBoth = !!wb && acc.loggedIn && !!acc.attachment;
-                  const diffOpen = !!state.syncDiffOpen[p];
-                  return `
-                    <div class="list-row" style="flex-direction:column; gap:10px">
-                      <div class="between row-wrap" style="width:100%">
-                        <label class="check-label">
-                          <input type="checkbox" ${state.syncSelectedPlatforms.includes(p) ? 'checked' : ''} data-change="toggle-sync-plat:${p}" />
-                          <strong>${esc(p)}</strong>
-                          <span class="badge ${resolved.issue ? 'warn' : 'ok'}">${resolved.issue ? '需补齐前提' : '可发起同步'}</span>
-                        </label>
-                        <div class="row-wrap">
-                          <button type="button" class="btn btn-sm btn-ghost" data-action="toggle-sync-diff:${p}">${diffOpen ? '收起字段预览' : '字段策略'}</button>
-                          <button type="button" class="btn btn-sm" data-action="start-sync-single:${p}" ${resolved.issue || busy ? 'disabled' : ''}>模拟同步</button>
-                        </div>
-                      </div>
-
-                      <div class="field-grid" style="width:100%">
-                        <label class="field">${esc(p)} 的在线同步来源
-                          <select class="select" data-change="set-sync-source:${p}">
-                            <option value="default" ${acc.onlineSyncChoice === 'default' ? 'selected' : ''}>跟随默认（当前：${state.preferWorkbenchForOnlineSync ? '工作台上传' : '平台已有附件'}）</option>
-                            <option value="workbench" ${acc.onlineSyncChoice === 'workbench' ? 'selected' : ''}>固定使用：工作台上传简历</option>
-                            <option value="platform" ${acc.onlineSyncChoice === 'platform' ? 'selected' : ''}>固定使用：${esc(p)} 已有附件</option>
-                          </select>
-                        </label>
-                        <div class="field">
-                          <span>本次实际采用来源</span>
-                          <div style="padding:7px 10px; border-radius:7px; background:var(--dsw-alias-bg-base); border:1px solid var(--dsw-alias-border-l1); color:var(--dsw-alias-label-primary)">
-                            <strong>${esc(resolved.label)}</strong> · ${resolved.resume ? esc(resolved.resume.name) : '未选择可用简历'}
-                          </div>
-                        </div>
-                      </div>
-
-                      ${conflictBoth ? `<div class="muted">两份来源同时存在（平台另有：${esc(acc.attachment.name)}）。本次严格按上方所选来源填写，不自动混合或静默回退。</div>` : ''}
-                      ${resolved.issue ? `<div style="font-size:12.5px; color:var(--jw-warn-ink)">阻塞原因：${esc(resolved.issue)}</div>` : ''}
-
-                      ${diffOpen ? `
-                        <div style="width:100%">
-                          <table class="diff-table">
-                            <thead>
-                              <tr><th>平台在线字段 / 条目</th><th>策略</th><th>说明</th></tr>
-                            </thead>
-                            <tbody>
-                              <tr><td>个人优势与核心技能</td><td><span class="badge brand">按来源更新</span></td><td class="sub">按本次选定来源的已解析要点同步，保存后重新读取核对。</td></tr>
-                              <tr><td>工作与项目经历条目</td><td><span class="badge warn">匹配核对</span></td><td class="sub">先与平台已有条目配对更新（不重复新增）；若存在差异则转为待处理项交由你决定。</td></tr>
-                              <tr><td>平台独有字段（如到岗状态 / 隐藏公司）</td><td><span class="badge ok">原样保留</span></td><td class="sub">来源未涉及的内容不清空、不删除。</td></tr>
-                              <tr><td>平台已有附件简历文件</td><td><span class="badge ok">不替换</span></td><td class="sub">在线同步仅更新在线表单，不替换平台附件，也不向招聘方投递。</td></tr>
-                            </tbody>
-                          </table>
-                        </div>
-                      ` : ''}
-                    </div>
-                  `;
-                }).join('')}
-              </div>
-
-              <div class="surface-pad between row-wrap" style="border-top:1px solid var(--dsw-alias-border-l1)">
-                <span class="sub">已选 ${state.syncSelectedPlatforms.length} 个 · 可同步 ${syncReadyList.length} 个</span>
-                <button type="button" class="btn btn-primary" data-action="start-sync-batch" ${syncReadyList.length === 0 || busy ? 'disabled' : ''}>${icon('play', 13)} 模拟同步所选平台</button>
-              </div></details>
-            </section>
+            ${renderOnlineSync()}
 
             <section class="surface surface-pad stack" id="sec-rules">
               <div class="between row-wrap"><div><h3>工作台执行规则</h3></div>${helpInfo('规则保存范围','独立于平台意向，保存后用于后续计划，不会执行。保存至当前 DSH 配置，跨工作空间共享，其他配置隔离。薪资、到岗和面试时间的新承诺始终由本人决定。')}</div>
@@ -2096,6 +2071,17 @@ function mountWorkbench(root, ctx) {
         const raw = btn.getAttribute('data-action');
         const parts = raw.split(':');
         const cmd = parts[0];
+        if(cmd==='online-reload'){onlineState.confirmed=false;loadOnline();loadToday();return;}
+        if(cmd==='online-source'||cmd==='online-catalog'||cmd==='online-inspect'||cmd==='online-prepare'){onlineOperation(cmd.split('-')[1]);return;}
+        if(cmd==='online-configure'){onlineOperation('configure',{mode:onlineState.mode});return;}
+        if(cmd==='online-add'){onlineState.mapping.content[parts[1]].push({sourceId:crypto.randomUUID(),organization:'',title:'',start:'',end:'',description:''});onlineState.mapping.reviewed=false;onlineState.confirmed=false;render();return;}
+        if(cmd==='online-remove'){onlineState.mapping.content[parts[1]]=onlineState.mapping.content[parts[1]].filter(item=>item.sourceId!==parts[2]);onlineState.mapping.reviewed=false;render();return;}
+        if(cmd==='online-mapping'){onlineOperation('mapping',{key:onlineState.source.key,expectedRevision:onlineState.mapping.revision,content:onlineState.mapping.content,confirmed:true});return;}
+        if(cmd==='online-decide'){const task=onlineState.tasks.find(item=>item.id===parts[1]);if(task)onlineOperation('decide',{id:task.id,expectedRevision:task.revision,operationId:parts[2],choice:parts[3],...(onlineState.targets?.[parts[2]]?{targetId:onlineState.targets[parts[2]]}:{})});return;}
+        if(cmd==='online-absent'){const task=onlineState.tasks.find(item=>item.id===parts[1]);if(task)onlineOperation('resolveUnknown',{id:task.id,expectedRevision:task.revision,operationId:parts[2],confirmedAbsent:true});return;}
+        if(cmd==='online-run'){const task=onlineState.tasks.find(item=>item.id===parts[1]);if(task&&onlineState.confirmed)onlineOperation('run',{id:task.id,expectedRevision:task.revision,confirmed:true});return;}
+        if(cmd==='online-reconcile'||cmd==='online-recompare'){onlineOperation(cmd.split('-')[1],{id:parts[1],...(cmd==='online-recompare'?{newId:crypto.randomUUID()}:{})});return;}
+        if(cmd==='online-stop'||cmd==='online-cancel'){callHost('online/stop',{id:parts[1],cancel:cmd==='online-cancel'}).then(()=>{loadOnline();loadToday();}).catch(error=>{onlineState.error=error.message;render();});return;}
         if(cmd==='queue-reload'){loadConversations();return;}
         if(cmd==='queue-filter'){conversationState.filter=parts[1];render();return;}
         if(cmd==='queue-drawer'){if(conversationState.open.has(parts[1]))conversationState.open.delete(parts[1]);else conversationState.open.add(parts[1]);render();return;}
@@ -2129,7 +2115,7 @@ function mountWorkbench(root, ctx) {
         if(cmd==='material-save'){const editor=materialsState.editor;if(editor)materialOperation('save',{id:editor.id,expectedVersion:editor.version,text:editor.text,...(!editor.version?{sourceLabel:editor.sourceLabel}:{})});return;}
         if(cmd==='material-confirm'){const editor=materialsState.editor;if(editor&&materialsState.confirmed)materialOperation('confirm',{id:crypto.randomUUID(),expectedVersion:0,material:{id:editor.id,version:editor.version},label:materialsState.label,value:materialsState.value,scope:{purpose:materialsState.purpose,platform:materialsState.platform,context:materialsState.context},supersedes:materialsState.supersedes,confirmed:true});return;}
         if(cmd==='material-withdraw'){materialOperation('withdraw',{id:parts[1],expectedVersion:Number(parts[2])});return;}
-        if(cmd==='today-go'){const item=todayState.items.find(item=>item.key===parts.slice(1).join(':'));if(item){state.tab=item.tab;if(item.runId){applicationState.environment=item.environment;applicationState.confirm=item.runId;applicationState.approved=false;applicationState.active=applicationState.runs.find(run=>run.id===item.runId)?.targets[0]?.jobId;}if(item.conversationId){conversationState.environment=item.environment;conversationState.filter='all';conversationState.open.add(item.conversationId);}if(item.materialId){const versions=materialsState.materials.filter(value=>value.id===item.materialId).sort((left,right)=>right.version-left.version);if(versions[0])materialsState.editor={...versions[0]};}render();scrollToContent(root.querySelector('#'+item.anchor));}return;}
+        if(cmd==='today-go'){const item=todayState.items.find(item=>item.key===parts.slice(1).join(':'));if(item){state.tab=item.tab;if(item.onlineId){onlineState.environment=item.environment;onlineState.draft=structuredClone(onlineState.preferences[item.environment]);onlineState.source=null;onlineState.mapping=null;onlineState.observed=null;onlineState.deletions=[];onlineState.selected=item.onlineId;onlineState.confirmed=false;}if(item.runId){applicationState.environment=item.environment;applicationState.confirm=item.runId;applicationState.approved=false;applicationState.active=applicationState.runs.find(run=>run.id===item.runId)?.targets[0]?.jobId;}if(item.conversationId){conversationState.environment=item.environment;conversationState.filter='all';conversationState.open.add(item.conversationId);}if(item.materialId){const versions=materialsState.materials.filter(value=>value.id===item.materialId).sort((left,right)=>right.version-left.version);if(versions[0])materialsState.editor={...versions[0]};}render();scrollToContent(root.querySelector('#'+item.anchor));}return;}
         if(cmd==='today-defer'){const item=todayState.items.find(item=>item.key===parts.slice(1).join(':'));if(item)callHost('today/remind',{key:item.key,basis:item.basis,deferred:!item.deferred}).then(items=>{if(!disposed){todayState.items=items;render();}}).catch(error=>{if(!disposed){todayState.error=error.message;render();}});return;}
 
         if (cmd === 'goto-tab') {
@@ -2614,6 +2600,13 @@ function mountWorkbench(root, ctx) {
         if (!raw) return;
         const parts = raw.split(':');
         const cmd = parts[0];
+        if(cmd==='online-environment'){onlineState.environment=el.value;onlineState.draft=structuredClone(onlineState.preferences[el.value]);onlineState.source=null;onlineState.mapping=null;onlineState.observed=null;onlineState.deletions=[];onlineState.selected=null;onlineState.confirmed=false;render();return;}
+        if(cmd==='online-mode'){onlineState.mode=el.value;return;}
+        if(cmd==='online-prefer'||cmd==='online-override'||cmd==='online-reference'){const s=onlineState;if(cmd==='online-prefer')s.draft.preferWorkbench=el.checked;else if(cmd==='online-override')s.draft.bossOverride=el.value;else{const[id,version]=el.value.split(':'),kind=s.draft.bossOverride==='default'?(s.draft.preferWorkbench?'workbench':'platform'):s.draft.bossOverride;s.draft[kind]=id?{id,version:Number(version)}:null;}s.source=null;s.mapping=null;s.confirmed=false;render();return;}
+        if(cmd==='online-target'){onlineState.targets??={};onlineState.targets[parts[1]]=el.value;return;}
+        if(cmd==='online-confirm'){onlineState.confirmed=el.checked;render();return;}
+        if(cmd==='online-task'){onlineState.selected=el.value;onlineState.confirmed=false;render();return;}
+        if(cmd==='online-delete'){onlineState.deletions=onlineState.deletions.filter(item=>item.group!==parts[1]||item.targetId!==parts[2]);if(el.checked)onlineState.deletions.push({group:parts[1],targetId:parts[2]});return;}
         if(cmd==='queue-environment'){conversationState.environment=el.value;conversationState.error='';render();return;}
         if(cmd==='queue-platform'){conversationState.platform=el.value;render();return;}
         if(cmd==='queue-mode'){conversationState.mode=el.value;return;}
@@ -2691,6 +2684,8 @@ function mountWorkbench(root, ctx) {
         if (!raw) return;
         const parts = raw.split(':');
         const cmd = parts[0];
+        if(cmd==='online-field'){onlineState.mapping.content.fields[parts[1]]=el.value;onlineState.mapping.reviewed=false;onlineState.confirmed=false;const button=root.querySelector('[data-action="online-prepare"]');if(button)button.disabled=true;const run=root.querySelector('[data-action^="online-run:"]');if(run)run.disabled=true;const confirm=root.querySelector('[data-change="online-confirm"]');if(confirm)confirm.checked=false;return;}
+        if(cmd==='online-entry'){onlineState.mapping.content[parts[1]].find(item=>item.sourceId===parts[2])[parts[3]]=el.value;onlineState.mapping.reviewed=false;const button=root.querySelector('[data-action="online-prepare"]');if(button)button.disabled=true;return;}
         if(cmd==='queue-text'){conversationState.edits.set(parts[1],el.value);fitQueueEditor(el);const draft=conversationState.drafts.find(item=>item.id===parts[1]),button=draft&&root.querySelector('[data-action="queue-send:'+draft.conversationId+'"]');if(button)button.disabled=conversationState.busy||!el.value.trim()||conversationState.environment==='live'&&!latestBoss()?.prerequisite?.ready;return;}
         if(cmd==='queue-answer'){rowNote(parts[1]).answer=el.value;fitQueueEditor(el);return;}
         if(cmd==='queue-label'){rowNote(parts[1]).label=el.value;return;}
@@ -2749,7 +2744,7 @@ function mountWorkbench(root, ctx) {
       });
 
       root.addEventListener('submit',event=>{if(event.target.id==='plan-form'){event.preventDefault();savePlan();}});
-      const stopReset=ctx.on('connection/reset',()=>{reloadFeedback();loadPlans();loadResumes();loadReviews();loadTasks();loadMaterials();loadBoss();loadToday();loadApplications();loadConversations();});
+      const stopReset=ctx.on('connection/reset',()=>{onlineState.configured=false;reloadFeedback();loadPlans();loadResumes();loadReviews();loadTasks();loadMaterials();loadBoss();loadToday();loadApplications();loadConversations();loadOnline();});
       root.addEventListener('keydown',event=>{
         const tab=event.target.closest('[role="tab"]');if(!tab)return;
         const tabs=[...root.querySelectorAll('[role="tab"]')],index=tabs.indexOf(tab);
@@ -2757,7 +2752,7 @@ function mountWorkbench(root, ctx) {
         if(next!==null){event.preventDefault();const id=tabs[next].getAttribute('data-action').split(':')[1];state.tab=id;render();root.querySelector('#jw-tab-'+id).focus();}
       });
       let queueWidth=0;const resizeObserver=new ResizeObserver(()=>{if(disposed||root.clientWidth===queueWidth)return;queueWidth=root.clientWidth;for(const editor of root.querySelectorAll('.reply-card textarea'))fitQueueEditor(editor);});resizeObserver.observe(root);
-      render();reloadFeedback();loadPlans();loadResumes();probeBrowser();loadReviews();loadTasks();loadMaterials();loadBoss();loadToday();loadApplications();loadConversations();
+      render();reloadFeedback();loadPlans();loadResumes();probeBrowser();loadReviews();loadTasks();loadMaterials();loadBoss();loadToday();loadApplications();loadConversations();loadOnline();
       return ()=>{disposed=true;resizeObserver.disconnect();stopReset();if(tickTimer)clearTimeout(tickTimer);for(const request of requests)request.abort();};
     }
     return {inject:['slots','locale','layout','connection'],apply(ctx){
