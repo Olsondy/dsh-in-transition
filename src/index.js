@@ -1,7 +1,7 @@
 import { openFeedbackStore, feedbackHandler } from './feedback-store.js';
 import { openPlanStore, plansHandler } from './plan-store.js';
 import { openResumeStore, resumesHandler, MAX_RESUME_REQUEST_BYTES } from './resume-store.js';
-import { probeEgoReadiness } from './ego-readiness.js';
+import { probeEgoReadiness, createEgoHealthProbe } from './ego-readiness.js';
 import { openInterviewReviews, reviewsHandler } from './interview-review.js';
 import { openControlledTasks, controlledPage, tasksHandler } from './controlled-tasks.js';
 import { createEgoTaskDriver } from './ego-task-driver.js';
@@ -80,9 +80,8 @@ export async function apply(ctx) {
         'tasks/reconcile': handleTasks,
         'tasks/resolve': handleTasks,
         'ego/readiness': async () => {
-          // Coalesce clicks into one bounded read-only probe. No autostart,
-          // installer, TaskSpace, model or recruitment operation is invoked.
-          readinessRequest ??= probeEgoReadiness({ retries: 0 }).finally(() => { readinessRequest = null; });
+          // Coalesce clicks; the metadata bridge cannot issue platform actions.
+          readinessRequest ??= probeEgoReadiness({ retries: 0, timeoutMs: 5000, readOnlyHealth: createEgoHealthProbe() }).finally(() => { readinessRequest = null; });
           return { ok: true, value: await readinessRequest };
         },
       };

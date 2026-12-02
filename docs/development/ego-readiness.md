@@ -49,11 +49,11 @@ const result = await probeEgoReadiness({ timeoutMs: 2000, retries: 1 });
 
 失败结果保留尝试次数。只有瞬时连接或一般错误会内部重试；超时会结束调用，避免上一次未停止的适配器与自动重试重叠。修复环境后的显式重新检测可再次调用同一函数，不会启动或恢复任何业务。
 
-## 无启动健康适配器的限制
+## 版本探针与 Host 健康适配器
 
 默认只执行本地 `ego-browser --version`，使用 `spawn(command, ['--version'], { shell: false, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })`。没有 shell 命令拼接、凭证读取、服务启停、安装、升级、`nodejs`、任务或页面操作。stdout/stderr 合计上限为 16 KiB；Windows 本机版本命令实际写入 stderr，因此两条流都纳入版本解析，但原始输出不返回。超时或超限只终止该 CLI 子进程。
 
-本轮没有证明官方 `ego-browser nodejs` 入口在宿主停止时一定不会自动拉起浏览器，因此默认探针不执行它。CLI 版本成功但未注入安全通道时，返回：
+基础函数不隐式选择健康适配器，供测试或其他调用者明确注入。CLI 版本成功但未注入安全通道时，返回：
 
 ```js
 {
@@ -68,7 +68,7 @@ const result = await probeEgoReadiness({ timeoutMs: 2000, retries: 1 });
 }
 ```
 
-不能将此状态改写成已就绪、未安装或已确认断连。主线程可先接入该真实失败结果；无启动健康通道仍需后续官方证据和实现，不能把注入的测试替身当作生产就绪验证。
+不能将此状态改写成已就绪、未安装或已确认断连。主线程可先接入该真实失败结果；实际 Host 已显式接入下文的官方元数据适配器；不能把单纯注入的测试替身当作生产就绪验证。
 
 `readOnlyHealth({ signal })` 的契约是返回或 resolve：
 
@@ -76,7 +76,7 @@ const result = await probeEgoReadiness({ timeoutMs: 2000, retries: 1 });
 { apiAvailable: true, connected: true, browserVersion: '0.6.3.17' }
 ```
 
-也可以返回 `{ apiAvailable: false }` 或 `{ connected: false }`。适配器必须使用已核实的官方只读能力、响应 `AbortSignal` 并清理自身资源，不创建运行时/浏览器/模型/任务，不列出或读取凭证。未知错误脱敏；仅 `EGO_BROWSER_UNAVAILABLE`、`EGO_TASK_HOST_DISCONNECTED`、`EGO_CDP_CHANNEL_UNAVAILABLE`、`ECONNREFUSED`、`ECONNRESET`、`EPIPE` 归为断连。Promise 超时只能约束本函数返回，不能强制停止不合作的外部适配器，因此适配器的清理是 Host 必须验证的工程契约。
+也可以返回 `{ apiAvailable: false }` 或 `{ connected: false }`。适配器必须使用已核实的官方只读能力、响应 `AbortSignal` 并清理自身资源，不启动浏览器应用、不创建任务或调用模型，不列出或读取凭证；元数据诊断子进程必须有界并及时退出。未知错误脱敏；仅 `EGO_BROWSER_UNAVAILABLE`、`EGO_TASK_HOST_DISCONNECTED`、`EGO_CDP_CHANNEL_UNAVAILABLE`、`ECONNREFUSED`、`ECONNRESET`、`EPIPE` 归为断连。Promise 超时只能约束本函数返回，不能强制停止不合作的外部适配器，因此适配器的清理是 Host 必须验证的工程契约。
 
 ## 官方依据与调研结果
 
@@ -129,3 +129,11 @@ node --test tests/ego-readiness.test.mjs
 修订后的首版不分发浏览器二进制，不执行安装器／升级器或后台启动，因而不把未核实的静默参数、整体再分发许可或服务管理接口当作交付前提。缺少安全健康通道时继续显示连接待验证；既不显示假绿灯，也不把本机已有环境误报为未安装。缺失／权限／超时／不兼容路径由探针测试覆盖，干净机器未实际运行安装器。本人明确发起的受控任务已验证现有 CLI 与浏览器 API 复用；这不等于常驻健康轮询或真实招聘平台登录已验证。
 
 2026-12-01 重新核对公开 `main`，其提交仍为 `56589ea8b98fd3b17a5d2316bfd8ff7b803d3293`。通过 Ego 实际阅读 Windows 安装与 Native Bindings 文档：前者仍要求下载安装器和本人 GUI onboarding，没有给出受支持的 Windows 安装脚本或静默初始化接口；后者只说明版本读取不会启动更新、任务列表只读，没有证明 CLI 在浏览器停止时不会自动拉起环境。当前 CLI help 也没有健康／服务生命周期命令。没有为补齐证据停止用户浏览器、运行安装器或升级，也没有以隐藏安装参数替代官方契约。
+
+## 实际连接检测
+
+Host 的 `ego/readiness` 已接入 `createEgoHealthProbe()`，先读 CLI 版本，再经固定的 `ego-browser nodejs -e` 脚本调用官方非任务级 `ego.getBrowserVersion()`；只提取 `currentVersion` 并与 CLI 比较。官方契约见 [Native Bindings Browser Version](https://github.com/citrolabs/ego-lite/blob/main/docs/native-bindings-api.md#browser-version)。不创建或选择 Space，不列出资料目录／页面，不打开页面，不升级或恢复任何业务。这里的 Node 诊断进程与启动浏览器应用是两回事。
+
+本机 `0.6.4.23` 实测可返回匹配版本；指定不存在的命名服务时 CLI 最终提示连接 bootstrap 失败、要求手动打开应用，未回退到已有默认服务，Ego 浏览器进程数量保持不变。Host 将每阶段限制为 5 秒且不自动重试；连接无响应时取消并终止该诊断子进程，不关闭用户浏览器。超时不能当成未安装；窗口前台条件及招聘平台登录仍由实际执行流程另行核对。
+
+适配器 stdout/stderr 合计最多 16 KiB，使用固定标记 JSON 且只返回 API 可用性、连接和版本；原始输出及异常消息不交给 Client。缺失 API、版本不匹配、异常或未知结果均不显示已连接。普通页面载入／重新检测只执行这两个只读阶段，无后台循环。

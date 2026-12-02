@@ -128,7 +128,8 @@ function healthFailure(error) {
   return failure('error', 'HEALTH_FAILED', 'health');
 }
 
-// The adapter must honor AbortSignal and never launch a browser/runtime/task.
+// The adapter must honor AbortSignal and never launch a browser application,
+// create a task or call a model. Metadata diagnostic processes must be bounded.
 // A timeout is terminal for this invocation: do not overlap an uncooperative
 // adapter with an automatic retry.
 async function readHealth(readOnlyHealth, timeoutMs) {
@@ -148,6 +149,43 @@ async function readHealth(readOnlyHealth, timeoutMs) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+// Uses only the official, non-task-scoped metadata binding. No Space, tab,
+// profile, CDP, page navigation, update or browser-launch command is issued.
+export function createEgoHealthProbe({ command = 'ego-browser', spawnImpl = nativeSpawn } = {}) {
+  if (typeof command !== 'string' || !command || /[\r\n\0]/.test(command) || /\.(?:cmd|bat|ps1)$/i.test(command)) throw new TypeError('command must be a native executable');
+  const script = "const emit=v=>console.log('EGO_READINESS:'+JSON.stringify(v));try{if(typeof globalThis.ego?.getBrowserVersion!=='function')emit({apiAvailable:false});else{const v=await globalThis.ego.getBrowserVersion();if(v?.error_code)emit({errorCode:v.error_code});else emit({apiAvailable:true,connected:true,browserVersion:v?.currentVersion});}}catch(e){emit({errorCode:e?.error_code||e?.code||'UNKNOWN'});} ";
+  return ({ signal }) => new Promise((resolve, reject) => {
+    let child, settled = false, bytes = 0;
+    const chunks = [];
+    const finish = (error, value, stop = false) => {
+      if (settled) return; settled = true; signal?.removeEventListener('abort', abort);
+      if (stop) { try { child?.kill('SIGKILL'); } catch {} child?.stdout?.destroy?.(); child?.stderr?.destroy?.(); }
+      if (error) reject(error); else resolve(value);
+    };
+    const failed = code => Object.assign(new Error('Ego metadata probe failed'), { code });
+    const abort = () => finish(failed('ABORT_ERR'), undefined, true);
+    if (signal?.aborted) { abort(); return; }
+    signal?.addEventListener('abort', abort, { once: true });
+    try {
+      child = spawnImpl(command, ['nodejs', '-e', script], { shell: false, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+      const collect = chunk => { if (settled) return; const buffer = Buffer.from(chunk); bytes += buffer.length; if (bytes > MAX_OUTPUT_BYTES) finish(failed('OUTPUT_LIMIT'), undefined, true); else chunks.push(buffer); };
+      child.stdout.on('data', collect); child.stderr.on('data', collect);
+      child.stdout.on('error', () => finish(failed('PROCESS_FAILED'), undefined, true)); child.stderr.on('error', () => finish(failed('PROCESS_FAILED'), undefined, true));
+      child.once('error', () => finish(failed('PROCESS_FAILED'), undefined, true));
+      child.once('close', exitCode => {
+        if (settled) return;
+        try {
+          if (exitCode !== 0) throw failed('PROCESS_FAILED');
+          const line = Buffer.concat(chunks).toString('utf8').split(/\r?\n/).findLast(item => item.startsWith('EGO_READINESS:'));
+          const value = JSON.parse(line?.slice('EGO_READINESS:'.length));
+          if (value.errorCode) throw failed(DISCONNECTED_CODES.has(value.errorCode) ? value.errorCode : 'HEALTH_FAILED');
+          finish(null, { apiAvailable: value.apiAvailable, connected: value.connected, browserVersion: value.browserVersion });
+        } catch (error) { finish(failed(DISCONNECTED_CODES.has(error.code) ? error.code : 'HEALTH_FAILED')); }
+      });
+    } catch { finish(failed('PROCESS_FAILED'), undefined, true); }
+  });
 }
 
 function classifyHealth(value, cliVersion, minVersion) {
