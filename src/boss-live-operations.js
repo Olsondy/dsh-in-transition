@@ -2,6 +2,7 @@ import { readBossJobsDOM } from './boss-jobs-dom.js';
 import { readBossMessagesDOM } from './boss-messages-dom.js';
 import { readBossDOM } from './boss-dom.js';
 import { createHash } from 'node:crypto';
+import { jobQuerySchema, readBossJobQueryDOM } from './boss-job-query.js';
 
 export async function performBossOperation(input, helpers) {
   const entry = (await helpers.listTaskSpaces()).find(item => item.id === input.session.spaceId);
@@ -40,7 +41,61 @@ export async function performBossOperation(input, helpers) {
     const value = await page.evaluate(readBossDOM);
     return { foreground: value.foreground, identity: value.displayName, verification: value.login === 'verification', intentState: value.intentState, intents: value.intents };
   }
-  if (input.operation === 'jobs') { await navigate('https://www.zhipin.com/web/geek/jobs'); await page.waitForFunction(() => !!document.querySelector('a.job-name[href*="/job_detail/"]'), undefined, { timeout: 8000 }); return page.evaluate(readBossJobsDOM, 'jobs'); }
+  if (input.operation === 'jobs') {
+    try {
+      const query = jobQuerySchema.parse(input.query);
+      // Re-read the selected account's platform intent before using its native entry.
+      await navigate('https://www.zhipin.com/web/geek/resume');
+      await page.waitForFunction(() => !!document.querySelector('.resume-expectList,.resume-expect-item,.expect-item'), undefined, { timeout: 8000 });
+      await guard(query.expectedIdentity);
+      const resume = await page.evaluate(readBossDOM), intent = resume.intents?.find(item => item.key === query.intent.key);
+      if (resume.intentState !== 'read' || !intent || ['role', 'city', 'salary'].some(key => intent[key] !== query.intent[key])) throw Error('平台求职意向已变化，请重新读取并选择意向。');
+      await navigate('https://www.zhipin.com/web/geek/jobs');
+      await page.waitForFunction(() => !!document.querySelector('.expect-list .expect-item'), undefined, { timeout: 8000 });
+      await guard(query.expectedIdentity);
+      let filters = await page.evaluate(readBossJobQueryDOM, query.intent);
+      if (filters.matches !== 1) throw Error('未找到唯一匹配岗位与城市的期望职位入口，已停止；不会读取默认推荐流。');
+      const selector = await page.evaluate(expected => {
+        const normalize = value => value.replace(/\s+/g, '').replace(/（/g, '(').replace(/）/g, ')');
+        const nodes = [...document.querySelectorAll('.expect-list .expect-item')].filter(node => node.getClientRects().length && getComputedStyle(node).visibility !== 'hidden' && normalize((node.querySelector('.text-content') || node).innerText.trim()) === normalize(expected.role + '(' + expected.city + ')'));
+        if (nodes.length !== 1) return null;
+        const token = 'jw-' + crypto.randomUUID(); nodes[0].setAttribute('data-jw-expect', token); return '[data-jw-expect="' + token + '"]';
+      }, query.intent);
+      if (!selector) throw Error('期望职位入口已变化，未读取岗位。');
+      const before = await page.evaluate(() => [...document.querySelectorAll('.job-card-box a[href*="/job_detail/"],.job-card-wrapper a[href*="/job_detail/"]')].map(node => node.getAttribute('href')).join('|'));
+      const wasActive = filters.active;
+      await page.click('loc=css:' + selector);
+      await page.waitForFunction(() => document.querySelectorAll('.expect-list .expect-item.active').length === 1 && !document.querySelector('.c-expect-select .synthesis.active') && !document.querySelector('.job-list-loading,.loading-wrap')?.getClientRects().length, undefined, { timeout: 8000 });
+      filters = await page.evaluate(readBossJobQueryDOM, query.intent);
+      if (!filters.active) throw Error('岗位与城市筛选未生效，未读取岗位。');
+      if (!wasActive) await page.waitForFunction(previous => [...document.querySelectorAll('.job-card-box a[href*="/job_detail/"],.job-card-wrapper a[href*="/job_detail/"]')].map(node => node.getAttribute('href')).join('|') !== previous && !!document.querySelector('.job-card-box,.job-card-wrapper'), before, { timeout: 8000 });
+      let salary = { status: 'not-applied', label: '', reason: '平台无精确薪资档位，未额外筛选薪资。' };
+      const option = filters.salaryOption || (!filters.salaryUnrestricted ? filters.salaryReset : null);
+      if (option) {
+        await guard(query.expectedIdentity);
+        const alreadyApplied = filters.salaryOption ? filters.selectedLabel === option.label : filters.salaryUnrestricted;
+        if (!alreadyApplied) {
+          const previous = await page.evaluate(() => [...document.querySelectorAll('.job-card-box a[href*="/job_detail/"],.job-card-wrapper a[href*="/job_detail/"]')].map(node => node.getAttribute('href')).join('|'));
+          await page.hover('loc=css:' + filters.salaryOpen);
+          await page.click('loc=css:' + option.selector);
+          await page.waitForFunction(label => [...document.querySelectorAll('.condition-filter-select')].some(node => node.querySelector('[ka^="sel-job-rec-salary-"]') && (label === '不限' ? ['薪资待遇', '不限'].includes(node.querySelector('.current-select')?.innerText.trim()) : node.querySelector('.current-select')?.innerText.trim() === label)), option.label, { timeout: 8000 });
+          await page.waitForFunction(before => [...document.querySelectorAll('.job-card-box a[href*="/job_detail/"],.job-card-wrapper a[href*="/job_detail/"]')].map(node => node.getAttribute('href')).join('|') !== before && !!document.querySelector('.job-card-box,.job-card-wrapper'), previous, { timeout: 8000 });
+        }
+        if (filters.salaryOption) salary = { status: 'applied', label: option.label, reason: '' };
+      } else if (!filters.salaryUnrestricted) throw Error('无法清除旧薪资筛选，未读取岗位。');
+      await page.waitForFunction(() => !!document.querySelector('.job-card-box,.job-card-wrapper'), undefined, { timeout: 8000 });
+      await guard(query.expectedIdentity);
+      // Read filters and cards together so a later selection change cannot mix the two.
+      const readResult = new Function('intent', 'const filters = (' + readBossJobQueryDOM.toString() + ')(intent); const jobs = (' + readBossJobsDOM.toString() + ')("jobs"); return { filters, ...jobs };');
+      const value = await page.evaluate(readResult, query.intent);
+      if (!value.filters.active || salary.status === 'applied' && value.filters.selectedLabel !== salary.label || salary.status === 'not-applied' && !value.filters.salaryUnrestricted) throw Error('岗位、城市或薪资筛选回读不一致，未保存岗位。');
+      const { filters: confirmed, ...observed } = value;
+      return { ...observed, querySource: { query, source: 'native-expectation', url: confirmed.url, observedAt: new Date().toISOString(), role: confirmed.role, city: confirmed.city, salary } };
+    } catch {
+      const error = Error('无法回读确认所选期望职位、城市或薪资筛选，未保存岗位；请核对平台意向与可见页面，不会回落默认推荐流。');
+      error.code = 'applications/query-unconfirmed'; throw error;
+    }
+  }
   if (input.operation === 'attachments') { await navigate('https://www.zhipin.com/web/geek/resume'); await page.waitForSelector('loc=css:.resume-attachment', { timeout: 8000 }); return page.evaluate(readBossJobsDOM, 'attachments'); }
   if (input.operation === 'detail') { validJob(input.job); await navigate(input.job.url); await page.waitForSelector('loc=css:.job-primary', { timeout: 7000 }); return page.evaluate(readBossJobsDOM, 'detail'); }
   if (input.operation === 'action-before') {

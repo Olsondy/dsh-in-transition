@@ -41,7 +41,11 @@ export async function openBossFixture(facility, profile, run = runEgoScript) {
   const store = {
     account,
     configure(value) { const url = new URL(value); if (!['http:', 'https:'].includes(url.protocol) || !['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)) throw Error('invalid fixture origin'); origin = url.origin; return { account: account(), environment: 'controlled' }; },
-    async jobs(_session, signal) { return observe(null, 'jobs', signal); },
+    async jobs(_session, query, signal) {
+      if (JSON.stringify(query.intent) !== JSON.stringify(account().observation.intents[0])) throw Error('controlled-query-mismatch');
+      const value = await observe(null, 'jobs', signal);
+      return { ...value, querySource: { query, source: 'controlled', observedAt: new Date().toISOString(), url: address(null, 'jobs'), role: query.intent.role, city: query.intent.city, salary: { status: 'not-applied', label: '', reason: '受控合成页面。' } } };
+    },
     async intent(_session, signal) { return observe(null, 'intent', signal); },
     async attachments(_session, signal) { return observe(null, 'attachments', signal); },
     async detail(_session, job, signal) { return observe(job, 'detail', signal); },

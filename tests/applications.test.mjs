@@ -19,7 +19,7 @@ export async function applicationFixture(testContext) {
   const browser = {
     account: () => structuredClone(account),
     intent: async () => ({ ...base(), intentState: 'read', intents: structuredClone(account.observation.intents) }),
-    jobs: async () => ({ ...base(), jobs: structuredClone(items) }),
+    jobs: async (_session, query) => ({ ...base(), jobs: structuredClone(items), querySource: { query: structuredClone(query), source: 'controlled', observedAt: new Date().toISOString(), url: 'http://localhost/controlled-jobs', role: query.intent.role, city: query.intent.city, salary: { status: 'not-applied', label: '', reason: 'Synthetic query' } } }),
     attachments: async () => ({ ...base(), slots: structuredClone(slots) }),
     detail: async (_session, job) => ({ ...base(), detail: { ...job, contacted: effects.has(job.platformId + ':contact'), closed: false, contactAvailable: true } }),
     async dispatch(_session, job, kind, source, signal) {
@@ -77,7 +77,7 @@ test('conflicting prepared actions, changed rules and malformed targets cannot r
   const s=await applicationFixture(t);await s.collect();const run=await s.prepare(s.store.list().jobs);
   await assert.rejects(s.store.prepare({id:run.id,jobIds:run.targets.map(item=>item.jobId),actions:['online']}),{code:'applications/conflict'});
   s.rules.actionScope='collect';await assert.rejects(s.store.run({id:run.id,expectedRevision:1,confirmed:true}),{code:'applications/rules-changed'});assert.equal(s.calls.length,0);
-  s.browser.jobs=async()=>({foreground:true,identity:s.account.observation.displayName,jobs:[{platformId:'evil',url:'https://example.invalid/job_detail/evil.html'}]});await assert.rejects(s.collect(),{code:'applications/invalid-target'});
+  const original=s.browser.jobs;s.browser.jobs=async(...args)=>({...await original(...args),jobs:[{platformId:'evil',url:'https://example.invalid/job_detail/evil.html'}]});await assert.rejects(s.collect(),{code:'applications/invalid-target'});
 });
 
 test('cancelling an in-flight batch preserves dispatched receipt and stops new positions', async t => {
