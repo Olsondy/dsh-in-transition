@@ -119,21 +119,31 @@ window.__ModuleLoader__.load({
     .jw-status-group {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 14px;
       flex-wrap: wrap;
     }
-    .jw-pill-btn {
+    .jw-status-item {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 3px 9px;
-      border-radius: 5px;
-      border: 0;
-      background: transparent;
-      font-size: 12px;
+      font-size: 12.5px;
       color: var(--dsw-alias-label-primary);
     }
-    .jw-pill-btn:hover { background: var(--dsw-alias-bg-layer-2); }
+    .jw-status-item + .jw-status-item::before {
+      content: '';
+      width: 1px;
+      height: 12px;
+      background: var(--dsw-alias-border-l2);
+      margin-right: 8px;
+      flex-shrink: 0;
+    }
+    .jw-status-name { font-weight: 620; color: var(--dsw-alias-label-primary); }
+    button.badge {
+      cursor: pointer;
+    }
+    button.badge:hover {
+      background: var(--dsw-alias-bg-layer-2);
+    }
     .dot {
       width: 7px;
       height: 7px;
@@ -275,18 +285,87 @@ window.__ModuleLoader__.load({
       align-items: center;
       gap: 5px;
       font-size: 11.5px;
-      line-height: 1.5;
+      line-height: 1.4;
       padding: 2px 8px;
-      border-radius: 5px;
-      background: var(--dsw-alias-bg-layer-2);
-      color: var(--dsw-alias-label-secondary);
+      border-radius: 999px;
+      border: 1px solid var(--dsw-alias-border-l2);
+      background: transparent;
+      color: var(--dsw-alias-label-primary);
       font-weight: 500;
       white-space: nowrap;
     }
-    .badge.brand { background: var(--dsw-alias-brand-soft); color: var(--dsw-alias-brand-primary); }
-    .badge.ok { background: var(--dsw-alias-state-success-soft); color: var(--jw-success-ink); }
-    .badge.warn { background: var(--dsw-alias-state-warn-soft); color: var(--jw-warn-ink); }
-    .badge.err { background: var(--dsw-alias-state-error-soft); color: var(--jw-error-ink); }
+    .badge::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--dsw-alias-label-muted);
+      flex-shrink: 0;
+    }
+    .badge.muted {
+      border-color: var(--dsw-alias-border-l1);
+      color: var(--dsw-alias-label-secondary);
+    }
+    .badge.muted::before { background: var(--dsw-alias-label-muted); }
+    .badge.brand::before { background: var(--dsw-alias-brand-primary); }
+    .badge.ok::before { background: var(--dsw-alias-state-success-primary); }
+    .badge.warn::before { background: var(--dsw-alias-state-warn-primary); }
+    .badge.err::before { background: var(--dsw-alias-state-error-primary); }
+
+    /* 平台名称标签（无彩色干扰，靠字重与结构边框与状态徽章区分）与核心实体阶梯 */
+    .platform-tag {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11.5px;
+      line-height: 1.4;
+      padding: 2px 7px;
+      border-radius: 5px;
+      border: 1px solid var(--dsw-alias-border-l2);
+      background: transparent;
+      color: var(--dsw-alias-label-primary);
+      font-weight: 630;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+    }
+    .entity-company {
+      font-size: 14.5px;
+      font-weight: 650;
+      color: var(--dsw-alias-label-primary);
+      letter-spacing: -0.01em;
+    }
+    .entity-role {
+      font-size: 13.5px;
+      font-weight: 560;
+      color: var(--dsw-alias-label-primary);
+    }
+    .entity-sep {
+      color: var(--dsw-alias-label-muted);
+      font-weight: 400;
+    }
+    .job-title-btn {
+      border: 0;
+      background: transparent;
+      padding: 0;
+      text-align: left;
+      font-size: 14px;
+      font-weight: 620;
+      color: var(--dsw-alias-label-primary);
+      line-height: 1.35;
+    }
+    .job-title-btn:hover { color: var(--dsw-alias-brand-primary); }
+    .job-company {
+      font-size: 12.5px;
+      font-weight: 560;
+      color: var(--dsw-alias-label-secondary);
+      margin-top: 2px;
+    }
+    .job-salary {
+      font-size: 13.5px;
+      font-weight: 640;
+      color: var(--dsw-alias-brand-primary);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
 
     .surface {
       background: var(--dsw-alias-bg-layer-1);
@@ -557,6 +636,18 @@ window.__ModuleLoader__.load({
       gap: 12px;
       align-items: end;
     }
+    .reply-composer.empty {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 8px;
+    }
+    .reply-composer.empty .reply-actions {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      min-width: 0;
+    }
     .reply-composer .textarea {
       min-height: 76px;
       line-height: 1.6;
@@ -757,8 +848,7 @@ window.__ModuleLoader__.load({
     .task-record > .stack { margin-top:14px; }
     .today-actions { flex-shrink:0; }
     .today-actions > :last-child { border-color:transparent; background:transparent; color:var(--dsw-alias-label-secondary); }
-    .jw-status-group { gap:6px; }
-    .jw-pill-btn { min-height:28px; padding:3px 6px; }
+    .jw-status-group { gap:12px; }
     .jw-live-bar { flex-wrap:nowrap; }
     .jw-live-bar > .row-wrap { flex-shrink:0; }
     .jw-live-bar:has(.info-help[open]) { flex-wrap:wrap; }
@@ -772,8 +862,9 @@ window.__ModuleLoader__.load({
     .surface h4 { font-size:14px; }
     @media(max-width:700px) {
       .jw-live-bar { padding:0; }
-      .jw-status-group { gap:2px; }
-      .jw-pill-btn { font-size:12px; padding:3px 4px; }
+      .jw-status-group { gap:8px; }
+      .jw-status-item { font-size:12px; }
+      .jw-status-item + .jw-status-item::before { display:none; }
       .jw-tab { padding:10px; }
       .surface-pad, .account-check, .reply-card { padding:16px; }
       .surface-head, .list-row { padding:14px 16px; }
@@ -1086,6 +1177,8 @@ function mountWorkbench(root, ctx) {
       const todayState={loaded:false,error:'',items:[]};
       const latestBoss=()=>bossState.records.find(item=>item.id===bossState.selected)||[...bossState.records].sort((left,right)=>(right.observedAt||'').localeCompare(left.observedAt||''))[0];
       const intentLabel=value=>({read:'已读取',missing:'确认缺失',unknown:'状态未知',failed:'读取失败'}[value]||'状态未知');
+      const intentBadgeTone=value=>value==='read'?'ok':['missing','failed'].includes(value)?'warn':'';
+      const platformTag=name=>{const cls=/BOSS/i.test(name)?'boss':/智联/.test(name)?'zhaopin':/受控/.test(name)?'controlled':'';return `<span class="platform-tag ${cls}">${esc(name)}</span>`;};
       async function loadToday(){try{const items=await callHost('today/list',{});if(!disposed){todayState.items=items;todayState.error='';todayState.loaded=true;render();}}catch(error){if(!disposed){todayState.error=error.message;render();}}}
       async function loadMaterials(){try{const value=await callHost('materials/list',{});if(!disposed){Object.assign(materialsState,value,{loaded:true});render();}}catch(error){if(!disposed){materialsState.error=error.message;render();}}}
       async function loadBoss(){try{const records=await callHost('boss/list',{});if(!disposed){bossState.records=records;bossState.loaded=true;render();}}catch(error){if(!disposed){bossState.error=error.message;render();}}}
@@ -1110,12 +1203,12 @@ function mountWorkbench(root, ctx) {
       }
       function renderBossAccount(){
         const current=latestBoss(),value=current?.observation;
-        return `<div class="account-check stack" aria-label="BOSS 只读账号核对"><div class="between row-wrap"><div class="row-wrap"><strong>BOSS 直聘 · 只读核对</strong>${helpInfo('账号核对说明','本人在官方页面完成扫码／验证，再返回读取身份、已有求职意向及附件名称。此处只读，不发送、不投递。显示名不代表稳定账号 ID；重新读取会清除本次选择。补齐意向请在官方页面进入「我的简历 → 期望职位」，修改后返回读取。')}</div><span class="badge ${current?.error?'warn':''}">${current?.error?'读取失败':intentLabel(value?.intentState)}</span></div>
+        return `<div class="account-check stack" aria-label="BOSS 只读账号核对"><div class="between row-wrap"><div class="row-wrap">${platformTag('BOSS 直聘')}<strong>只读账号核对</strong>${helpInfo('账号核对说明','本人在官方页面完成扫码／验证，再返回读取身份、已有求职意向及附件名称。此处只读，不发送、不投递。显示名不代表稳定账号 ID；重新读取会清除本次选择。补齐意向请在官方页面进入「我的简历 → 期望职位」，修改后返回读取。')}</div><span class="badge ${current?.error?'warn':intentBadgeTone(value?.intentState)}">${current?.error?'读取失败':intentLabel(value?.intentState)}</span></div>
           <div class="row-wrap"><button class="btn btn-sm btn-primary" data-action="boss-open" ${bossState.busy?'disabled':''}>打开 BOSS 官方登录</button><button class="btn btn-sm" data-action="boss-read" ${!current||bossState.busy?'disabled':''}>读取当前页面</button><button class="btn btn-sm" data-action="reload-boss">载入核对记录</button></div>
           ${bossState.busy?'<p class="sub" role="status">正在打开或读取本次可见 Ego 页面…</p>':''}${bossState.error||current?.error?`<p class="field-error" role="alert">${esc(bossState.error||current.error)}</p>`:''}
-          ${current?`<div class="row-wrap"><span class="sub">${current.identityConfirmedAt?'身份已核对':'身份待核对'}</span>${helpInfo('最近观察',esc(value?.reason||'完成官方登录后返回读取。')+'<br>'+ (current.observedAt?esc(new Date(current.observedAt).toLocaleString()):'尚未读取'))}</div>`:''}
+          ${current?`<div class="row-wrap"><span class="badge ${current.identityConfirmedAt?'ok':'warn'}">${current.identityConfirmedAt?'身份已核对':'身份待核对'}</span>${helpInfo('最近观察',esc(value?.reason||'完成官方登录后返回读取。')+'<br>'+ (current.observedAt?esc(new Date(current.observedAt).toLocaleString()):'尚未读取'))}</div>`:''}
           ${value?.login==='observed'?`<div class="stack-sm"><strong>当前页面身份：${esc(value.displayName)}</strong><label class="check-label"><input type="checkbox" data-change="boss-confirm" ${bossState.confirmed?'checked':''}/><span>我确认这是本次账号</span></label><label class="field">本次求职意向<select class="input" data-change="boss-intent"><option value="">请选择求职意向</option>${value.intents.map(item=>`<option value="${esc(item.key)}" ${bossState.intentKey===item.key?'selected':''}>${esc(item.text)}</option>`).join('')}</select></label><button class="btn btn-sm" data-action="boss-select" ${!bossState.confirmed||bossState.busy?'disabled':''}>确认本次身份与意向选择</button>${current.selectedIntent!==null?`<p class="sub">已保存明确选择：${esc(value.intents.find(item=>item.key===current.selectedIntent)?.text||'')}</p>`:''}<div class="sub">平台附件：${value.attachmentState==='identified'?value.attachments.map(item=>esc(item.name)+'（正文未读取）').join('；'):value.attachmentState==='missing'?'页面确认暂无附件':'状态未知，不能推断不存在'}</div></div>`:''}
-        </div><div class="list-row"><strong>智联招聘</strong><span class="sub">尚未接入</span></div>`;
+        </div><div class="list-row between">${platformTag('智联招聘')}<span class="badge muted">尚未接入</span></div>`;
       }
       function renderReusableFacts(platform,context){
         const values=materialsState.reusable.filter(item=>item.scope.purpose==='reply'&&(item.scope.platform==='all'||item.scope.platform===platform)&&(item.scope.context==='*'||item.scope.context===context));
@@ -1137,10 +1230,10 @@ function mountWorkbench(root, ctx) {
       }
       function renderRealToday(){
         const current=latestBoss(),ready=!!current?.prerequisite?.ready,initial=!bossState.records.length;
-        const rows=items=>items.map(item=>`<article class="list-row"><div class="grow"><div class="row-wrap"><strong>${esc(item.title)}</strong>${/受控/.test(item.source)?'<span class="badge">受控</span>':''}${helpInfo('事项来源',esc(item.source))}</div><p class="sub">${esc(item.description)}</p></div><div class="row-wrap today-actions"><button class="btn btn-sm" data-action="today-go:${item.key}">去处理</button>${item.kind!=='unknown'?`<button class="btn btn-sm" data-action="today-defer:${item.key}">${item.deferred?'恢复提醒':'稍后'}</button>`:'<span class="badge warn">待核对</span>'}</div></article>`).join('');
+        const rows=items=>items.map(item=>`<article class="list-row"><div class="grow"><div class="row-wrap">${/BOSS/i.test(item.source)?platformTag('BOSS 直聘'):/受控/.test(item.source)?platformTag('受控合成'):''}<strong class="entity-company">${esc(item.title)}</strong>${helpInfo('事项来源',esc(item.source))}</div><p class="sub">${esc(item.description)}</p></div><div class="row-wrap today-actions"><button class="btn btn-sm" data-action="today-go:${item.key}">去处理</button>${item.kind!=='unknown'?`<button class="btn btn-sm" data-action="today-defer:${item.key}">${item.deferred?'恢复提醒':'稍后'}</button>`:'<span class="badge warn">待核对</span>'}</div></article>`).join('');
         return `<div class="section-title"><div><h2>今日推进</h2></div><button class="btn btn-sm" data-action="reload-today">刷新事项</button></div>
-          <div class="banner ${initial?'info':ready?'info':'warn'}"><span>${initial?'先准备简历与平台账号':ready?'BOSS 资料已核对':'BOSS 身份或意向待核对'}</span><button class="btn btn-sm" data-action="goto-tab:settings">${initial?'准备资料与账号':'检查平台前提'}</button></div>
-          ${todayState.error?`<p class="field-error" role="alert">${esc(todayState.error)}</p>`:''}<div class="grid-main-aside"><section class="surface"><div class="surface-head"><h3>待本人处理</h3><span class="badge">${todayState.items.filter(item=>!item.deferred).length} 项</span></div>${!todayState.loaded?'<p class="surface-pad sub">正在载入真实记录…</p>':rows(todayState.items.filter(item=>!item.deferred))||'<p class="surface-pad sub">暂无待处理事项</p>'}${todayState.items.some(item=>item.deferred)?`<details class="surface-pad"><summary>稍后查看</summary>${rows(todayState.items.filter(item=>item.deferred))}</details>`:''}</section><aside class="surface surface-pad stack"><h3>快捷入口</h3><button class="btn" data-action="goto-tab:interviews">记录面试</button><button class="btn btn-sm" data-action="goto-tab:tasks">查看任务</button></aside></div>`;
+          <div class="banner ${initial?'info':ready?'ok':'warn'}"><div class="row-wrap">${platformTag('BOSS 直聘')}<strong>${initial?'先准备简历与平台账号':ready?'账号与求职意向已核对':'身份或求职意向待核对'}</strong></div><button class="btn btn-sm" data-action="goto-tab:settings">${initial?'准备资料与账号':'检查平台前提'}</button></div>
+          ${todayState.error?`<p class="field-error" role="alert">${esc(todayState.error)}</p>`:''}<div class="grid-main-aside"><section class="surface"><div class="surface-head"><h3>待本人处理</h3><span class="badge brand">${todayState.items.filter(item=>!item.deferred).length} 项</span></div>${!todayState.loaded?'<p class="surface-pad sub">正在载入真实记录…</p>':rows(todayState.items.filter(item=>!item.deferred))||'<p class="surface-pad sub">暂无待处理事项</p>'}${todayState.items.some(item=>item.deferred)?`<details class="surface-pad"><summary>稍后查看</summary>${rows(todayState.items.filter(item=>item.deferred))}</details>`:''}</section><aside class="surface surface-pad stack"><h3>快捷入口</h3><button class="btn" data-action="goto-tab:interviews">记录面试</button><button class="btn btn-sm" data-action="goto-tab:tasks">查看任务</button></aside></div>`;
       }
 
       const reviewsState={records:[],loading:false,running:null,error:''};
@@ -1424,10 +1517,14 @@ function mountWorkbench(root, ctx) {
          各页面视图渲染
          ======================================================================== */
       function renderLiveBar() {
+        const bossIntent=latestBoss()?.observation?.intentState,bossTone=intentBadgeTone(bossIntent);
         return `<div class="jw-live-bar" role="region" aria-label="前台执行与平台状态"><div class="jw-status-group">
-          <button type="button" class="jw-pill-btn" data-action="goto-tab:settings" title="查看 Ego 检测结果与重新检测"><span class="dot ${browserState.result?.status==='ready'?'ok':'warn'}"></span><span>Ego：<strong>${esc(browserLabel())}</strong></span></button>
-          ${PLATFORMS.map(platform=>`<button type="button" class="jw-pill-btn" data-action="goto-tab:settings"><span>${platform==='BOSS 直聘'?'BOSS':'智联'}：${platform==='BOSS 直聘'?intentLabel(latestBoss()?.observation?.intentState):'尚未接入'}</span></button>`).join('')}
-        </div><div class="row-wrap">${tasksState.running?`<strong class="sub" role="status">受控任务执行中</strong><button type="button" class="btn btn-sm" data-action="task-op:pause:${tasksState.running}">暂停派发</button><button type="button" class="btn btn-sm" data-action="goto-tab:tasks">查看任务</button>`:helpInfo('前台操作边界','岗位与对话保存至 DSH。对外动作须核对具体对象、内容与范围；检测、重连与保存不会自动执行。离开前台会停止新派发，已发动作无法撤回。')}</div></div>`;
+          <span class="jw-status-item"><span class="jw-status-name">Ego</span><button type="button" class="badge ${browserState.result?.status==='ready'?'ok':'warn'}" data-action="goto-tab:settings" title="查看 Ego 检测结果与重新检测">${esc(browserLabel())}</button></span>
+          ${PLATFORMS.map(platform=>platform==='BOSS 直聘'
+            ? `<span class="jw-status-item"><span class="jw-status-name">BOSS 直聘</span><button type="button" class="badge ${bossTone}" data-action="goto-tab:settings" title="核对 BOSS 直聘账号与求职意向">${esc(intentLabel(bossIntent))}</button></span>`
+            : `<span class="jw-status-item"><span class="jw-status-name">智联招聘</span><button type="button" class="badge muted" data-action="goto-tab:settings" title="查看平台接入状态">尚未接入</button></span>`
+          ).join('')}
+        </div><div class="row-wrap">${tasksState.running?`<span class="badge brand" role="status">受控任务执行中</span><button type="button" class="btn btn-sm" data-action="task-op:pause:${tasksState.running}">暂停派发</button><button type="button" class="btn btn-sm" data-action="goto-tab:tasks">查看任务</button>`:helpInfo('前台操作边界','岗位与对话保存至 DSH。对外动作须核对具体对象、内容与范围；检测、重连与保存不会自动执行。离开前台会停止新派发，已发动作无法撤回。')}</div></div>`;
       }
 
       /* -------------------- Tab 1: 今日推进 -------------------- */
@@ -1462,13 +1559,13 @@ function mountWorkbench(root, ctx) {
         const sources=resumesState.records.filter(item=>item.origin==='workbench-upload'||item.origin==='platform-attachment'&&item.accountId===(s.environment==='controlled'?controlledAccountId:account?.id));
         const runs=s.runs.filter(item=>item.environment===s.environment),proposal=runs.find(item=>item.id===s.confirm),source=proposal&&resumesState.records.find(item=>item.id===proposal.basis.attachment?.id&&item.version===proposal.basis.attachment?.version);
         return `<div class="section-title"><div><h2>岗位与投递</h2></div><div class="row-wrap"><button class="btn btn-sm" data-action="application-reload">刷新记录</button><button class="btn btn-sm btn-primary" data-action="application-collect" ${s.busy?'disabled':''}>读取 BOSS 岗位</button></div></div>
-        <div class="intent-strip"><div class="intent-item"><div class="grow"><strong>${s.environment==='controlled'?'受控合成账号':'BOSS · '+(account?.identityConfirmedAt?'身份已确认':'身份待本人核对')}</strong><p class="sub">${s.environment==='controlled'?'合成职位 · 合成城市 · 面议':esc(intent?Object.entries(intent).filter(([key])=>key!=='key').map(([,value])=>value).join(' · '):'尚未选择求职意向')}</p></div><button class="btn btn-sm" data-action="goto-tab:settings">核对平台与规则</button></div></div>
+        <div class="intent-strip"><div class="intent-item"><div class="grow"><div class="row-wrap">${platformTag(s.environment==='controlled'?'受控合成':'BOSS 直聘')}<span class="badge ${s.environment==='controlled'?'warn':account?.identityConfirmedAt?'ok':'warn'}">${s.environment==='controlled'?'合成账号':account?.identityConfirmedAt?'身份已确认':'身份待本人核对'}</span></div><p class="sub" style="margin-top:4px">${s.environment==='controlled'?'合成职位 · 合成城市 · 面议':esc(intent?Object.entries(intent).filter(([key])=>key!=='key').map(([,value])=>value).join(' · '):'尚未选择求职意向')}</p></div><button class="btn btn-sm" data-action="goto-tab:settings">核对平台与规则</button></div></div>
         <details class="surface surface-pad" ${s.environment==='controlled'?'open':''}><summary>验收环境与故障场景</summary><div class="row-wrap"><label>数据环境 <select class="select" data-change="application-environment"><option value="live" ${s.environment==='live'?'selected':''}>真实 BOSS</option><option value="controlled" ${s.environment==='controlled'?'selected':''}>受控合成页面</option></select></label><label>受控故障 <select class="select" data-change="application-mode">${[['none','正常'],['lost-ack','回执丢失'],['failure','动作失败'],['account-change','账号变化']].map(([key,label])=>`<option value="${key}" ${s.mode===key?'selected':''}>${label}</option>`).join('')}</select></label></div><p class="muted">受控页面只写本机合成回执；切换不会发送或启动任务。</p></details>
         ${s.error?`<div class="banner warn" role="alert">${esc(s.error)}</div>`:''}${s.busy?'<p class="sub" role="status">正在处理本次前台操作，请保持 Ego 页面可见…</p>':''}
-        <div class="jobs-split"><section class="surface"><div class="surface-head"><h3>已读取岗位 · ${jobs.length}</h3>${helpInfo('读取范围','最多读取当前页 20 个岗位。查看详情不会勾选投递目标。')}</div><div class="table-wrap"><table><thead><tr><th>选择</th><th>公司 / 职位</th><th>薪资 / 地点</th></tr></thead><tbody>${jobs.map(item=>`<tr class="${item.id===job?.id?'selected':''}"><td><input type="checkbox" aria-label="选择 ${esc(item.title)}" data-change="application-target:${item.id}" ${s.selected.includes(item.id)?'checked':''} ${item.ended?'disabled':''}></td><td><button class="btn btn-ghost" data-action="application-select:${item.id}">${esc(item.title)}</button><p class="sub">${esc(item.company||'公司未读出')} ${item.ended?'· 机会已结束':''}</p></td><td>${esc(item.salary)}<p class="muted">${esc(item.location)}</p></td></tr>`).join('')||`<tr><td colspan="3"><p class="sub">${s.loaded?'暂无岗位，先读取 BOSS 岗位':'正在载入…'}</p></td></tr>`}</tbody></table></div>
+        <div class="jobs-split"><section class="surface"><div class="surface-head"><h3>已读取岗位 · ${jobs.length}</h3>${helpInfo('读取范围','最多读取当前页 20 个岗位。查看详情不会勾选投递目标。')}</div><div class="table-wrap"><table><thead><tr><th>选择</th><th>职位 / 公司</th><th>薪资 / 地点</th></tr></thead><tbody>${jobs.map(item=>`<tr class="${item.id===job?.id?'selected':''}"><td><input type="checkbox" aria-label="选择 ${esc(item.title)}" data-change="application-target:${item.id}" ${s.selected.includes(item.id)?'checked':''} ${item.ended?'disabled':''}></td><td><button class="job-title-btn" data-action="application-select:${item.id}">${esc(item.title)}</button><div class="row-wrap" style="gap:6px"><span class="job-company">${esc(item.company||'公司未读出')}</span>${item.ended?'<span class="badge muted">机会已结束</span>':''}</div></td><td><div class="job-salary">${esc(item.salary)}</div><p class="muted">${esc(item.location)}</p></td></tr>`).join('')||`<tr><td colspan="3"><p class="sub">${s.loaded?'暂无岗位，先读取 BOSS 岗位':'正在载入…'}</p></td></tr>`}</tbody></table></div>
         <div class="surface-pad stack-sm"><h3>本次投递 · ${s.selected.length} 个岗位</h3><div class="row-wrap">${['contact','online','attachment'].map(kind=>`<label><input type="checkbox" data-change="application-action:${kind}" ${s.actions.includes(kind)?'checked':''}> ${actionLabel(kind)}</label>`).join('')}</div><label>本次附件版本<select class="select" data-change="application-source"><option value="">请选择，不自动替换</option>${sources.map(item=>`<option value="${item.id}:${item.version}" ${s.attachment===item.id+':'+item.version?'selected':''}>${esc((item.origin==='workbench-upload'?'工作台':'BOSS 账号')+' · '+item.name+' · v'+item.version+(item.selection?' · '+item.selection.description:''))}</option>`).join('')}</select></label><div class="row-wrap"><button class="btn btn-sm" data-action="application-attachments" ${s.busy?'disabled':''}>读取 BOSS 附件引用</button><button class="btn btn-primary" data-action="application-prepare" ${s.busy||!s.selected.length||!s.actions.length?'disabled':''}>核对本次投递范围</button></div>${helpInfo('附件与执行范围','附件投递无需解析正文。核对本次范围后，仍须明确确认才能执行。')}
         ${s.environment==='live'?'<p class="field-error">在线简历与附件发送入口待核实，暂不可执行。</p>':''}</div></section>
-        <section class="surface surface-pad stack-sm">${job?`<h3>${esc(job.title)}</h3><p>${esc(job.company)} · ${esc(job.salary)}</p><p class="sub">${esc(job.location)} · ${esc(new Date(job.observedAt).toLocaleString())}</p><a href="${esc(job.url)}" target="_blank" rel="noreferrer">查看 BOSS 官方岗位</a><div class="row-wrap"><button class="btn btn-sm" data-action="application-detail:${job.id}" ${s.busy?'disabled':''}>只读核对岗位详情</button><button class="btn btn-sm" data-action="application-end:${job.id}:${job.ended?'false':'true'}">${job.ended?'撤销本人结束标记':'结束此机会'}</button></div>${job.ended?`<p class="field-error">${esc(job.ended.reason)}</p>`:`<details class="content-disclosure"><summary>岗位描述</summary><p class="sub">${esc(job.detail?.description||'详情尚未读取')}</p></details>`}<h4>独立动作回执</h4>${runs.filter(run=>run.targets.some(target=>target.jobId===job.id)).map(run=>`<div id="application-${run.id}" class="stack-sm"><strong>${esc(outcomeLabel(run.state))} · ${esc(new Date(run.createdAt).toLocaleString())}</strong><div class="receipt-grid">${Object.entries(run.targets.find(target=>target.jobId===job.id).receipts).map(([kind,result])=>`<div><strong>${actionLabel(kind)}</strong><p>${esc(outcomeLabel(result.status))}</p><p class="muted">${esc(result.reason)}</p></div>`).join('')}</div><p class="sub">${esc(run.reason)}</p><div class="row-wrap">${run.state==='unknown'?`<button class="btn btn-sm" data-action="application-reconcile:${run.id}">只读核对未知结果</button>`:''}${['prepared','paused'].includes(run.state)?`<button class="btn btn-sm" data-action="application-review:${run.id}">核对后继续</button>`:''}${!['finished','cancelled'].includes(run.state)?`<button class="btn btn-sm" data-action="application-stop:${run.id}:false">暂停</button><button class="btn btn-sm" data-action="application-stop:${run.id}:true">取消后续动作</button>`:''}</div></div>`).join('')||'<p class="sub">还没有本次岗位的执行记录。</p>'}`:'<p class="sub">选择左侧岗位查看详情与独立回执。</p>'}</section></div>
+        <section class="surface surface-pad stack-sm">${job?`<div class="row-wrap">${platformTag(s.environment==='controlled'?'受控合成':'BOSS 直聘')}${job.ended?'<span class="badge muted">机会已结束</span>':''}</div><h3>${esc(job.title)}</h3><div class="row-wrap"><strong class="entity-company">${esc(job.company)}</strong><span class="entity-sep">·</span><span class="job-salary">${esc(job.salary)}</span></div><p class="sub">${esc(job.location)} · ${esc(new Date(job.observedAt).toLocaleString())}</p><a href="${esc(job.url)}" target="_blank" rel="noreferrer">查看 BOSS 官方岗位</a><div class="row-wrap"><button class="btn btn-sm" data-action="application-detail:${job.id}" ${s.busy?'disabled':''}>只读核对岗位详情</button><button class="btn btn-sm" data-action="application-end:${job.id}:${job.ended?'false':'true'}">${job.ended?'撤销本人结束标记':'结束此机会'}</button></div>${job.ended?`<p class="field-error">${esc(job.ended.reason)}</p>`:`<details class="content-disclosure"><summary>岗位描述</summary><p class="sub">${esc(job.detail?.description||'详情尚未读取')}</p></details>`}<h4>独立动作回执</h4>${runs.filter(run=>run.targets.some(target=>target.jobId===job.id)).map(run=>`<div id="application-${run.id}" class="stack-sm"><div class="row-wrap"><span class="badge ${run.state==='finished'?'ok':['unknown','blocked','paused'].includes(run.state)?'warn':run.state==='running'?'brand':''}">${esc(outcomeLabel(run.state))}</span><span class="muted num">${esc(new Date(run.createdAt).toLocaleString())}</span></div><div class="receipt-grid">${Object.entries(run.targets.find(target=>target.jobId===job.id).receipts).map(([kind,result])=>`<div class="receipt-cell"><strong>${actionLabel(kind)}</strong><div style="margin-top:4px"><span class="badge ${result.status==='success'?'ok':['unknown','blocked'].includes(result.status)?'warn':result.status==='existing'?'brand':'muted'}">${esc(outcomeLabel(result.status))}</span></div><p class="muted" style="margin-top:4px">${esc(result.reason)}</p></div>`).join('')}</div><p class="sub">${esc(run.reason)}</p><div class="row-wrap">${run.state==='unknown'?`<button class="btn btn-sm" data-action="application-reconcile:${run.id}">只读核对未知结果</button>`:''}${['prepared','paused'].includes(run.state)?`<button class="btn btn-sm" data-action="application-review:${run.id}">核对后继续</button>`:''}${!['finished','cancelled'].includes(run.state)?`<button class="btn btn-sm" data-action="application-stop:${run.id}:false">暂停</button><button class="btn btn-sm" data-action="application-stop:${run.id}:true">取消后续动作</button>`:''}</div></div>`).join('')||'<p class="sub">还没有本次岗位的执行记录。</p>'}`:'<p class="sub">选择左侧岗位查看详情与独立回执。</p>'}</section></div>
         ${proposal?`<section class="surface surface-pad stack-sm" id="application-confirm"><h3>确认本次具体岗位与动作</h3><p>${proposal.environment==='controlled'?'受控合成环境':'真实 BOSS 招聘方'} · ${proposal.targets.length} 个岗位</p><ul>${proposal.targets.map(target=>{const item=s.jobs.find(job=>job.id===target.jobId);return `<li>${esc(item?.company)} · ${esc(item?.title)} · ${esc(item?.salary)}</li>`;}).join('')}</ul><p>允许动作：${esc(proposal.basis.actions.map(actionLabel).join('、')||'仅收集，不发送')}</p><p>附件：${source?esc(source.name+' · v'+source.version+' · '+(source.origin==='workbench-upload'?'工作台':'BOSS 账号')):'未请求附件'}</p><label><input type="checkbox" data-change="application-approved" ${s.approved?'checked':''}> 我已核对以上具体目标、动作与来源，同意本次在线执行</label><button class="btn btn-primary" data-action="application-run:${proposal.id}" ${!s.approved||s.busy||!['prepared','paused'].includes(proposal.state)?'disabled':''}>确认并执行本次范围</button><p class="field-error">确认后将向以上岗位执行所选动作；已发送内容无法撤回。</p></section>`:''}`;
       }
 
@@ -1515,10 +1612,10 @@ function mountWorkbench(root, ctx) {
         <div class="reply-queue" aria-label="待回复审核队列">${list.map(record=>{
           const draft=rowDraft(record.id),status=rowState(record),done=['success','skipped','ended'].includes(status),note=rowNote(record.id),incoming=record.thread?.messages.filter(item=>item.direction==='incoming').at(-1),expanded=s.open.has(record.id),editor=s.edits.has(draft?.id)?s.edits.get(draft.id):draft?.text||'';
           const ready=status==='prepared',needsAccount=s.environment==='live'&&!latestBoss()?.prerequisite?.ready;
-          return `<article class="reply-card ${done?'done':''}" id="conversation-${record.id}" data-conversation="${record.id}"><div class="between row-wrap"><div class="row-wrap"><span class="badge">BOSS 直聘</span><strong>${esc(record.descriptor.company)} · ${esc(record.thread?.positionTitle||'岗位待同步')}</strong><span class="sub">${esc(record.descriptor.name)}${record.descriptor.title?' · '+esc(record.descriptor.title):''}</span></div><div class="row-wrap"><span class="badge ${status==='prepared'?'brand':['decision','unknown','stale','failed'].includes(status)?'warn':status==='success'?'ok':''}">${esc(statusLabels[status]||status)}</span><button class="btn btn-sm btn-ghost" aria-expanded="${expanded}" aria-controls="queue-drawer-${record.id}" data-action="queue-drawer:${record.id}">${expanded?'收起':'对话与依据'}</button></div></div>
+          return `<article class="reply-card ${done?'done':''}" id="conversation-${record.id}" data-conversation="${record.id}"><div class="between row-wrap"><div class="row-wrap">${platformTag(s.environment==='controlled'?'受控合成':'BOSS 直聘')}<strong class="entity-company">${esc(record.descriptor.company)}</strong><span class="entity-sep">·</span><span class="entity-role">${esc(record.thread?.positionTitle||'岗位待同步')}</span><span class="muted">${esc(record.descriptor.name)}${record.descriptor.title?' · '+esc(record.descriptor.title):''}</span></div><div class="row-wrap"><span class="badge ${status==='prepared'?'brand':['decision','unknown','stale','failed'].includes(status)?'warn':status==='success'?'ok':['skipped','ended'].includes(status)?'muted':''}">${esc(statusLabels[status]||status)}</span><button class="btn btn-sm btn-ghost" aria-expanded="${expanded}" aria-controls="queue-drawer-${record.id}" data-action="queue-drawer:${record.id}">${expanded?'收起':'对话与依据'}</button></div></div>
           ${!done?`<div class="reply-incoming"><span class="sr-only">对方最新消息：</span><span>${esc(incoming?.text||record.preview||'暂无消息')}</span></div>`:''}
           ${status==='decision'?`<div class="decision-box stack-sm"><label class="field">${esc(draft.required.join('、'))}<textarea class="textarea" aria-label="给 ${esc(record.descriptor.name)} 的本次决定" data-input="queue-answer:${record.id}" maxlength="4000">${esc(note.answer)}</textarea></label><div class="between row-wrap"><label class="check-label"><input type="checkbox" data-change="queue-retain:${record.id}" ${note.retain?'checked':''}> 存为个人事实</label><div class="row-wrap"><button class="btn btn-sm btn-ghost" data-action="queue-skip:${record.id}" ${s.busy?'disabled':''}>跳过</button><button class="btn btn-primary" data-action="queue-decide:${record.id}" ${s.busy?'disabled':''}>保存本次回答</button></div></div>${note.retain?`<label class="field">事实名称<input class="input" data-input="queue-label:${record.id}" value="${esc(note.label)}" maxlength="120" title="仅适用于 BOSS 当前对话，不修改平台意向"></label>`:''}</div>`:
-          !done?`<div class="reply-composer">${draft?`<textarea class="textarea" aria-label="给 ${esc(record.descriptor.name)} 的回复草稿" data-input="queue-text:${draft.id}" maxlength="5000" ${!ready||s.busy?'disabled':''}>${esc(editor)}</textarea>`:'<div></div>'}<div class="reply-actions">${ready?`<button class="btn btn-primary" aria-description="向此接收方发送上方完整草稿，发出后无法撤回" title="向此接收方发送上方完整草稿，发出后无法撤回" data-action="queue-send:${record.id}" ${s.busy||!editor.trim()||needsAccount?'disabled':''}>发送</button>`:''}${status==='unknown'?`<button class="btn" data-action="queue-reconcile:${record.id}" ${s.busy?'disabled':''}>核对结果</button>`:`<button class="btn ${draft?'btn-sm btn-ghost':'btn-soft'}" data-action="queue-generate:${record.id}" ${s.busy||status==='sending'?'disabled':''}>${draft?'重写':'生成草稿'}</button>`}${!['unknown','sending'].includes(status)?`<button class="btn btn-sm btn-ghost" data-action="queue-skip:${record.id}" ${s.busy?'disabled':''}>跳过</button>`:''}</div></div>`:status==='skipped'?`<div><button class="btn btn-sm" data-action="queue-restore:${record.id}" ${s.busy?'disabled':''}>恢复到待处理</button></div>`:''}
+          !done?`<div class="reply-composer ${draft?'':'empty'}">${draft?`<textarea class="textarea" aria-label="给 ${esc(record.descriptor.name)} 的回复草稿" data-input="queue-text:${draft.id}" maxlength="5000" ${!ready||s.busy?'disabled':''}>${esc(editor)}</textarea>`:''}<div class="reply-actions">${ready?`<button class="btn btn-primary" aria-description="向此接收方发送上方完整草稿，发出后无法撤回" title="向此接收方发送上方完整草稿，发出后无法撤回" data-action="queue-send:${record.id}" ${s.busy||!editor.trim()||needsAccount?'disabled':''}>发送</button>`:''}${status==='unknown'?`<button class="btn" data-action="queue-reconcile:${record.id}" ${s.busy?'disabled':''}>核对结果</button>`:`<button class="btn ${draft?'btn-sm btn-ghost':'btn-sm btn-soft'}" data-action="queue-generate:${record.id}" ${s.busy||status==='sending'?'disabled':''}>${draft?'重写':'生成草稿'}</button>`}${!['unknown','sending'].includes(status)?`<button class="btn btn-sm btn-ghost" data-action="queue-skip:${record.id}" ${s.busy?'disabled':''}>跳过</button>`:''}</div></div>`:status==='skipped'?`<div><button class="btn btn-sm" data-action="queue-restore:${record.id}" ${s.busy?'disabled':''}>恢复到待处理</button></div>`:''}
           ${ready&&needsAccount?'<div><button class="btn-link" data-action="goto-tab:settings">核对账号与意向后发送</button></div>':''}
           ${['unknown','stale','failed','blocked'].includes(status)&&draft?`<p class="queue-error" role="status">${esc(draft.receipt)}</p>`:''}
           ${expanded?renderQueueDrawer(record,draft):''}</article>`;
@@ -1658,7 +1755,7 @@ function mountWorkbench(root, ctx) {
               <div>
                 ${plansState.loading?'<div class="surface-pad sub" role="status">正在载入已保存计划…</div>':plansState.records.length?plansState.records.map(plan=>{
                   const rules=rulesFor(plan);
-                  return `<article class="list-row" style="flex-direction:column;gap:10px"><div class="between row-wrap" style="width:100%"><div class="row-wrap"><strong>${esc(plan.name)}</strong>${helpInfo('计划规则',plan.overrides?'含本计划专属规则；执行前须核对账号、意向与资料。':'跟随全局规则；执行前须核对账号、意向与资料。')}</div><span class="badge warn">前提待完善</span></div><div class="sub">目标平台：${plan.platformReferences.map(x=>esc(x.platform)).join(' / ')||'待选择'}</div><div class="sub">${actionScopeText(rules.actionScope)} · 单次 ${rules.maxBatch} · 同岗跟进 ${rules.maxFollowUps} 次</div><div class="row-wrap"><button type="button" class="btn btn-sm" data-action="edit-plan:${plan.id}">编辑计划</button><button type="button" class="btn btn-sm btn-primary" disabled title="招聘平台执行尚未接入">在线发起本次执行</button></div></article>`;
+                  return `<article class="list-row" style="flex-direction:column;gap:10px"><div class="between row-wrap" style="width:100%"><div class="row-wrap"><strong class="entity-company">${esc(plan.name)}</strong>${helpInfo('计划规则',plan.overrides?'含本计划专属规则；执行前须核对账号、意向与资料。':'跟随全局规则；执行前须核对账号、意向与资料。')}</div><span class="badge warn">前提待完善</span></div><div class="row-wrap" style="gap:6px">${plan.platformReferences.length?plan.platformReferences.map(x=>platformTag(x.platform)).join(''):'<span class="muted">待选择目标平台</span>'}</div><div class="sub">${actionScopeText(rules.actionScope)} · 单次 ${rules.maxBatch} · 同岗跟进 ${rules.maxFollowUps} 次</div><div class="row-wrap"><button type="button" class="btn btn-sm" data-action="edit-plan:${plan.id}">编辑计划</button><button type="button" class="btn btn-sm btn-primary" disabled title="招聘平台执行尚未接入">在线发起本次执行</button></div></article>`;
                 }).join(''):'<div class="surface-pad sub">暂无计划</div>'}
 
               </div>
@@ -1698,7 +1795,7 @@ function mountWorkbench(root, ctx) {
                 </div>
               </div>
               <div class="surface-pad stack">
-                <div class="between row-wrap"><div class="row-wrap"><strong>Ego · ${esc(browserLabel())}</strong>${helpInfo('Ego 检测说明',(browserState.result?.version?'本机版本 '+esc(browserState.result.version.cli)+'。':'自动检测本机安装。')+'不会自动安装或启动浏览器；执行前另行核对可见窗口与账号。未就绪时打开 Ego 并完成首次引导，再重新检测。')}</div><button type="button" class="btn btn-sm" data-action="probe-browser" ${browserState.loading?'disabled':''}>${browserState.loading?'正在检测…':'重新检测浏览器'}</button></div>
+                <div class="between row-wrap"><div class="row-wrap"><strong class="entity-company">Ego 浏览器</strong><span class="badge ${browserState.result?.status==='ready'?'ok':'warn'}">${esc(browserLabel())}</span>${helpInfo('Ego 检测说明',(browserState.result?.version?'本机版本 '+esc(browserState.result.version.cli)+'。':'自动检测本机安装。')+'不会自动安装或启动浏览器；执行前另行核对可见窗口与账号。未就绪时打开 Ego 并完成首次引导，再重新检测。')}</div><button type="button" class="btn btn-sm" data-action="probe-browser" ${browserState.loading?'disabled':''}>${browserState.loading?'正在检测…':'重新检测浏览器'}</button></div>
                 ${browserState.error||browserState.result?.error?`<p role="status" class="sub">${esc(browserState.error||(browserState.result.error.code==='EGO_PROBE_HEALTH_UNVERIFIED'?'执行前将核对实际窗口与连接。':browserState.result.error.message))}</p>`:''}
                 <div class="row-wrap"><a class="btn btn-sm" href="https://lite.ego.app/" target="_blank" rel="noopener noreferrer">Ego 官方安装入口 ${icon('external',12)}</a><a class="btn btn-sm" href="https://github.com/citrolabs/ego-lite/blob/main/skills/ego-browser/references/install.md" target="_blank" rel="noopener noreferrer">官方启动与首次引导</a></div>
 
