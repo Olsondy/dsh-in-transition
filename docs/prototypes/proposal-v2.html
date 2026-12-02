@@ -619,38 +619,78 @@
     }
     .receipt-cell strong { display: block; margin-top: 2px; font-size: 12.5px; }
 
-    /* 沟通收件箱三栏 */
-    .inbox-layout {
-      display: grid;
-      grid-template-columns: 270px minmax(0, 1.4fr) 270px;
-      gap: 16px;
-      align-items: start;
-    }
-    .chat-list-btn {
-      display: block;
-      width: 100%;
-      text-align: left;
-      border: 0;
-      border-top: 1px solid var(--dsw-alias-border-l1);
-      background: transparent;
-      padding: 13px 15px;
-    }
-    .chat-list-btn:first-child { border-top: 0; }
-    .chat-list-btn:hover { background: var(--dsw-alias-bg-base); }
-    .chat-list-btn.active { background: var(--dsw-alias-brand-soft); }
-    .chat-thread {
+    /* 沟通收件箱：待回复审核队列 */
+    .reply-queue {
       display: flex;
       flex-direction: column;
       gap: 12px;
-      padding: 16px 0;
+    }
+    .reply-card {
+      background: var(--dsw-alias-bg-layer-1);
+      border: 1px solid var(--dsw-alias-border-l1);
+      border-radius: 12px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 140ms ease-out;
+    }
+    .reply-card.done {
+      opacity: 0.78;
+      padding: 12px 18px;
+    }
+    .reply-card.highlight {
+      border-color: var(--dsw-alias-brand-primary);
+    }
+    .reply-incoming {
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: var(--dsw-alias-bg-base);
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--dsw-alias-label-primary);
+      display: flex;
+      gap: 8px;
+      align-items: baseline;
+    }
+    .reply-composer {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 12px;
+      align-items: end;
+    }
+    .reply-composer .textarea {
+      min-height: 76px;
+      line-height: 1.6;
+      padding: 9px 11px;
+    }
+    .reply-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: stretch;
+      min-width: 96px;
+    }
+    .reply-drawer {
+      margin-top: 4px;
+      padding-top: 12px;
+      border-top: 1px solid var(--dsw-alias-border-l1);
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(220px, 0.8fr);
+      gap: 16px;
+    }
+    .chat-thread {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
     }
     .bubble {
-      max-width: 88%;
-      padding: 10px 14px;
-      border-radius: 10px;
+      max-width: 90%;
+      padding: 9px 13px;
+      border-radius: 9px;
       background: var(--dsw-alias-bg-layer-2);
-      font-size: 13px;
-      line-height: 1.65;
+      font-size: 12.5px;
+      line-height: 1.6;
       white-space: pre-wrap;
     }
     .bubble.mine {
@@ -659,10 +699,15 @@
       border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 24%, transparent);
     }
     .decision-box {
-      padding: 14px;
+      padding: 12px 14px;
       border-radius: 9px;
       background: var(--dsw-alias-state-warn-soft);
-      border: 1px solid color-mix(in srgb, var(--dsw-alias-state-warn-primary) 30%, transparent);
+      border: 1px solid color-mix(in srgb, var(--dsw-alias-state-warn-primary) 28%, transparent);
+    }
+    @media (max-width: 760px) {
+      .reply-composer { grid-template-columns: 1fr; }
+      .reply-actions { flex-direction: row; flex-wrap: wrap; }
+      .reply-drawer { grid-template-columns: 1fr; }
     }
 
     /* 面试与复盘：左右对照 */
@@ -1022,29 +1067,16 @@
             }
           ],
 
-          /* 沟通收件箱 */
-          inboxFilter: 'all', // all | decide | ai | followup
+          /* 沟通收件箱：跨平台待回复审核队列 */
+          inboxFilter: 'todo', // todo | ready | decide | done | all
+          inboxPlatform: '全部平台',
+          expandedMsgIds: [],
+          batchDrafting: false,
           activeMsgId: 1,
           decisionSalaryInput: '32–36K',
           decisionOnboardInput: '两周内可到岗',
-          decisionSaveAsFact: true,
+          decisionSaveAsFact: false,
           messages: [
-            {
-              id: 1,
-              jobId: 1,
-              company: '云岫科技',
-              person: '林女士 · 招聘负责人',
-              platform: 'BOSS 直聘',
-              role: '高级前端工程师',
-              status: '需要你决定',
-              kind: 'decide',
-              hint: '「期望薪资」与「最快到岗时间」尚未确认，AI 已暂停自动起草承诺，等待你的决定。',
-              usedFacts: ['核心技术栈'],
-              draft: '',
-              thread: [
-                { mine: false, time: '09:50', text: '你好，看了你的简历，我们在做 AI 协作工作台方向。方便告知目前的期望薪资，以及最快可以到岗的时间吗？' }
-              ]
-            },
             {
               id: 2,
               jobId: 2,
@@ -1052,14 +1084,35 @@
               person: '陈先生 · 研发经理',
               platform: 'BOSS 直聘',
               role: 'AI 应用开发工程师',
-              status: 'AI 可准备草稿',
-              kind: 'ai',
-              hint: '问题属于已确认事实范围（技术栈与项目经历），可基于已确认资料准备常规草稿。',
+              pay: '30–42K',
+              status: '草稿已写好',
+              kind: 'ready',
+              hint: '已结合简历要点与岗位技术栈预生成',
               usedFacts: ['核心技术栈', '工作年限与亮点'],
-              aiSampleDraft: '您好！我有 6 年研发经验，主力技术栈是 React / TypeScript 和 Node.js，近期主要做复杂工作台与 AI Agent 应用集成。方便的话可以发您一份完整附件，也想进一步了解团队目前的业务场景。',
-              draft: '',
+              aiSampleDraft: '陈先生您好！我有 6 年前端与全栈研发经验，主力技术栈是 React / TypeScript 和 Node.js，近期负责过复杂工作台及 AI Agent 工具链落地。方便的话我可以发您一份完整简历，也想进一步了解团队目前的业务场景。',
+              altDraft: '您好！React / TypeScript 和 Node.js 都是我的主力技术栈，近两年一直围绕工作台架构和 AI Agent 应用做工程化落地，很期待进一步交流岗位详情。',
+              draft: '陈先生您好！我有 6 年前端与全栈研发经验，主力技术栈是 React / TypeScript 和 Node.js，近期负责过复杂工作台及 AI Agent 工具链落地。方便的话我可以发您一份完整简历，也想进一步了解团队目前的业务场景。',
               thread: [
                 { mine: false, time: '10:05', text: '你好，看你做过工作台和 AI 工具流，想确认下是否熟悉 React / TypeScript 和 Node.js 工程实践？' }
+              ]
+            },
+            {
+              id: 4,
+              jobId: 4,
+              company: '青禾软件',
+              person: '赵女士 · 技术招聘',
+              platform: '智联招聘',
+              role: '前端技术专家',
+              pay: '30–45K',
+              status: '草稿已写好',
+              kind: 'ready',
+              hint: '已结合简历架构经历预生成',
+              usedFacts: ['工作年限与亮点'],
+              aiSampleDraft: '赵女士您好，感谢关注！我之前主导过插件化工作台和跨团队组件库架构，也带过前端工程化升级。对贵司的技术专家岗位很感兴趣，方便先了解一下目前团队规模和核心方向吗？',
+              altDraft: '您好！我有复杂前端架构与团队协作落地经验，很符合这个方向，方便发一份详细 JD 或聊聊业务重点吗？',
+              draft: '赵女士您好，感谢关注！我之前主导过插件化工作台和跨团队组件库架构，也带过前端工程化升级。对贵司的技术专家岗位很感兴趣，方便先了解一下目前团队规模和核心方向吗？',
+              thread: [
+                { mine: false, time: '10:12', text: '你好，我们正在招前端技术专家，看重复杂架构与组件化落地经验，方便先聊聊吗？' }
               ]
             },
             {
@@ -1069,15 +1122,53 @@
               person: '周女士 · HR',
               platform: 'BOSS 直聘',
               role: '前端研发工程师',
-              status: '建议跟进',
-              kind: 'followup',
-              hint: '距上次对话已 3 天，当前已跟进 0 / 2 次，可礼貌询问业务评估进展。',
+              pay: '24–32K',
+              status: '草稿已写好',
+              kind: 'ready',
+              hint: '距上次沟通已 3 天（已跟进 0/2 次）',
               usedFacts: ['核心技术栈'],
-              aiSampleDraft: '周女士您好，打扰一下，想跟进下前端研发岗位的业务评估进展。如需补充项目案例或预约时间沟通，我随时配合，谢谢！',
-              draft: '',
+              aiSampleDraft: '周女士您好，打扰一下，想跟进下前端研发岗位的业务评估进展。如需补充项目案例或约时间交流，我随时配合，谢谢！',
+              altDraft: '周女士您好，冒昧打扰，请问业务负责人那边有评估反馈了吗？如果需要进一步介绍项目细节，随时联系我。',
+              draft: '周女士您好，打扰一下，想跟进下前端研发岗位的业务评估进展。如需补充项目案例或约时间交流，我随时配合，谢谢！',
               thread: [
                 { mine: true, time: '3 天前', text: '您好，已发送附件简历，期待进一步沟通。' },
                 { mine: false, time: '3 天前', text: '简历收到啦，我先转给业务负责人看一下，有进展同步你。' }
+              ]
+            },
+            {
+              id: 1,
+              jobId: 1,
+              company: '云岫科技',
+              person: '林女士 · 招聘负责人',
+              platform: 'BOSS 直聘',
+              role: '高级前端工程师',
+              pay: '25–35K',
+              status: '需你决定',
+              kind: 'decide',
+              hint: '涉及薪资与到岗时间，需本人补充',
+              usedFacts: ['核心技术栈'],
+              draft: '',
+              thread: [
+                { mine: false, time: '09:50', text: '你好，看了你的简历，我们在做 AI 协作工作台方向。方便告知目前的期望薪资，以及最快可以到岗的时间吗？' }
+              ]
+            },
+            {
+              id: 5,
+              jobId: 5,
+              company: '星衡数据',
+              person: '孙先生 · 技术负责人',
+              platform: '智联招聘',
+              role: '全栈研发工程师（AI 方向）',
+              pay: '28–38K',
+              status: '待起草',
+              kind: 'pending',
+              hint: '新消息，点击「同步并批量起草」生成',
+              usedFacts: ['核心技术栈', '工作年限与亮点'],
+              aiSampleDraft: '孙先生您好！我对 LLM 工具链和全栈应用开发非常感兴趣，平时主力使用 React、TypeScript 与 Node.js，有完整的 AI 工作台落地经验。期待进一步交流！',
+              altDraft: '您好，看了岗位描述很契合我的全栈与 AI 工具链经历，方便进一步沟通具体职责吗？',
+              draft: '',
+              thread: [
+                { mine: false, time: '10:26', text: '你好，我们团队在做 LLM 应用与工具链全栈研发，看你背景挺匹配，最近在看新机会吗？' }
               ]
             }
           ],
@@ -1840,128 +1931,185 @@
         `;
       }
 
-      /* -------------------- Tab 3: 沟通收件箱 -------------------- */
+      /* -------------------- Tab 3: 沟通收件箱（待回复审核队列） -------------------- */
       function renderInbox() {
-        const list = state.messages.filter(m => state.inboxFilter === 'all' || m.kind === state.inboxFilter);
-        const cur = list.find(m => m.id === state.activeMsgId) || list[0] || null;
-        if (cur && state.activeMsgId !== cur.id) state.activeMsgId = cur.id;
-        const sendErr = cur ? resolveReplyPrereq(cur.platform) : '';
-        const linkedJob = cur ? state.jobs.find(j => j.id === cur.jobId) : null;
+        const todoCount = state.messages.filter(m => m.kind !== 'done' && m.kind !== 'ignored').length;
+        const readyCount = state.messages.filter(m => m.kind === 'ready').length;
+        const decideCount = state.messages.filter(m => m.kind === 'decide').length;
+        const pendingCount = state.messages.filter(m => m.kind === 'pending').length;
+
+        const list = state.messages.filter(m => {
+          if (state.inboxPlatform !== '全部平台' && m.platform !== state.inboxPlatform) return false;
+          if (state.inboxFilter === 'todo') return m.kind !== 'done' && m.kind !== 'ignored';
+          if (state.inboxFilter === 'ready') return m.kind === 'ready';
+          if (state.inboxFilter === 'decide') return m.kind === 'decide';
+          if (state.inboxFilter === 'done') return m.kind === 'done' || m.kind === 'ignored';
+          return true;
+        });
 
         return `
           <div class="section-title">
-            <div>
+            <div class="row-wrap" style="gap:10px">
               <h2>沟通收件箱</h2>
-              <p class="sub">依据已确认的个人事实准备常规草稿；薪资、到岗时间与面试承诺交由你本人决定。</p>
+              <span class="badge brand num">${readyCount} 条已起草可直发</span>
+              ${decideCount ? `<span class="badge warn num">${decideCount} 条需决定</span>` : ''}
             </div>
             <div class="row-wrap">
-              ${[['all', '全部对话'], ['decide', '需本人决定'], ['ai', 'AI 可起草'], ['followup', '建议跟进']].map(([k, label]) => `
-                <button type="button" class="btn btn-sm ${state.inboxFilter === k ? 'btn-soft' : ''}" data-action="inbox-filter:${k}">${label}</button>
-              `).join('')}
+              <select class="select" aria-label="按平台筛选对话" data-change="inbox-platform">
+                ${['全部平台', ...PLATFORMS].map(p => `<option value="${esc(p)}" ${state.inboxPlatform === p ? 'selected' : ''}>${esc(p)}</option>`).join('')}
+              </select>
+              <button type="button" class="btn btn-primary" data-action="batch-draft-inbox" ${state.batchDrafting ? 'disabled' : ''}>
+                ${icon('spark', 14)} ${state.batchDrafting ? '正在批量起草…' : pendingCount ? `同步并批量起草 (${pendingCount})` : '重新同步并起草'}
+              </button>
             </div>
           </div>
 
-          <div class="inbox-layout">
-            <!-- 左：对话列表 -->
-            <section class="surface">
-              ${list.length ? list.map(m => `
-                <button type="button" class="chat-list-btn ${cur && cur.id === m.id ? 'active' : ''}" data-action="select-msg:${m.id}">
-                  <div class="between" style="gap:6px">
-                    <strong style="font-size:13.5px">${esc(m.company)}</strong>
-                    <span class="badge ${m.kind === 'decide' ? 'warn' : m.kind === 'done' ? 'ok' : 'brand'}">${esc(m.status)}</span>
-                  </div>
-                  <div class="sub" style="margin-top:2px">${esc(m.role)}</div>
-                  <div class="muted" style="margin-top:3px">${esc(m.platform)} · ${esc(m.person)}</div>
-                </button>
-              `).join('') : `<div class="surface-pad sub" style="text-align:center">此分类下暂无对话。</div>`}
-            </section>
+          <div class="row-wrap" style="margin-bottom:14px; gap:6px">
+            ${[
+              ['todo', `待处理 (${todoCount})`],
+              ['ready', `草稿就绪 (${readyCount})`],
+              ['decide', `需决定 (${decideCount})`],
+              ['done', '已发送 / 跳过'],
+              ['all', '全部']
+            ].map(([k, label]) => `
+              <button type="button" class="btn btn-sm ${state.inboxFilter === k ? 'btn-soft' : ''}" data-action="inbox-filter:${k}">${label}</button>
+            `).join('')}
+          </div>
 
-            <!-- 中：对话与决策 -->
-            <section class="surface surface-pad">
-              ${cur ? `
-                <div class="between row-wrap">
-                  <div>
-                    <h3 style="font-size:16px">${esc(cur.company)} · ${esc(cur.role)}</h3>
-                    <div class="sub">${esc(cur.person)} · ${esc(cur.platform)}</div>
-                  </div>
-                  <span class="badge ${cur.kind === 'decide' ? 'warn' : cur.kind === 'done' ? 'ok' : 'brand'}">${esc(cur.status)}</span>
-                </div>
+          <div class="reply-queue">
+            ${list.length ? list.map(m => {
+              const lastIncoming = [...m.thread].reverse().find(x => !x.mine) || m.thread[m.thread.length - 1];
+              const sendErr = resolveReplyPrereq(m.platform);
+              const expanded = state.expandedMsgIds.includes(m.id);
+              const badgeCls = m.kind === 'ready' ? 'brand'
+                : m.kind === 'decide' ? 'warn'
+                : m.kind === 'done' ? 'ok' : '';
+              const linkedJob = state.jobs.find(j => j.id === m.jobId);
 
-                <div class="chat-thread">
-                  ${cur.thread.map(msg => `
-                    <div class="bubble ${msg.mine ? 'mine' : ''}">
-                      <div class="muted" style="margin-bottom:4px">${msg.mine ? '我（模拟发送）' : esc(cur.person)} · <span class="num">${esc(msg.time)}</span></div>
-                      <div>${esc(msg.text)}</div>
-                    </div>
-                  `).join('')}
-                </div>
-
-                ${cur.kind === 'decide' ? `
-                  <div class="decision-box stack-sm" style="margin-bottom:14px">
-                    <strong>需要你作出新决定（AI 不会替你承诺薪资或到岗时间）</strong>
-                    <div class="field-grid">
-                      <label class="field">本次答复的期望薪资
-                        <input class="input" value="${esc(state.decisionSalaryInput)}" data-input="decision-salary" placeholder="例如 32–36K" />
-                      </label>
-                      <label class="field">最快到岗时间
-                        <input class="input" value="${esc(state.decisionOnboardInput)}" data-input="decision-onboard" placeholder="例如 两周内可到岗" />
-                      </label>
-                    </div>
-                    <label class="check-label">
-                      <input type="checkbox" ${state.decisionSaveAsFact ? 'checked' : ''} data-change="decision-save-fact" />
-                      <span>同时沉淀为「已确认个人事实」（不覆盖各平台求职意向，仅作后续沟通参考）</span>
-                    </label>
-                    <div class="row-wrap">
-                      <button type="button" class="btn btn-sm btn-primary" data-action="apply-decision:${cur.id}">填入回复草稿</button>
-                    </div>
-                  </div>
-                ` : `
-                  <div class="banner info" style="margin-bottom:14px">
-                    <span>${esc(cur.hint)}</span>
-                    ${cur.aiSampleDraft ? `<button type="button" class="btn btn-sm" data-action="fill-ai-draft:${cur.id}">${icon('spark', 13)} 按已确认事实生成草稿</button>` : ''}
-                  </div>
-                `}
-
-                ${sendErr ? `<div class="banner warn" style="margin-bottom:12px"><span>${esc(sendErr)}</span><button type="button" class="btn btn-sm" data-action="goto-tab:settings">处理前提</button></div>` : ''}
-
-                <label class="field">回复草稿（发送前可自由编辑）
-                  <textarea class="textarea" data-input="msg-draft:${cur.id}" placeholder="输入回复内容，或点击上方辅助填入草稿...">${esc(cur.draft)}</textarea>
-                </label>
-                <div class="between row-wrap" style="margin-top:12px">
-                  <span class="muted">准备草稿与实际发送分开；发送后仅更新本页演示状态。</span>
-                  <button type="button" class="btn btn-primary" data-action="send-msg:${cur.id}" ${sendErr || !cur.draft.trim() ? 'disabled' : ''}>模拟发送回复</button>
-                </div>
-              ` : `<div class="sub">请选择一段对话查看详情。</div>`}
-            </section>
-
-            <!-- 右：上下文与本次引用的已确认事实 -->
-            <aside class="surface surface-pad inbox-context stack">
-              ${cur ? `
-                <div>
-                  <h3 style="font-size:14px; margin-bottom:6px">关联岗位与资料</h3>
-                  <div class="sub">${esc(cur.company)} · ${esc(cur.role)}</div>
-                  ${linkedJob ? `
-                    <div class="muted num" style="margin-top:4px">${esc(linkedJob.pay)} · ${esc(linkedJob.city)}</div>
-                    <div style="margin-top:8px"><button type="button" class="btn-link" data-action="goto-job:${linkedJob.id}">打开岗位详情 ${icon('arrow', 13)}</button></div>
-                  ` : ''}
-                </div>
-                <hr class="divider" style="margin:2px 0" />
-                <div>
-                  <h3 style="font-size:14px; margin-bottom:8px">本次可引用个人事实</h3>
-                  <div class="stack-sm">
-                    ${state.facts.map(f => `
-                      <div style="padding:8px 10px; border-radius:8px; background:var(--dsw-alias-bg-base); border:1px solid var(--dsw-alias-border-l1)">
-                        <div class="between">
-                          <strong style="font-size:12.5px">${esc(f.label)}</strong>
-                          <span class="badge ${f.confirmed ? 'ok' : 'warn'}">${f.confirmed ? '已确认' : '缺失'}</span>
-                        </div>
-                        <div class="sub" style="margin-top:3px; font-size:12px">${f.confirmed ? esc(f.value) : '未设置，AI 不可代答'}</div>
+              if (m.kind === 'done' || m.kind === 'ignored') {
+                return `
+                  <article class="reply-card done">
+                    <div class="between row-wrap">
+                      <div class="row-wrap" style="gap:8px">
+                        <span class="badge">${esc(m.platform)}</span>
+                        <strong>${esc(m.company)} · ${esc(m.role)}</strong>
+                        <span class="sub">${esc(m.person)}</span>
+                        <span class="badge ${m.kind === 'done' ? 'ok' : ''}">${esc(m.status)}</span>
                       </div>
-                    `).join('')}
+                      <div class="row-wrap" style="gap:6px">
+                        <button type="button" class="btn btn-sm btn-ghost" data-action="toggle-msg-drawer:${m.id}">${expanded ? '收起对话' : '查看对话'}</button>
+                      </div>
+                    </div>
+                    ${expanded ? renderInboxDrawer(m, linkedJob) : ''}
+                  </article>
+                `;
+              }
+
+              return `
+                <article class="reply-card ${m.id === state.activeMsgId ? 'highlight' : ''}">
+                  <div class="between row-wrap">
+                    <div class="row-wrap" style="gap:8px">
+                      <span class="badge">${esc(m.platform)}</span>
+                      <strong style="font-size:14.5px">${esc(m.company)} · ${esc(m.role)}</strong>
+                      ${m.pay ? `<span class="sub num">${esc(m.pay)}</span>` : ''}
+                      <span class="muted">${esc(m.person)} · <span class="num">${esc(lastIncoming.time)}</span></span>
+                    </div>
+                    <div class="row-wrap" style="gap:6px">
+                      <span class="badge ${badgeCls}">${esc(m.status)}</span>
+                      <button type="button" class="btn btn-sm btn-ghost" data-action="toggle-msg-drawer:${m.id}">${expanded ? '收起上下文' : '对话与依据'}</button>
+                    </div>
                   </div>
+
+                  <div class="reply-incoming">
+                    <span class="muted" style="flex-shrink:0">对方：</span>
+                    <span class="grow">${esc(lastIncoming.text)}</span>
+                  </div>
+
+                  ${sendErr ? `
+                    <div class="row-wrap" style="font-size:12.5px; color:var(--dsw-alias-state-warn-primary)">
+                      <span>${esc(sendErr)}</span>
+                      <button type="button" class="btn-link" data-action="goto-tab:settings">去处理</button>
+                    </div>
+                  ` : ''}
+
+                  ${m.kind === 'decide' ? `
+                    <div class="decision-box stack-sm">
+                      <div class="field-grid">
+                        <label class="field">期望薪资
+                          <input class="input" value="${esc(state.decisionSalaryInput)}" data-input="decision-salary" placeholder="例如 32–36K" />
+                        </label>
+                        <label class="field">最快到岗时间
+                          <input class="input" value="${esc(state.decisionOnboardInput)}" data-input="decision-onboard" placeholder="例如 两周内可到岗" />
+                        </label>
+                      </div>
+                      <div class="between row-wrap">
+                        <label class="check-label">
+                          <input type="checkbox" ${state.decisionSaveAsFact ? 'checked' : ''} data-change="decision-save-fact" />
+                          <span>同时沉淀为已确认个人事实（默认仅本次）</span>
+                        </label>
+                        <div class="row-wrap" style="gap:6px">
+                          <button type="button" class="btn btn-sm btn-ghost" data-action="ignore-msg:${m.id}">暂不回复</button>
+                          <button type="button" class="btn btn-sm btn-primary" data-action="apply-decision:${m.id}">生成回复草稿</button>
+                        </div>
+                      </div>
+                    </div>
+                  ` : m.kind === 'pending' ? `
+                    <div class="between row-wrap">
+                      <span class="sub">${esc(m.hint)}</span>
+                      <div class="row-wrap" style="gap:6px">
+                        <button type="button" class="btn btn-sm btn-ghost" data-action="ignore-msg:${m.id}">跳过</button>
+                        <button type="button" class="btn btn-sm btn-soft" data-action="fill-ai-draft:${m.id}">${icon('spark', 13)} 生成草稿</button>
+                      </div>
+                    </div>
+                  ` : `
+                    <div class="reply-composer">
+                      <textarea class="textarea" aria-label="给 ${esc(m.company)} 的回复草稿" data-input="msg-draft:${m.id}" placeholder="直接微调草稿后点击右侧发送...">${esc(m.draft)}</textarea>
+                      <div class="reply-actions">
+                        <button type="button" class="btn btn-primary" data-action="send-msg:${m.id}" ${sendErr || !m.draft.trim() ? 'disabled' : ''}>发送</button>
+                        <div class="row" style="gap:4px; justify-content:space-between">
+                          <button type="button" class="btn btn-sm btn-ghost" data-action="rewrite-draft:${m.id}" title="换一种说法重写">重写</button>
+                          <button type="button" class="btn btn-sm btn-ghost" data-action="ignore-msg:${m.id}" title="暂不回复">跳过</button>
+                        </div>
+                      </div>
+                    </div>
+                  `}
+
+                  ${expanded ? renderInboxDrawer(m, linkedJob) : ''}
+                </article>
+              `;
+            }).join('') : `
+              <div class="surface surface-pad" style="text-align:center; padding:42px 20px">
+                <h3>当前筛选下没有待回复对话</h3>
+                <div style="margin-top:12px">
+                  <button type="button" class="btn btn-sm" data-action="inbox-filter:all">查看全部对话</button>
                 </div>
+              </div>
+            `}
+          </div>
+        `;
+      }
+
+      function renderInboxDrawer(m, linkedJob) {
+        return `
+          <div class="reply-drawer">
+            <div class="chat-thread">
+              ${m.thread.map(msg => `
+                <div class="bubble ${msg.mine ? 'mine' : ''}">
+                  <div class="muted" style="margin-bottom:2px">${msg.mine ? '我' : esc(m.person)} · <span class="num">${esc(msg.time)}</span></div>
+                  <div>${esc(msg.text)}</div>
+                </div>
+              `).join('')}
+            </div>
+            <div class="stack-sm">
+              <strong style="font-size:12.5px">本次引用依据</strong>
+              <div class="row-wrap" style="gap:6px">
+                ${(m.usedFacts || []).map(f => `<span class="badge ok">${esc(f)}</span>`).join('')}
+              </div>
+              ${linkedJob ? `
+                <div class="muted" style="margin-top:4px">${esc(linkedJob.skills.join(' / '))}</div>
+                <div><button type="button" class="btn-link" data-action="goto-job:${linkedJob.id}">查看岗位详情 ${icon('arrow', 13)}</button></div>
               ` : ''}
-            </aside>
+            </div>
           </div>
         `;
       }
@@ -2511,7 +2659,7 @@
         const tabs = [
           { id: 'today', label: '今日推进', icon: 'today', count: pendingCount },
           { id: 'jobs', label: '岗位与投递', icon: 'jobs', count: state.jobs.filter(j => !j.stage.startsWith('已结束')).length },
-          { id: 'inbox', label: '沟通收件箱', icon: 'inbox', count: state.messages.length },
+          { id: 'inbox', label: '沟通收件箱', icon: 'inbox', count: state.messages.filter(m => m.kind !== 'done' && m.kind !== 'ignored').length },
           { id: 'interviews', label: '面试与复盘', icon: 'interview', count: state.interviews.length },
           { id: 'tasks', label: '计划与任务', icon: 'tasks', count: state.tasks.length + state.plans.length },
           { id: 'settings', label: '平台与规则', icon: 'settings', count: null }
@@ -2682,8 +2830,11 @@
           return;
         }
         if (cmd === 'goto-msg') {
-          state.activeMsgId = Number(parts[1]);
+          const mid = Number(parts[1]);
+          state.activeMsgId = mid;
           state.inboxFilter = 'all';
+          state.inboxPlatform = '全部平台';
+          if (!state.expandedMsgIds.includes(mid)) state.expandedMsgIds = [...state.expandedMsgIds, mid];
           state.tab = 'inbox';
           state.toast = null;
           render();
@@ -2874,15 +3025,40 @@
           return;
         }
 
-        /* 沟通收件箱操作 */
+        /* 沟通收件箱操作（待回复审核队列） */
         if (cmd === 'inbox-filter') {
           state.inboxFilter = parts[1];
           render();
           return;
         }
-        if (cmd === 'select-msg') {
-          state.activeMsgId = Number(parts[1]);
+        if (cmd === 'toggle-msg-drawer') {
+          const id = Number(parts[1]);
+          state.expandedMsgIds = state.expandedMsgIds.includes(id)
+            ? state.expandedMsgIds.filter(x => x !== id)
+            : [...state.expandedMsgIds, id];
           render();
+          return;
+        }
+        if (cmd === 'batch-draft-inbox') {
+          if (state.batchDrafting) return;
+          const targets = state.messages.filter(m => m.kind === 'pending');
+          if (!targets.length) {
+            showToast('所有常规待回复对话均已生成草稿；需本人决定的项请先补充条件。', 'info');
+            render();
+            return;
+          }
+          state.batchDrafting = true;
+          render();
+          setTimeout(() => {
+            targets.forEach(m => {
+              m.draft = m.aiSampleDraft || '';
+              m.kind = 'ready';
+              m.status = '草稿已写好';
+            });
+            state.batchDrafting = false;
+            showToast(`已为 ${targets.length} 条新对话预生成回复草稿，审阅后可直接逐条点击「发送」。`, 'ok');
+            render();
+          }, 550);
           return;
         }
         if (cmd === 'apply-decision') {
@@ -2890,15 +3066,17 @@
           if (!msg) return;
           const sal = state.decisionSalaryInput.trim() || '面议';
           const onb = state.decisionOnboardInput.trim() || '协商确认';
-          msg.draft = `林女士您好，感谢联系！我对这个岗位很感兴趣。目前我的期望薪资在 ${sal} 左右，${onb}。方便的话可以约个时间进一步交流团队的具体业务方向。`;
+          msg.draft = `林女士您好，感谢联系！我对这个岗位很感兴趣。目前期望薪资在 ${sal} 左右，${onb}。方便的话可以约个时间进一步交流团队的具体业务方向。`;
+          msg.kind = 'ready';
+          msg.status = '草稿已写好';
           if (state.decisionSaveAsFact) {
             const fSal = state.facts.find(f => f.id === 'f-salary');
             const fOnb = state.facts.find(f => f.id === 'f-onboard');
             if (fSal && state.decisionSalaryInput.trim()) { fSal.value = sal; fSal.confirmed = true; fSal.scope = '用户对话中确认'; }
             if (fOnb && state.decisionOnboardInput.trim()) { fOnb.value = onb; fOnb.confirmed = true; fOnb.scope = '用户对话中确认'; }
-            showToast('已填入回复草稿，并将薪资与到岗时间沉淀为「已确认个人事实」（未改动平台意向）。', 'ok');
+            showToast('已生成草稿并沉淀为「已确认个人事实」（未改动平台意向），可直接点击发送。', 'ok');
           } else {
-            showToast('已仅针对本次回复填入草稿，未保存到全局个人事实。', 'info');
+            showToast('已仅针对本次回复生成草稿，审阅后可直接点击发送。', 'ok');
           }
           render();
           return;
@@ -2907,7 +3085,29 @@
           const msg = state.messages.find(m => m.id === Number(parts[1]));
           if (msg && msg.aiSampleDraft) {
             msg.draft = msg.aiSampleDraft;
-            showToast('已按已确认事实填入演示草稿（未调用真实模型，发送前可继续编辑）。', 'info');
+            msg.kind = 'ready';
+            msg.status = '草稿已写好';
+            showToast(`已为「${msg.company}」预生成草稿，可直接微调并发送。`, 'ok');
+            render();
+          }
+          return;
+        }
+        if (cmd === 'rewrite-draft') {
+          const msg = state.messages.find(m => m.id === Number(parts[1]));
+          if (msg) {
+            const nextText = (msg.draft === msg.aiSampleDraft && msg.altDraft) ? msg.altDraft : (msg.aiSampleDraft || msg.draft);
+            msg.draft = nextText;
+            showToast(`已换一种表达重写「${msg.company}」的草稿。`, 'info');
+            render();
+          }
+          return;
+        }
+        if (cmd === 'ignore-msg') {
+          const msg = state.messages.find(m => m.id === Number(parts[1]));
+          if (msg) {
+            msg.kind = 'ignored';
+            msg.status = '暂不回复';
+            showToast(`已将「${msg.company}」移出待回复队列。`, 'info');
             render();
           }
           return;
@@ -2918,9 +3118,8 @@
           msg.thread.push({ mine: true, time: nowClock(), text: msg.draft.trim() });
           msg.draft = '';
           msg.kind = 'done';
-          msg.status = '已模拟回复';
-          msg.hint = '已模拟发送，仅更新当前演示页面，未向招聘平台发送消息。';
-          showToast(`已模拟向「${msg.company}」发送回复。`, 'ok');
+          msg.status = '已模拟发送';
+          showToast(`已模拟向「${msg.company} · ${msg.person}」发送回复（未触碰真实平台）。`, 'ok');
           render();
           return;
         }
@@ -3214,6 +3413,9 @@
         if (cmd === 'job-platform') {
           state.jobFilterPlatform = el.value;
           state.selectedJobIds = [];
+          render();
+        } else if (cmd === 'inbox-platform') {
+          state.inboxPlatform = el.value;
           render();
         } else if (cmd === 'temp-remote') {
           state.tempFilter.remoteOnly = el.checked;

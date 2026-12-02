@@ -2,9 +2,9 @@
 
 ## 项目边界
 
-本目录 `job-workbench/` 是独立项目根目录；当前演示原型包位于 `docs/prototypes/workbench/`，安装名 `@local/job-workbench`，不代表已有正式业务实现。Git、文档与原型全部属于本项目；父目录只作会话工作区容器，不得向父目录写入本项目源码、配置、文档或 Git 元数据。它是 DSH 插件，不是独立 Web 应用。业务实现现状以代码为准，产品范围见 [PRODUCT.md](PRODUCT.md)。
+本目录 `job-workbench/` 是独立项目根目录；插件包位于 `docs/prototypes/workbench/`，安装名 `@local/job-workbench`。Git、文档与原型全部属于本项目；父目录只作会话工作区容器，不得向父目录写入本项目源码、配置、文档或 Git 元数据。它是 DSH 插件，不是独立 Web 应用。业务实现现状以代码为准，产品范围见 [PRODUCT.md](PRODUCT.md)。
 
-当前可安装包已接入面试手记、计划、规则、附件版本、真实面试 AI 复盘、资料草稿及个人事实、受控前台任务和今日待处理投影的 Host 持久化。复盘继承发起时的 DSH 默认模型并限制在本次专用 Agent。BOSS 岗位、对话、近期消息和账号附件槽位引用已接入私有持久化；工作台提供明确批次、独立回执、事实整理草稿及本人决策。实际 BOSS 在线简历／附件发送步骤尚未核实，生产适配器保持阻断，#13/#7 不得据受控成功关闭。实号验收仅只读，回复发送须本人核对确切对象和完整草稿后另行点击；详见 [BOSS 业务实现](docs/development/boss-core-business.md)。
+业务契约与操作边界见 [BOSS 业务实现](docs/development/boss-core-business.md)及[回复起草与审核队列](docs/development/inbox-ai-queue.md)。实号开发验收只允许读取；对外发送必须由本人核对确切对象和完整草稿后点击。未核实的平台入口必须保持阻断，受控成功不能替代实号证据。
 
 ## 工作规则
 
@@ -17,6 +17,17 @@
 - 不把招聘平台 Cookie、验证码、简历原件、私人对话、浏览器资料目录或账号凭证纳入版本控制。
 - 中文维护产品与决策文档；代码标识符和路径使用稳定英文命名。
 - `README.md` 按开源产品首页维护，保留产品介绍、功能、安装命令、快速开始和必要的开发说明；不写版本进度、原型完成度、待办或验收状态。具体进度维护在 GitHub Issues 和 roadmap，详细原型约定维护在 `docs/prototypes/README.md`。不得把“不写进度”理解为删除安装与使用命令。
+
+### 前端UI/UX原则
+
+- 避免不要的次要标签, 说明文字、辅助文案、描述性文字和冗余的微文案,让布局、视觉层级、间距和清晰的主操作自己完成解释
+- 具体要求:
+  - 优先用强视觉层级和自解释的结构,而不是用文字去解释
+  - 默认不要添加slogan式的文字、教学引导段落,或者每个区块下都加"帮助说明",如果确实需要补充信息,优先使用"图标+tooltip", 而不是始终显示的次要文字
+- 保留必要的表单标签和可访问的名称,界面清爽不能牺牲可访问性
+- 危险或不可逆操作(删除、支付、提交等永久性不可撤回变更操作),必须要保留清晰的后果提示(confirm)
+- 去掉说明文字后, 第一次使用的人仍能看懂下一步的操作、点了会发生什么变化
+- 重写已有界面时, 先考虑去掉冗余标签和说明, 如果操作清晰度下降,再优化布局和按钮文案
 
 ## Agent skills
 
@@ -47,7 +58,8 @@
 | `docs/prototypes/workbench/browser-coordinator.js` | 受控任务与 BOSS 只读核对共用的 Host 进程内浏览器锁 |
 | `docs/prototypes/workbench/boss-account.js`、`boss-browser.js`、`boss-dom.js` | BOSS 只读会话、官方登录交接、可见 DOM 观察与明确选择 |
 | `docs/prototypes/workbench/boss-applications.js`、`boss-jobs-dom.js` | 岗位读取、明确批次、双来源引用、独立回执与恢复 |
-| `docs/prototypes/workbench/boss-conversations.js`、`boss-messages-dom.js` | 近期对话、事实版本、本人决策、草稿与发送回执 |
+| `docs/prototypes/workbench/boss-conversations.js`、`boss-messages-dom.js` | 近期对话、审核队列、有限批次起草、事实版本、本人决策与发送回执 |
+| `docs/prototypes/workbench/reply-agent.js` | 固定默认模型快照的隔离起草 Agent、工具门禁与输出引用校验 |
 | `docs/prototypes/workbench/boss-live-browser.js`、`boss-live-operations.js`、`boss-fixture.js` | 可见 Ego 平台操作与隔离的合成受控页面；未核实简历入口保持阻断 |
 | `docs/prototypes/workbench/personal-materials.js`、`resume-parser.js`、`resume-parser-worker.js` | 本地正文草稿、不可变资料版本、显式事实确认与有界解析 |
 | `docs/prototypes/workbench/today-items.js` | 原记录投影与独立提醒偏好，不复制任务完成状态 |

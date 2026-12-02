@@ -44,7 +44,7 @@ ADR 0001–0008 已全部审核接受作为规格与实现依据；接受架构�
 
 ## Current Implementation
 
-唯一可安装插件包 `@local/job-workbench`，当前版本 `0.3.3`；另在 `docs/prototypes/proposal-v2.html` 提供对齐已接受 ADR 边界的 v2 单文件交互方案预览。插件包含今日推进、沟通收件箱、岗位与投递、面试与复盘、计划与任务、平台与规则六个分区。
+唯一可安装插件包 `@local/job-workbench`，当前版本 `0.4.0`；另在 `docs/prototypes/proposal-v2.html` 提供对齐已接受 ADR 边界的 v2 单文件交互方案预览。插件包含今日推进、沟通收件箱、岗位与投递、面试与复盘、计划与任务、平台与规则六个分区。
 
 BOSS 岗位与对话已改为从可见 Ego 读取的私有保存记录，提供明确批次、独立回执、回复草稿与本人决策。真实在线简历／附件发送步骤待核实并保持阻断；在线同步仍为演示。面试手记、真实 AI 复盘、计划、规则、附件版本及受控前台任务有真实 Host 存储；未保存编辑仍只在当前页面。顶栏与平台设置不再把模拟账号显示成真实已登录。
 
@@ -60,7 +60,7 @@ BOSS 岗位与对话已改为从可见 Ego 读取的私有保存记录，提供�
 
 BOSS 已接入显式发起的官方登录交接、可见页面身份／意向／附件名称观察、本人核对与明确意向选择，并在本人完成登录后验证所存字段与实页一致。未登录、验证、意向缺失、未知和读取失败分别处理。显示名不冒充稳定账号 ID，附件名称不冒充正文可读；可投递选择使用另行观察的账号槽位及目录摘要引用；实号读取不自动确认身份、选择意向或执行业务。见[BOSS 只读核对](docs/development/boss-account.md)。Ego 检测不冒充健康连接；平台读取与受控任务共用进程内操作锁，均不自动启动或恢复。开发契约另见[计划与规则](docs/development/plans.md)、[附件版本](docs/development/resume-attachments.md)与 [Ego 探针](docs/development/ego-readiness.md)。
 
-BOSS 业务边界、操作与受控验证见[BOSS 业务实现](docs/development/boss-core-business.md)。回复草稿当前为已确认事实逐字整理或本人编辑，不宣称 AI 生成。
+BOSS 业务边界、操作与受控验证见[BOSS 业务实现](docs/development/boss-core-business.md)。收件箱为待回复审核队列：显式同步批量起草及单行重写调用固定默认模型的隔离 Agent，引用已确认事实、资料解析片段、岗位与近期消息；薪资、到岗、面试和资料缺口转行内决定。普通编辑和单行发送不调用模型，点击当前行发送即授权该对象与完整文本；最新消息变化仍停发。见[回复审核队列](docs/development/inbox-ai-queue.md)。
 
 ## Evidence on Hand
 

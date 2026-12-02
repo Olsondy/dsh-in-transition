@@ -16,6 +16,7 @@
 | 简历来源、事实、版本、字段映射与在线同步 | [ADR 0007](../decisions/0007-model-resume-facts-versions-and-platform-mappings.md)、[正文与事实](../development/personal-materials.md) |
 | BOSS 官方登录交接、身份与已有意向观察 | [BOSS 只读核对](../development/boss-account.md)、[ADR 0003](../decisions/0003-use-ego-and-official-platform-login.md) |
 | BOSS 岗位、附件引用、独立回执与招聘对话 | [BOSS 业务实现](../development/boss-core-business.md)、[ADR 0004](../decisions/0004-scope-outbound-actions-and-record-observed-results.md)、[ADR 0005](../decisions/0005-separate-communication-and-interview-assistance.md) |
+| 收件箱批量 AI 起草、单行直发与本人决定 | [回复审核队列](../development/inbox-ai-queue.md)、[ADR 0006](../decisions/0006-propose-inherited-model-selection.md) |
 | 今日待处理与原流程回跳 | [今日投影](../development/today-items.md)、[ADR 0005](../decisions/0005-separate-communication-and-interview-assistance.md) |
 | 在线前台执行、持久化、暂停、人工恢复与浏览器协调 | [ADR 0008](../decisions/0008-run-foreground-tasks-with-persistent-recovery.md)、[受控前台实现](../development/controlled-foreground-tasks.md) |
 | 原型布局、视觉令牌与交互现状 | [DESIGN.md](../../DESIGN.md)、[原型页面约定](../prototypes/README.md) |
