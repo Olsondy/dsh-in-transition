@@ -21,7 +21,7 @@ export function compareOnlineResume(content,snapshot,deletions=[]){
   const operations=[];const add=operation=>operations.push({id:randomUUID(),status:'pending',decision:null,receipt:'',evidence:[],...operation});
   if(!snapshot.readable)fail('unreadable-target','平台在线简历结构尚未完整读出，不能比较为空白。');
   for(const[key,value]of Object.entries(content.fields))if(value){const before=snapshot.fields[key]??'';add({group:'fields',key,action:'update',before,value,status:before===value?'existing':'pending',...(snapshot.capabilities?.fields?.[key]===false?{status:'blocked',decision:{kind:'unreadable',resolved:false,choice:null},receipt:'该字段尚未完整读出，可保留此项后比较其余内容。'}:{})});}
-  for(const group of ['work','projects']){if(content[group].length&&snapshot.capabilities?.[group]===false){add({group,action:'unreadable',before:null,value:null,status:'blocked',decision:{kind:'unreadable',resolved:false,choice:null},receipt:'该经历区域未完整读出，不猜测为空白。'});continue;}for(const source of content[group]){
+  for(const group of ['work','projects']){if(content[group].length&&snapshot.capabilities?.[group]===false){add({group,action:'unreadable',before:null,value:null,status:'blocked',decision:{kind:'unreadable',resolved:false,choice:null},receipt:snapshot.mappingLimitations?.[group]||'该经历区域未完整读出，不猜测为空白。'});continue;}for(const source of content[group]){
     const exact=snapshot[group].filter(item=>anchor(item)===anchor(source));
     const candidates=exact.length?exact:snapshot[group].filter(item=>item.organization===source.organization&&date(item.start)===date(source.start)&&date(item.end)===date(source.end));
     const selected=candidates.length===1?candidates[0]:null,desired=comparable(source);
