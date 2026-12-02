@@ -11,10 +11,10 @@ export function projectPendingItems(tasks, materials, boss, applications = { run
     items.push({ key:'application:'+run.id,basis:String(run.revision),kind:unknown?'unknown':'application',title:unknown?'投递结果未知，先核对原页面':'岗位批次等待本人核对与继续',description:(run.environment==='controlled'?'受控合成 · ':'BOSS · ')+run.targets.length+' 个岗位 · '+run.reason,source:'岗位批次 '+run.id.slice(0,8),tab:'jobs',anchor:'application-'+run.id,environment:run.environment,runId:run.id });
   }
   for(const draft of conversations.drafts){
-    if(!['decision','unknown','stale'].includes(draft.state))continue;
-    const record=conversations.records.find(item=>item.id===draft.conversationId);if(!record||record.ended)continue;
+    if(!['decision','unknown','stale','failed'].includes(draft.state))continue;
+    const record=conversations.records.find(item=>item.id===draft.conversationId);if(!record||record.ended||record.disposition?.skipped&&record.disposition.contextDigest===record.contextDigest&&draft.state!=='unknown')continue;
     const newer=conversations.drafts.some(item=>item.conversationId===draft.conversationId&&item.at>draft.at);if(newer&&draft.state!=='unknown')continue;
-    items.push({key:'conversation:'+draft.id,basis:String(draft.revision),kind:draft.state==='unknown'?'unknown':'decision',title:draft.state==='unknown'?'消息发送结果未知，先只读核对':draft.state==='stale'?'对话消息已变化，请重新起草':'招聘对话等待本人决定',description:draft.required.join('、')+' · '+draft.receipt,source:(record.environment==='controlled'?'受控合成 · ':'BOSS · ')+record.descriptor.company,tab:'inbox',anchor:'conversation-'+record.id,environment:record.environment,conversationId:record.id,draftId:draft.id});
+    items.push({key:'conversation:'+draft.id,basis:String(draft.revision),kind:draft.state==='unknown'?'unknown':'decision',title:draft.state==='unknown'?'消息发送结果未知，先只读核对':draft.state==='stale'?'对话消息已变化，请重新起草':draft.state==='failed'?'回复草稿生成失败':'招聘对话等待本人决定',description:draft.required.join('、')+' · '+draft.receipt,source:(record.environment==='controlled'?'受控合成 · ':'BOSS · ')+record.descriptor.company,tab:'inbox',anchor:'conversation-'+record.id,environment:record.environment,conversationId:record.id,draftId:draft.id});
   }
   for (const task of tasks) {
     if (task.status === 'running' || task.status === 'success') continue;

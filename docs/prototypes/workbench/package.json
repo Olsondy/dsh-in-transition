@@ -1,6 +1,6 @@
 {
   "name": "@local/job-workbench",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "description": "DSH 求职工作台：BOSS 岗位与对话、显式前台动作、独立回执及资料版本。",
@@ -37,7 +37,8 @@
     "boss-live-browser.js",
     "boss-live-operations.js",
     "boss-messages-dom.js",
-    "boss-conversations.js"
+    "boss-conversations.js",
+    "reply-agent.js"
   ],
   "dependencies": {
     "mammoth": "1.13.0",

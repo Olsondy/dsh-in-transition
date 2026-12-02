@@ -33,7 +33,7 @@ export async function apply(ctx) {
     boss = await openBossAccount(ctx.storageDomain, profile, createBossBrowser());
     fixture = await openBossFixture(ctx.storageDomain, profile);
     applications = await openBossApplications(ctx.storageDomain, profile, boss, resumes, plans, createBossLiveBrowser(), fixture);
-    conversations = await openBossConversations(ctx.storageDomain, profile, boss, materials, plans, applications, createBossLiveBrowser(), fixture);
+    conversations = await openBossConversations(ctx.storageDomain, profile, boss, materials, plans, applications, createBossLiveBrowser(), fixture, ctx);
     today = await openTodayItems(ctx.storageDomain, profile, tasks, materials, boss, applications, conversations);
     ctx.effect(() => {
       const handleFeedback = feedbackHandler(feedback);
@@ -47,7 +47,7 @@ export async function apply(ctx) {
       const handleApplications = applicationsHandler(applications);
       const handleConversations = conversationsHandler(conversations);
       const handlers = {
-        ...Object.fromEntries(['list','collect','read','draft','decide','send','reconcile'].map(name => ['conversations/' + name, handleConversations])),
+        ...Object.fromEntries(['list','collect','read','draft','decide','send','reconcile','generate','syncDrafts','cancelDrafting','edit','skip'].map(name => ['conversations/' + name, handleConversations])),
         ...Object.fromEntries(['list','collect','attachments','detail','prepare','run','reconcile','stop','end','controlled'].map(name => ['applications/' + name, handleApplications])),
         'materials/list': handleMaterials,
         'materials/parse': handleMaterials,
@@ -126,7 +126,7 @@ export async function apply(ctx) {
         path: '/api/jobWorkbench/boss-fixture', methods: ['GET','POST'], requestBody: 'buffered',
         async fetch(request) {
           const url = new URL(request.url), job = url.searchParams.get('job'), kind = url.searchParams.get('kind');
-          if (!['contact','online','attachment','jobs','attachments','detail','send','conversations','conversation','intent'].includes(kind) || !/^controlled-(alpha|beta)$/.test(job || '')) return new Response('invalid controlled target', { status: 400 });
+          if (!['contact','online','attachment','jobs','attachments','detail','send','conversations','conversation','intent'].includes(kind) || !/^controlled-(alpha|beta|gamma)$/.test(job || '')) return new Response('invalid controlled target', { status: 400 });
           if (request.method === 'GET') return new Response(fixture.page(job, kind, url.searchParams.get('lease')), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
           try { return Response.json(await fixture.commit(await request.json())); } catch { return new Response('no active controlled scope', { status: 409 }); }
         },
@@ -152,7 +152,8 @@ export async function apply(ctx) {
         try {
           for (const dispose of unregister) await dispose();
         } finally {
-          await Promise.all([conversations.close(), applications.close(), reviews.close(), tasks.close(), materials.close(), today.close()]);
+          await Promise.all([conversations.close(), applications.close(), reviews.close(), tasks.close(), today.close()]);
+          await materials.close();
           await Promise.all([boss.close(), fixture.close(), plans.close(), feedback.close(), resumes.close()]);
         }
       };

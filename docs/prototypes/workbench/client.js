@@ -520,7 +520,79 @@ window.__ModuleLoader__.load({
     }
     .receipt-cell strong { display: block; margin-top: 2px; font-size: 12.5px; }
 
-    /* 沟通收件箱三栏 */
+    .reply-queue {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .reply-card {
+      background: var(--dsw-alias-bg-layer-1);
+      border: 1px solid var(--dsw-alias-border-l1);
+      border-radius: 12px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 140ms ease-out;
+    }
+    .reply-card.done {
+      padding: 12px 18px;
+    }
+    .reply-card.highlight {
+      border-color: var(--dsw-alias-brand-primary);
+    }
+    .reply-incoming {
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: var(--dsw-alias-bg-base);
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--dsw-alias-label-primary);
+      display: flex;
+      gap: 8px;
+      align-items: baseline;
+    }
+    .reply-composer {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 12px;
+      align-items: end;
+    }
+    .reply-composer .textarea {
+      min-height: 76px;
+      line-height: 1.6;
+      padding: 9px 11px;
+    }
+    .reply-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: stretch;
+      min-width: 96px;
+    }
+    .reply-drawer {
+      margin-top: 4px;
+      padding-top: 12px;
+      border-top: 1px solid var(--dsw-alias-border-l1);
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(220px, 0.8fr);
+      gap: 16px;
+    }
+    .queue-view .jw-footer-bar, .queue-view .jw-live-bar .muted { display:none; }
+    .reply-incoming { background:var(--dsw-alias-bg-layer-2); }
+    .reply-actions { display:grid; grid-template-columns:repeat(2,max-content); }
+    .reply-actions>.btn:not(.btn-sm) { grid-column:1 / -1; }
+    .reply-card .decision-box .textarea { min-height:76px; }
+    @media(max-width:760px){.reply-actions{display:flex;}}
+    .queue-filters { gap:6px; margin-bottom:14px; }
+    .reply-card > *, .reply-drawer > * { min-width:0; overflow-wrap:anywhere; }
+    .reply-card .row-wrap { gap:8px; }
+    .queue-error { color:var(--jw-warn-ink); font-size:13px; }
+    .queue-empty { display:grid; justify-items:center; gap:12px; padding:32px 20px; }
+    .reply-drawer blockquote { margin:8px 0; padding:0 10px; border-left:1px solid var(--dsw-alias-border-l2); font-size:13px; }
+    @media(max-width:760px){ .reply-composer,.reply-drawer{grid-template-columns:1fr;} .reply-actions{flex-direction:row;flex-wrap:wrap;} .reply-actions>.btn-primary{flex:1;} }
+
+    /* Legacy shared conversation styles */
     .inbox-layout {
       display: grid;
       grid-template-columns: 270px minmax(0, 1.4fr) 270px;
@@ -1332,33 +1404,60 @@ function mountWorkbench(root, ctx) {
       }
 
       /* -------------------- Tab 3: 沟通收件箱 -------------------- */
-      const conversationState={loaded:false,busy:false,error:'',environment:'live',records:[],drafts:[],active:null,editor:'',factIds:[],answer:'',retain:false,label:'',approved:false,selectedDraft:null};
-      async function loadConversations(){try{const value=await callHost('conversations/list',{});if(!disposed){Object.assign(conversationState,value,{loaded:true});render();}}catch(error){conversationState.error=error.message;render();}}
+      const conversationState={loaded:false,busy:false,error:'',environment:'live',records:[],drafts:[],generations:[],filter:'todo',platform:'all',open:new Set(),edits:new Map(),notes:new Map(),runningId:null,mode:'none'};
+      const rowDraft=key=>conversationState.drafts.find(item=>item.conversationId===key&&['unknown','sending'].includes(item.state))||conversationState.drafts.find(item=>item.conversationId===key);
+      const rowNote=key=>{if(!conversationState.notes.has(key))conversationState.notes.set(key,{answer:'',retain:false,label:''});return conversationState.notes.get(key);};
+      const fitQueueEditor=el=>{el.style.height='auto';el.style.height=Math.min(420,Math.max(76,el.scrollHeight+2))+'px';};
+      function rowState(record){
+        const draft=rowDraft(record.id),last=record.thread?.messages.at(-1)?.text||'',newPreview=record.previewChanged||record.preview&&last&&!last.startsWith(record.preview)&&!record.preview.startsWith(last);
+        if(['unknown','sending'].includes(draft?.state))return draft.state;
+        if(record.ended)return 'ended';
+        if(record.disposition?.skipped&&record.disposition.contextDigest===record.contextDigest&&!newPreview)return 'skipped';
+        if(newPreview)return 'pending';
+        if(draft?.state==='prepared'&&draft.contextDigest!==record.contextDigest)return 'stale';
+        if(draft?.state==='success'&&record.thread?.messages.at(-1)?.direction==='incoming'&&JSON.stringify(record.thread.messages.filter(item=>item.direction==='incoming').at(-1))!==JSON.stringify(draft.basis.messages.filter(item=>item.direction==='incoming').at(-1)))return 'pending';
+        return draft?.state||'pending';
+      }
+      async function loadConversations(){try{const value=await callHost('conversations/list',{});if(!disposed){Object.assign(conversationState,value,{loaded:true});render();}}catch(error){if(!disposed){conversationState.error=error.message;render();}}}
       async function conversationOperation(operation,payload){
         const s=conversationState;if(s.busy)return;s.busy=true;s.error='';render();
         try{
-          if(operation==='collect'){if(s.environment==='controlled')await callHost('applications/controlled',{mode:applicationState.mode});const current=latestBoss();if(s.environment==='live'&&!current)throw Error('先在平台与规则读取当前 BOSS 账号。');payload={accountRecordId:s.environment==='controlled'?controlledAccountId:current.id,environment:s.environment};}
+          if(['syncDrafts','generate'].includes(operation)){
+            if(s.environment==='controlled')await callHost('applications/controlled',{mode:s.mode});
+            const current=latestBoss();if(s.environment==='live'&&!current)throw Error('请先核对 BOSS 账号。');
+            if(operation==='syncDrafts')payload={id:crypto.randomUUID(),accountRecordId:s.environment==='controlled'?controlledAccountId:current.id,environment:s.environment};
+            if(disposed)return;s.runningId=payload.id;render();
+          }
           const value=await callHost('conversations/'+operation,payload||{});if(disposed)return;
-          if(['draft','decide'].includes(operation)){s.selectedDraft=value.id;s.editor=value.text;s.approved=false;if(operation==='draft'){s.answer='';s.retain=false;s.label='';}}
-          if(operation==='send')s.approved=false;
-          if(operation==='read')s.active=value.id;
+          if(['generate','syncDrafts'].includes(operation)&&value.state!=='finished')s.error=value.reason||'本次起草未完成。';
+          if(['send','decide','edit'].includes(operation)){s.edits.delete(value.id);if(operation==='decide')s.notes.delete(value.conversationId);}
           await loadConversations();await loadToday();if(operation==='decide')await loadMaterials();
         }catch(error){if(!disposed)s.error=error.message;}
-        finally{if(!disposed){s.busy=false;render();}}
+        finally{if(!disposed){s.busy=false;s.runningId=null;render();}}
       }
       function renderInbox(){
-        const s=conversationState,records=s.records.filter(item=>item.environment===s.environment),current=records.find(item=>item.id===s.active)||records[0],draft=s.drafts.find(item=>item.id===s.selectedDraft&&item.conversationId===current?.id)||s.drafts.find(item=>item.conversationId===current?.id),facts=materialsState.reusable.filter(item=>item.scope.purpose==='reply'&&['all','boss'].includes(item.scope.platform)&&['*','conversation:'+current?.id].includes(item.scope.context));
-        const labels={decision:'待本人决定',prepared:'草稿待确认',sending:'发送中',success:'已读取发送回执',unknown:'结果未知',blocked:'未完成',stale:'消息已变化 · 请重新起草'};
-        return `<div class="section-title"><div><h2>沟通收件箱</h2><p class="sub">先读取对话，再引用已确认事实或本人编辑回复；准备草稿不会发送。</p></div><div class="row-wrap"><select class="select" aria-label="对话数据环境" data-change="conversation-environment"><option value="live" ${s.environment==='live'?'selected':''}>真实 BOSS</option><option value="controlled" ${s.environment==='controlled'?'selected':''}>受控合成页面</option></select><button class="btn btn-sm" data-action="conversation-reload">载入保存记录</button><button class="btn btn-sm btn-primary" data-action="conversation-collect" ${s.busy?'disabled':''}>只读 BOSS 对话列表</button></div></div>
-        ${s.error?`<div class="banner warn" role="alert">${esc(s.error)}</div>`:''}${s.busy?'<p class="sub" role="status">正在处理本次对话，请保持 Ego 页面可见…</p>':''}
-        <div class="inbox-layout"><section class="surface" aria-label="已读取对话列表">${records.map(item=>`<button class="chat-list-btn ${item.id===current?.id?'active':''}" data-action="conversation-select:${item.id}"><strong>${esc(item.descriptor.company)}</strong><p class="sub">${esc(item.descriptor.name)} · ${esc(item.descriptor.title)}</p><p class="muted">${esc(item.preview)}${item.ended?' · 机会已结束':''}</p></button>`).join('')||'<p class="surface-pad sub">尚未读取对话。点击上方只读按钮，将当前页面列表保存到工作台。</p>'}</section>
-        <section class="surface surface-pad stack-sm">${current?`<div id="conversation-${current.id}"><h3>${esc(current.descriptor.company)} · ${esc(current.descriptor.name)}</h3><p class="sub">${esc(current.thread?.positionTitle||'关联岗位待核对')}</p></div><div class="row-wrap"><button class="btn btn-sm" data-action="conversation-read:${current.id}" ${s.busy?'disabled':''}>只读最新消息与关联岗位</button>${current.ended?'<span class="badge warn">机会已结束 · 停止跟进</span>':''}</div>
-        <div class="stack-sm" aria-label="必要近期对话">${current.thread?.messages.map(message=>`<div class="message ${message.direction==='outgoing'?'mine':''}"><p class="muted">${message.direction==='incoming'?'对方':message.direction==='outgoing'?'本人':'系统'} · ${esc(message.time)}</p><p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(message.text)}</p>${message.failed?'<p class="sub">平台显示发送失败</p>':''}</div>`).join('')||'<p class="sub">尚未读取当前对话的近期消息；不会自动采集完整历史。</p>'}</div>
-        <label class="field">本次回复编辑区<textarea class="textarea" aria-label="本次回复草稿" data-input="conversation-editor" maxlength="8000" placeholder="可本人编辑；留空时仅整理右侧勾选的已确认事实。">${esc(s.editor)}</textarea></label><p class="muted">事实整理逐字引用已确认内容，不使用固定演示回复，也不宣称为 AI 生成。编辑后的内容需另存草稿并再次确认。</p><button class="btn" data-action="conversation-draft:${current.id}" ${s.busy||!current.thread||!current.jobUrl||current.ended?'disabled':''}>保存本次回复草稿</button>
-        ${draft?`<section class="stack-sm" id="conversation-draft-${draft.id}"><h4>${esc(labels[draft.state])}</h4><p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(draft.text||'缺少已确认事实或本次回复内容。')}</p><p class="muted">${esc(draft.basis.author)} · 草稿 v${draft.revision}</p>${draft.state==='decision'?`<div class="decision-box stack-sm"><strong>需要本人决定：${esc(draft.required.join('、'))}</strong><label class="field">仅用于本次回复的回答<textarea class="textarea" data-input="conversation-answer" aria-label="本人本次回答" maxlength="4000">${esc(s.answer)}</textarea></label><label><input type="checkbox" data-change="conversation-retain" ${s.retain?'checked':''}> 另存为当前对话适用的已确认事实</label>${s.retain?`<label class="field">事实名称<input class="input" data-input="conversation-label" value="${esc(s.label)}" maxlength="120"></label><p class="muted">来源保留为本次对话决策，适用范围为 BOSS 当前对话；不改写平台意向。</p>`:''}<button class="btn" data-action="conversation-decide:${draft.id}" ${s.busy?'disabled':''}>确认本次回答并保存，暂不发送</button></div>`:''}
-        ${draft.state==='prepared'?`<p>接收方：${esc(current.descriptor.company)} · ${esc(current.descriptor.name)}；岗位：${esc(current.thread?.positionTitle)}</p><label><input type="checkbox" data-change="conversation-approved" ${s.approved?'checked':''}> 我已核对以上接收方与完整草稿，允许本次在线发送</label><button class="btn btn-primary" data-action="conversation-send:${draft.id}" ${!s.approved||s.busy||current.ended?'disabled':''}>核对最新消息并发送此草稿</button>`:''}
-        <p class="sub" role="status">${esc(draft.receipt)}</p>${draft.state==='unknown'?`<button class="btn" data-action="conversation-reconcile:${draft.id}">只读核对未知发送</button>`:''}</section>`:''}`:'<p class="sub">选择左侧对话查看消息与本人决策。</p>'}</section>
-        <aside class="surface surface-pad stack-sm inbox-context"><h3>关联岗位与已确认资料</h3>${current?.jobUrl?`<a href="${esc(current.jobUrl)}" target="_blank" rel="noreferrer">查看关联 BOSS 官方岗位</a>`:'<p class="sub">尚未唯一核对到职位链接；发送保持阻断。</p>'}<p class="muted">只引用已确认、用途为辅助回复且适用于当前对话的事实。请按当前问题选择相关项。</p>${facts.map(item=>`<label class="field"><span><input type="checkbox" data-change="conversation-fact:${item.id}" ${s.factIds.includes(item.id)?'checked':''}> ${esc(item.label)} · v${item.version}</span><span class="sub">${esc(item.value)}</span><span class="muted">资料 v${item.materialVersion} · ${esc(item.source.kind==='manual'?item.source.label:item.source.name)}</span></label>`).join('')||'<p class="sub">没有适用的已确认事实，可本人填写当前回答；不会编造。</p>'}<button class="btn btn-sm" data-action="goto-tab:settings">管理资料与适用范围</button><h4>发送记录</h4>${s.drafts.filter(item=>item.conversationId===current?.id).map(item=>`<button class="btn btn-sm" data-action="conversation-history:${item.id}">${esc(labels[item.state])} · ${esc(new Date(item.at).toLocaleString())}</button>`).join('')||'<p class="muted">暂无发送或草稿记录。</p>'}</aside></div>`;
+        const s=conversationState,records=s.records.filter(record=>record.environment===s.environment),statusLabels={pending:'待起草',generating:'正在起草',prepared:'草稿就绪',decision:'需本人决定',stale:'消息已变化',failed:'起草失败',success:'已发送',skipped:'已跳过',ended:'机会已结束',unknown:'结果未知',sending:'发送中',blocked:'待处理'};
+        const filters=[['todo','待处理'],['ready','草稿就绪'],['decision','需决定'],['done','已发送 / 跳过'],['all','全部']];
+        const inFilter=(record,key)=>{const status=rowState(record);return key==='all'||key==='todo'&&!['success','skipped','ended'].includes(status)||key==='ready'&&status==='prepared'||key==='decision'&&status==='decision'||key==='done'&&['success','skipped','ended'].includes(status);};
+        const list=records.filter(record=>inFilter(record,s.filter));
+        return `<div class="section-title"><h2>沟通收件箱</h2><div class="row-wrap"><select class="select" aria-label="对话数据环境" data-change="queue-environment" ${s.busy?'disabled':''}><option value="live" ${s.environment==='live'?'selected':''}>真实账号</option><option value="controlled" ${s.environment==='controlled'?'selected':''}>受控合成</option></select><select class="select" aria-label="按平台筛选对话" data-change="queue-platform"><option value="all" ${s.platform==='all'?'selected':''}>全部平台</option><option value="boss" ${s.platform==='boss'?'selected':''}>BOSS 直聘</option></select>${s.environment==='controlled'?`<select class="select" aria-label="受控测试情形" data-change="queue-mode" ${s.busy?'disabled':''}>${[['none','正常'],['fresh-questions','新一轮问题'],['lost-ack','回执丢失'],['stale-message','新消息'],['failure','发送失败']].map(([key,label])=>`<option value="${key}" ${s.mode===key?'selected':''}>${label}</option>`).join('')}</select>`:''}<button class="btn btn-sm btn-ghost" aria-label="刷新已保存队列" title="刷新已保存队列" data-action="queue-reload">${icon('refresh',14)}</button><button class="btn btn-primary" data-action="queue-sync" ${s.busy?'disabled':''}>${s.runningId?'正在批量起草…':'同步并批量起草'}</button>${s.runningId?'<button class="btn" data-action="queue-cancel">停止起草</button>':''}</div></div>
+        <div class="row-wrap queue-filters" role="group" aria-label="按回复状态筛选">${filters.map(([key,label])=>`<button class="btn btn-sm ${s.filter===key?'btn-soft':''}" aria-pressed="${s.filter===key}" data-action="queue-filter:${key}">${label}${['todo','ready','decision'].includes(key)?` <span class="num">${records.filter(record=>inFilter(record,key)).length}</span>`:''}</button>`).join('')}</div>
+        ${s.error?`<div class="banner warn" role="alert">${esc(s.error)}</div>`:''}
+        <div class="reply-queue" aria-label="待回复审核队列">${list.map(record=>{
+          const draft=rowDraft(record.id),status=rowState(record),done=['success','skipped','ended'].includes(status),note=rowNote(record.id),incoming=record.thread?.messages.filter(item=>item.direction==='incoming').at(-1),expanded=s.open.has(record.id),editor=s.edits.has(draft?.id)?s.edits.get(draft.id):draft?.text||'';
+          const ready=status==='prepared',needsAccount=s.environment==='live'&&!latestBoss()?.prerequisite?.ready;
+          return `<article class="reply-card ${done?'done':''}" id="conversation-${record.id}" data-conversation="${record.id}"><div class="between row-wrap"><div class="row-wrap"><span class="badge">BOSS 直聘</span><strong>${esc(record.descriptor.company)} · ${esc(record.thread?.positionTitle||'岗位待同步')}</strong><span class="sub">${esc(record.descriptor.name)}${record.descriptor.title?' · '+esc(record.descriptor.title):''}</span></div><div class="row-wrap"><span class="badge ${status==='prepared'?'brand':['decision','unknown','stale','failed'].includes(status)?'warn':status==='success'?'ok':''}">${esc(statusLabels[status]||status)}</span><button class="btn btn-sm btn-ghost" aria-expanded="${expanded}" aria-controls="queue-drawer-${record.id}" data-action="queue-drawer:${record.id}">${expanded?'收起':'对话与依据'}</button></div></div>
+          ${!done?`<div class="reply-incoming"><span class="muted">对方：</span><span>${esc(incoming?.text||record.preview||'暂无消息')}</span></div>`:''}
+          ${status==='decision'?`<div class="decision-box stack-sm"><label class="field">${esc(draft.required.join('、'))}<textarea class="textarea" aria-label="给 ${esc(record.descriptor.name)} 的本次决定" data-input="queue-answer:${record.id}" maxlength="4000">${esc(note.answer)}</textarea></label><div class="between row-wrap"><label class="check-label"><input type="checkbox" data-change="queue-retain:${record.id}" ${note.retain?'checked':''}> 存为个人事实</label><div class="row-wrap"><button class="btn btn-sm btn-ghost" data-action="queue-skip:${record.id}" ${s.busy?'disabled':''}>跳过</button><button class="btn btn-primary" data-action="queue-decide:${record.id}" ${s.busy?'disabled':''}>保存本次回答</button></div></div>${note.retain?`<label class="field">事实名称<input class="input" data-input="queue-label:${record.id}" value="${esc(note.label)}" maxlength="120" title="仅适用于 BOSS 当前对话，不修改平台意向"></label>`:''}</div>`:
+          !done?`<div class="reply-composer">${draft?`<textarea class="textarea" aria-label="给 ${esc(record.descriptor.name)} 的回复草稿" data-input="queue-text:${draft.id}" maxlength="5000" ${!ready||s.busy?'disabled':''}>${esc(editor)}</textarea>`:'<div></div>'}<div class="reply-actions">${ready?`<button class="btn btn-primary" title="向此接收方发送上方完整草稿，发出后无法撤回" data-action="queue-send:${record.id}" ${s.busy||!editor.trim()||needsAccount?'disabled':''}>发送</button>`:''}${status==='unknown'?`<button class="btn" data-action="queue-reconcile:${record.id}" ${s.busy?'disabled':''}>核对结果</button>`:`<button class="btn ${draft?'btn-sm btn-ghost':'btn-soft'}" data-action="queue-generate:${record.id}" ${s.busy||status==='sending'?'disabled':''}>${draft?'重写':'生成草稿'}</button>`}${!['unknown','sending'].includes(status)?`<button class="btn btn-sm btn-ghost" data-action="queue-skip:${record.id}" ${s.busy?'disabled':''}>跳过</button>`:''}</div></div>`:status==='skipped'?`<div><button class="btn btn-sm" data-action="queue-restore:${record.id}" ${s.busy?'disabled':''}>恢复到待处理</button></div>`:''}
+          ${ready&&needsAccount?'<div><button class="btn-link" data-action="goto-tab:settings">核对账号与意向后发送</button></div>':''}
+          ${['unknown','stale','failed','blocked'].includes(status)&&draft?`<p class="queue-error" role="status">${esc(draft.receipt)}</p>`:''}
+          ${expanded?renderQueueDrawer(record,draft):''}</article>`;
+        }).join('')||`<div class="surface surface-pad queue-empty"><h3>${s.loaded?'当前筛选下没有对话':'正在载入…'}</h3>${s.loaded?'<button class="btn btn-sm" data-action="queue-filter:all">查看全部</button>':''}</div>`}</div>`;
+      }
+      function renderQueueDrawer(record,draft){
+        const citations=draft?.basis.citations||[],highlights=draft?.basis.resumeHighlights||[];
+        return `<div class="reply-drawer" id="queue-drawer-${record.id}"><div class="chat-thread">${record.thread?.messages.map(message=>`<div class="bubble ${message.direction==='outgoing'?'mine':''}"><div class="muted">${message.direction==='incoming'?'对方':message.direction==='outgoing'?'本人':'系统'} · ${esc(message.time)}</div><div>${esc(message.text)}</div></div>`).join('')||'<button class="btn btn-sm" data-action="queue-read:'+record.id+'">读取近期对话</button>'}</div><div class="stack-sm"><h3>本次引用依据</h3>${(draft?.facts||[]).map(fact=>`<div><strong>${esc(fact.label)}${fact.version?' · v'+fact.version:''}</strong><p class="sub">${esc(fact.value)}</p>${citations.filter(item=>item.factId===fact.id).map(item=>`<blockquote>${esc(item.quote)}</blockquote>`).join('')}</div>`).join('')||'<p class="sub">尚无引用</p>'}${highlights.map(item=>`<div><strong>简历解析要点 · v${item.version}</strong><p class="sub">${esc(item.text)}</p></div>`).join('')}${record.jobUrl?`<a href="${esc(record.jobUrl)}" target="_blank" rel="noreferrer">查看关联岗位</a>`:''}${draft?.basis.job?.description?`<p class="sub">${esc(draft.basis.job.description)}</p>`:''}${draft?.basis.model?`<p class="muted">DSH 默认模型 · ${esc(draft.basis.model.model)}</p>`:''}<button class="btn btn-sm" data-action="goto-tab:settings">管理个人资料</button></div></div>`;
       }
 
       /* -------------------- Tab 4: 面试与复盘 -------------------- */
@@ -1675,6 +1774,7 @@ function mountWorkbench(root, ctx) {
          ======================================================================== */
       function render() {
         const app = root;
+        root.classList.toggle('queue-view',state.tab==='inbox');
         state.interviews=[...feedback.drafts.values()].map(item=>({...item,date:item.saved?new Date(item.saved.updatedAt).toLocaleDateString():'未保存',savedRaw:item.saved?.raw||''}));
         state.activeInterviewId=feedback.selected;
         const focused=root.getRootNode().activeElement;
@@ -1752,6 +1852,7 @@ function mountWorkbench(root, ctx) {
           </footer>
         `;
 
+        for(const editor of root.querySelectorAll('.reply-card textarea'))fitQueueEditor(editor);
         if(focusKey){const next=[...root.querySelectorAll('[data-input]')].find(el=>el.getAttribute('data-input')===focusKey);if(next){next.focus({preventScroll:true});if(selection)next.setSelectionRange(...selection);}}
         if(!focusKey&&focusAction){const next=[...root.querySelectorAll('[data-action]')].find(el=>el.getAttribute('data-action')===focusAction);next?.focus({preventScroll:true});}
         const sc=root.querySelector('#main-scroll');if(sc)sc.scrollTop=scroll;
@@ -1843,15 +1944,17 @@ function mountWorkbench(root, ctx) {
         const raw = btn.getAttribute('data-action');
         const parts = raw.split(':');
         const cmd = parts[0];
-        if(cmd==='conversation-reload'){loadConversations();return;}
-        if(cmd==='conversation-collect'){conversationOperation('collect');return;}
-        if(cmd==='conversation-select'){conversationState.active=parts[1];conversationState.selectedDraft=null;conversationState.editor='';conversationState.factIds=[];conversationState.approved=false;conversationState.answer='';conversationState.retain=false;render();return;}
-        if(cmd==='conversation-read'){conversationOperation('read',{id:parts[1]});return;}
-        if(cmd==='conversation-draft'){const record=conversationState.records.find(item=>item.id===parts[1]);if(record)conversationOperation('draft',{id:crypto.randomUUID(),conversationId:record.id,expectedRevision:record.revision,factIds:conversationState.factIds,...(conversationState.editor.trim()?{text:conversationState.editor.trim()}:{})});return;}
-        if(cmd==='conversation-history'){const draft=conversationState.drafts.find(item=>item.id===parts[1]);if(draft){conversationState.selectedDraft=draft.id;conversationState.editor=draft.text;conversationState.approved=false;render();}return;}
-        if(cmd==='conversation-decide'){const draft=conversationState.drafts.find(item=>item.id===parts[1]);if(draft)conversationOperation('decide',{id:draft.id,expectedRevision:draft.revision,answer:conversationState.answer,retain:conversationState.retain,...(conversationState.retain?{label:conversationState.label}:{}),confirmed:true});return;}
-        if(cmd==='conversation-send'){const draft=conversationState.drafts.find(item=>item.id===parts[1]);if(draft&&conversationState.approved)conversationOperation('send',{id:draft.id,expectedRevision:draft.revision,confirmed:true});return;}
-        if(cmd==='conversation-reconcile'){conversationOperation('reconcile',{id:parts[1]});return;}
+        if(cmd==='queue-reload'){loadConversations();return;}
+        if(cmd==='queue-filter'){conversationState.filter=parts[1];render();return;}
+        if(cmd==='queue-drawer'){if(conversationState.open.has(parts[1]))conversationState.open.delete(parts[1]);else conversationState.open.add(parts[1]);render();return;}
+        if(cmd==='queue-sync'){conversationOperation('syncDrafts');return;}
+        if(cmd==='queue-cancel'){if(conversationState.runningId)callHost('conversations/cancelDrafting',{id:conversationState.runningId}).catch(()=>{});return;}
+        if(cmd==='queue-read'){conversationOperation('read',{id:parts[1]});return;}
+        if(cmd==='queue-generate'){conversationOperation('generate',{id:crypto.randomUUID(),conversationId:parts[1]});return;}
+        if(cmd==='queue-skip'||cmd==='queue-restore'){const record=conversationState.records.find(item=>item.id===parts[1]);if(record)conversationOperation('skip',{id:record.id,expectedRevision:record.revision,skipped:cmd==='queue-skip'});return;}
+        if(cmd==='queue-decide'){const draft=rowDraft(parts[1]),note=rowNote(parts[1]);if(draft)conversationOperation('decide',{id:draft.id,expectedRevision:draft.revision,answer:note.answer,retain:note.retain,...(note.retain?{label:note.label}:{}),confirmed:true});return;}
+        if(cmd==='queue-send'){const draft=rowDraft(parts[1]);if(draft)conversationOperation('send',{id:draft.id,expectedRevision:draft.revision,text:conversationState.edits.get(draft.id)??draft.text,confirmed:true});return;}
+        if(cmd==='queue-reconcile'){const draft=rowDraft(parts[1]);if(draft)conversationOperation('reconcile',{id:draft.id});return;}
         if(cmd==='application-reload'){loadApplications();loadConversations();return;}
         if(cmd==='application-collect'||cmd==='application-attachments'){applicationOperation(cmd.split('-')[1]);return;}
         if(cmd==='application-select'){applicationState.active=parts[1];render();return;}
@@ -1874,7 +1977,7 @@ function mountWorkbench(root, ctx) {
         if(cmd==='material-save'){const editor=materialsState.editor;if(editor)materialOperation('save',{id:editor.id,expectedVersion:editor.version,text:editor.text,...(!editor.version?{sourceLabel:editor.sourceLabel}:{})});return;}
         if(cmd==='material-confirm'){const editor=materialsState.editor;if(editor&&materialsState.confirmed)materialOperation('confirm',{id:crypto.randomUUID(),expectedVersion:0,material:{id:editor.id,version:editor.version},label:materialsState.label,value:materialsState.value,scope:{purpose:materialsState.purpose,platform:materialsState.platform,context:materialsState.context},supersedes:materialsState.supersedes,confirmed:true});return;}
         if(cmd==='material-withdraw'){materialOperation('withdraw',{id:parts[1],expectedVersion:Number(parts[2])});return;}
-        if(cmd==='today-go'){const item=todayState.items.find(item=>item.key===parts.slice(1).join(':'));if(item){state.tab=item.tab;if(item.runId){applicationState.environment=item.environment;applicationState.confirm=item.runId;applicationState.approved=false;applicationState.active=applicationState.runs.find(run=>run.id===item.runId)?.targets[0]?.jobId;}if(item.conversationId){conversationState.environment=item.environment;conversationState.active=item.conversationId;conversationState.selectedDraft=item.draftId;conversationState.approved=false;conversationState.retain=false;}if(item.materialId){const versions=materialsState.materials.filter(value=>value.id===item.materialId).sort((left,right)=>right.version-left.version);if(versions[0])materialsState.editor={...versions[0]};}render();root.querySelector('#'+item.anchor)?.scrollIntoView({block:'start'});}return;}
+        if(cmd==='today-go'){const item=todayState.items.find(item=>item.key===parts.slice(1).join(':'));if(item){state.tab=item.tab;if(item.runId){applicationState.environment=item.environment;applicationState.confirm=item.runId;applicationState.approved=false;applicationState.active=applicationState.runs.find(run=>run.id===item.runId)?.targets[0]?.jobId;}if(item.conversationId){conversationState.environment=item.environment;conversationState.filter='all';conversationState.open.add(item.conversationId);}if(item.materialId){const versions=materialsState.materials.filter(value=>value.id===item.materialId).sort((left,right)=>right.version-left.version);if(versions[0])materialsState.editor={...versions[0]};}render();root.querySelector('#'+item.anchor)?.scrollIntoView({block:'start'});}return;}
         if(cmd==='today-defer'){const item=todayState.items.find(item=>item.key===parts.slice(1).join(':'));if(item)callHost('today/remind',{key:item.key,basis:item.basis,deferred:!item.deferred}).then(items=>{if(!disposed){todayState.items=items;render();}}).catch(error=>{if(!disposed){todayState.error=error.message;render();}});return;}
 
 
@@ -2360,10 +2463,10 @@ function mountWorkbench(root, ctx) {
         if (!raw) return;
         const parts = raw.split(':');
         const cmd = parts[0];
-        if(cmd==='conversation-environment'){conversationState.environment=el.value;conversationState.active=null;conversationState.selectedDraft=null;conversationState.editor='';conversationState.approved=false;conversationState.retain=false;render();return;}
-        if(cmd==='conversation-fact'){conversationState.factIds=conversationState.factIds.filter(id=>id!==parts[1]);if(el.checked)conversationState.factIds.push(parts[1]);return;}
-        if(cmd==='conversation-retain'){conversationState.retain=el.checked;render();return;}
-        if(cmd==='conversation-approved'){conversationState.approved=el.checked;render();return;}
+        if(cmd==='queue-environment'){conversationState.environment=el.value;conversationState.error='';render();return;}
+        if(cmd==='queue-platform'){conversationState.platform=el.value;render();return;}
+        if(cmd==='queue-mode'){conversationState.mode=el.value;return;}
+        if(cmd==='queue-retain'){rowNote(parts[1]).retain=el.checked;render();return;}
         if(cmd==='application-environment'){applicationState.environment=el.value;applicationState.selected=[];applicationState.confirm=null;applicationState.approved=false;render();return;}
         if(cmd==='application-mode'){applicationState.mode=el.value;return;}
         if(cmd==='application-source'){applicationState.attachment=el.value;applicationState.approved=false;return;}
@@ -2438,9 +2541,9 @@ function mountWorkbench(root, ctx) {
         if (!raw) return;
         const parts = raw.split(':');
         const cmd = parts[0];
-        if(cmd==='conversation-editor'){conversationState.editor=el.value;const wasApproved=conversationState.approved;conversationState.approved=false;if(wasApproved)render();return;}
-        if(cmd==='conversation-answer'){conversationState.answer=el.value;return;}
-        if(cmd==='conversation-label'){conversationState.label=el.value;return;}
+        if(cmd==='queue-text'){conversationState.edits.set(parts[1],el.value);fitQueueEditor(el);const draft=conversationState.drafts.find(item=>item.id===parts[1]),button=draft&&root.querySelector('[data-action="queue-send:'+draft.conversationId+'"]');if(button)button.disabled=conversationState.busy||!el.value.trim()||conversationState.environment==='live'&&!latestBoss()?.prerequisite?.ready;return;}
+        if(cmd==='queue-answer'){rowNote(parts[1]).answer=el.value;fitQueueEditor(el);return;}
+        if(cmd==='queue-label'){rowNote(parts[1]).label=el.value;return;}
         if(cmd==='material-text'){if(materialsState.editor)materialsState.editor.text=el.value;materialsState.confirmed=false;const button=root.querySelector('[data-action="material-confirm"]');if(button)button.disabled=true;return;}
         if(cmd==='material-source'){if(materialsState.editor)materialsState.editor.sourceLabel=el.value;return;}
         if(['material-label','material-value','material-context'].includes(cmd)){materialsState[cmd.split('-')[1]]=el.value;materialsState.confirmed=false;const button=root.querySelector('[data-action="material-confirm"]');if(button)button.disabled=true;return;}
@@ -2504,8 +2607,9 @@ function mountWorkbench(root, ctx) {
         const next=event.key==='ArrowRight'?(index+1)%tabs.length:event.key==='ArrowLeft'?(index+tabs.length-1)%tabs.length:event.key==='Home'?0:event.key==='End'?tabs.length-1:null;
         if(next!==null){event.preventDefault();const id=tabs[next].getAttribute('data-action').split(':')[1];state.tab=id;render();root.querySelector('#jw-tab-'+id).focus();}
       });
+      let queueWidth=0;const resizeObserver=new ResizeObserver(()=>{if(disposed||root.clientWidth===queueWidth)return;queueWidth=root.clientWidth;for(const editor of root.querySelectorAll('.reply-card textarea'))fitQueueEditor(editor);});resizeObserver.observe(root);
       render();reloadFeedback();loadPlans();loadResumes();probeBrowser();loadReviews();loadTasks();loadMaterials();loadBoss();loadToday();loadApplications();loadConversations();
-      return ()=>{disposed=true;stopReset();if(tickTimer)clearTimeout(tickTimer);for(const request of requests)request.abort();};
+      return ()=>{disposed=true;resizeObserver.disconnect();stopReset();if(tickTimer)clearTimeout(tickTimer);for(const request of requests)request.abort();};
     }
     return {inject:['slots','locale','layout','connection'],apply(ctx){
       function App(){

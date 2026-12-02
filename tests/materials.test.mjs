@@ -1,23 +1,12 @@
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
-import { createRequire } from 'node:module';
-import { pathToFileURL } from 'node:url';
 import test from 'node:test';
 import { runtime, owner } from './helpers/runtime.mjs';
 import { openResumeStore } from '../docs/prototypes/workbench/resume-store.js';
 import { openPersonalMaterials, materialsHandler } from '../docs/prototypes/workbench/personal-materials.js';
 import { parseResumeContent } from '../docs/prototypes/workbench/resume-parser.js';
 
-const requirePlugin = createRequire(new URL('../docs/prototypes/workbench/package.json', import.meta.url));
-const requireMammoth = createRequire(requirePlugin.resolve('mammoth'));
-const { default: JSZip } = await import(pathToFileURL(requireMammoth.resolve('jszip')).href);
-export async function docxFixture(text) {
-  const archive = new JSZip();
-  archive.file('[Content_Types].xml', '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
-  archive.file('_rels/.rels', '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
-  archive.file('word/document.xml', '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>' + text.replaceAll('&', '&amp;').replaceAll('<', '&lt;') + '</w:t></w:r></w:p></w:body></w:document>');
-  return archive.generateAsync({ type: 'nodebuffer' });
-}
+import { docxFixture } from './helpers/docx.mjs';
 function pdfFixture() {
   const stream = 'BT /F1 12 Tf 50 700 Td (Synthetic cache project) Tj ET';
   const objects = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>', '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>', '<< /Length ' + stream.length + ' >>\nstream\n' + stream + '\nendstream'];

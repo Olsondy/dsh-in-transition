@@ -9,6 +9,11 @@ const identity = 'Controlled candidate';
 const sampleJobs = ['alpha', 'beta'].map((name, index) => ({ platformId: 'controlled-' + name, url: 'https://www.zhipin.com/job_detail/controlled-' + name + '.html', title: '合成职位 ' + name, company: '合成公司', salary: index ? '20-30K' : '面议', location: '合成城市', closed: false }));
 const slots = [{ ordinal: 0, name: 'synthetic.pdf', description: '受控版本 A / 10 KiB / 2026-01-01' }, { ordinal: 1, name: 'synthetic.pdf', description: '受控版本 B / 12 KiB / 2026-02-01' }];
 const descriptor = { name: '合成招聘者', company: '合成公司', title: 'HR', avatar: 'https://example.invalid/controlled-avatar.png' };
+const conversationCases = [
+  { job: sampleJobs[0], descriptor, question: '请介绍已经确认的技术经历。' },
+  { job: sampleJobs[1], descriptor: { ...descriptor, name: '合成招聘者乙', avatar: 'https://example.invalid/controlled-beta.png' }, question: '请确认期望薪资、到岗日期和面试时间。' },
+  { job: { ...sampleJobs[0], platformId: 'controlled-gamma', url: 'https://www.zhipin.com/job_detail/controlled-gamma.html', title: '合成职位 gamma' }, descriptor: { ...descriptor, name: '合成招聘者丙', avatar: 'https://example.invalid/controlled-gamma.png' }, question: '请问是否持有专业资格证书？' },
+];
 const escape = value => String(value).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
 
 export async function openBossFixture(facility, profile, run = runEgoScript) {
@@ -20,11 +25,17 @@ export async function openBossFixture(facility, profile, run = runEgoScript) {
   const print = expression => `console.log('JOB_TASK_RESULT:'+JSON.stringify(${expression}));`;
   async function pageSource(url, signal) {
     let session = state.get('session');
+    // An explicitly requested controlled run may reopen a previously closed
+    // space. An existing blocked/user-controlled page is never replaced.
+    if (session) {
+      const status=await run(`const entry=(await listTaskSpaces()).find(item=>item.id===${session.spaceId});${print('{exists:!!entry}')}`,signal);
+      if(!status.exists)session=null;
+    }
     if (!session) {
       const opened = await run(`const task=await taskSpace('BOSS 受控业务验收');const page=task.page('p1');await page.goto(${JSON.stringify(url)});await page.cdp('Page.bringToFront');${print('{spaceId:task.spaceId,page:page.label}')}`, signal);
       await state.put('session', opened); session = opened;
     }
-    return `const task=await taskSpace(${session.spaceId});const page=task.page(${JSON.stringify(session.page)});await page.goto(${JSON.stringify(url)});await page.cdp('Page.bringToFront');if(!await page.evaluate(()=>document.visibilityState==='visible'&&document.hasFocus()))throw Error('foreground-lost');`;
+    return `const entry=(await listTaskSpaces()).find(item=>item.id===${session.spaceId});if(!entry)throw Error('controlled-session-missing');const task=entry.ownership==='agentDelegatedToUser'?await takeOverTaskSpace(entry.id):await taskSpace(entry.id);const page=task.page(${JSON.stringify(session.page)});await page.goto(${JSON.stringify(url)});await page.cdp('Page.bringToFront');if(!await page.evaluate(()=>document.visibilityState==='visible'&&document.hasFocus()))throw Error('foreground-lost');`;
   }
   async function observe(job, kind, signal) { return run(await pageSource(address(job, kind), signal) + `const value=await page.evaluate(()=>JSON.parse(document.querySelector('#business-evidence').textContent));${print('value')}`, signal); }
   const store = {
@@ -35,12 +46,12 @@ export async function openBossFixture(facility, profile, run = runEgoScript) {
     async attachments(_session, signal) { return observe(null, 'attachments', signal); },
     async detail(_session, job, signal) { return observe(job, 'detail', signal); },
     async conversations(_session, signal) { return observe(null, 'conversations', signal); },
-    async conversation(_session, target, signal) { if (digest(target) !== digest(descriptor)) throw Error('recipient mismatch'); return observe(null, 'conversation', signal); },
+    async conversation(_session, target, signal) { const entry=conversationCases.find(item=>digest(item.descriptor)===digest(target));if(!entry)throw Error('recipient mismatch');return observe(entry.job,'conversation',signal); },
     async send(_session, target, expectedMessages, text, signal, context) {
-      if (digest(target) !== digest(descriptor) || context.expectedIdentity !== identity || context.expectedJobUrl !== sampleJobs[0].url) throw Error('scope mismatch');
-      const token=randomUUID(); lease={token,job:sampleJobs[0].platformId,kind:'send',signal,text,expectedMessages};
+      const entry=conversationCases.find(item=>digest(item.descriptor)===digest(target));if(!entry||context.expectedIdentity!==identity||context.expectedJobUrl!==entry.job.url)throw Error('scope mismatch');
+      const token=randomUUID(); lease={token,job:entry.job.platformId,kind:'send',signal,text,expectedMessages};
       try {
-        const value=await run(await pageSource(address(sampleJobs[0],'send')+'&lease='+token,signal)+`await page.fill('loc=css:#reply-text',${JSON.stringify(text)});await page.click('loc=css:#perform');await page.waitForFunction(()=>document.querySelector('#business-evidence').dataset.done==='true');${print("await page.evaluate(()=>JSON.parse(document.querySelector('#business-evidence').textContent))")}`,signal);
+        const value=await run(await pageSource(address(entry.job,'send')+'&lease='+token,signal)+`await page.fill('loc=css:#reply-text',${JSON.stringify(text)});await page.click('loc=css:#perform');await page.waitForFunction(()=>document.querySelector('#business-evidence').dataset.done==='true');${print("await page.evaluate(()=>JSON.parse(document.querySelector('#business-evidence').textContent))")}`,signal);
         if(state.get('fault')==='lost-ack'&&!state.get('fault-used')){await state.put('fault-used',true);throw Error('controlled lost acknowledgement');}return value;
       } finally {lease=null;}
     },
@@ -54,11 +65,12 @@ export async function openBossFixture(facility, profile, run = runEgoScript) {
       } finally { lease = null; }
     },
     async reconcile(_session, job, kind, source, signal) { const value = await observe(job, kind, signal), applied = state.get(job.platformId + ':' + kind); const matches = kind !== 'attachment' || applied?.reference?.id === source?.id && applied?.reference?.version === source?.version; return { foreground: value.foreground, identity: value.identity, platformId: job.platformId, status: value.applied && matches ? 'success' : 'absent' }; },
-    async fault(payload) { if (!['none', 'lost-ack', 'failure', 'account-change', 'stale-message'].includes(payload.mode)) throw Error('invalid fault'); await state.put('fault', payload.mode); await state.put('fault-used', false); return { mode: payload.mode }; },
+    async fault(payload) { if (!['none', 'lost-ack', 'failure', 'account-change', 'stale-message', 'fresh-questions'].includes(payload.mode)) throw Error('invalid fault'); if(payload.mode==='fresh-questions'){for(const entry of conversationCases){const key='messages:'+entry.job.platformId;await state.put(key,[...(state.get(key)||(entry.job.platformId==='controlled-alpha'?state.get('messages'):[])||[]),{direction:'incoming',text:entry.question,time:new Date().toISOString(),failed:false}]);}}await state.put('fault', payload.mode==='fresh-questions'?'none':payload.mode); await state.put('fault-used', false); return { mode: payload.mode }; },
     snapshot(jobId, kind) {
-      const job = sampleJobs.find(item => item.platformId === jobId) || sampleJobs[0]; const applied = !!state.get(job.platformId + ':' + kind);
-      const messages=[{direction:'incoming',text:'请介绍已经确认的技术经历。',time:'10:00',failed:false},...(state.get('messages')||[]),...(state.get('fault')==='stale-message'?[{direction:'incoming',text:'最新补充：请确认期望薪资与面试时间。',time:'10:01',failed:false}]:[])];
-      return { foreground: true, identity: state.get('fault') === 'account-change' ? 'Different controlled account' : identity, verification: false, intentState: 'read', intents: account().observation.intents, jobs: sampleJobs, slots, detail: { ...job, contacted: !!state.get(job.platformId + ':contact'), contactAvailable: true, description: '明确标注的受控职位，不连接真实招聘方。' }, platformId: job.platformId, receipt: kind, status: applied ? 'success' : 'pending', applied, rows:[{descriptor,preview:messages.at(-1).text,time:'10:00'}],selected:{descriptor,positionTitle:sampleJobs[0].title,salary:'面议',city:'合成城市',ended:false,messages},jobUrl:sampleJobs[0].url };
+      const entry=conversationCases.find(item=>item.job.platformId===jobId)||conversationCases[0],job=entry.job; const applied = !!state.get(job.platformId + ':' + kind);
+      const messagesFor=item=>[{direction:'incoming',text:item.question,time:'10:00',failed:false},...(state.get('messages:'+item.job.platformId)||(item.job.platformId==='controlled-alpha'?state.get('messages'):[])||[]),...(state.get('fault')==='stale-message'?[{direction:'incoming',text:'最新补充：请确认期望薪资与面试时间。',time:'10:01',failed:false}]:[])];
+      const messages=messagesFor(entry);
+      return { foreground: true, identity: state.get('fault') === 'account-change' ? 'Different controlled account' : identity, verification: false, intentState: 'read', intents: account().observation.intents, jobs: sampleJobs, slots, detail: { ...job, contacted: !!state.get(job.platformId + ':contact'), contactAvailable: true, description: '明确标注的受控职位：前端应用开发。' }, platformId: job.platformId, receipt: kind, status: applied ? 'success' : 'pending', applied, rows:conversationCases.map(item=>({descriptor:item.descriptor,preview:messagesFor(item).at(-1).text,time:messagesFor(item).at(-1).time})),selected:{descriptor:entry.descriptor,positionTitle:job.title,salary:job.salary,city:'合成城市',ended:false,messages},jobUrl:job.url };
     },
     commit(payload) {
       return queue(async () => {
@@ -66,7 +78,7 @@ export async function openBossFixture(facility, profile, run = runEgoScript) {
         if (payload.kind === 'send') {
           if(payload.text!==lease.text||digest(store.snapshot(payload.job,payload.kind).selected.messages)!==digest(lease.expectedMessages)) throw Error('stale reply');
           if(state.get('fault')==='failure')return store.snapshot(payload.job,payload.kind);
-          await state.put('messages',[...(state.get('messages')||[]),{direction:'outgoing',text:payload.text,time:new Date().toISOString(),failed:false}]);return store.snapshot(payload.job,payload.kind);
+          await state.put('messages:'+payload.job,[...(state.get('messages:'+payload.job)||(payload.job==='controlled-alpha'?state.get('messages'):[])||[]),{direction:'outgoing',text:payload.text,time:new Date().toISOString(),failed:false}]);return store.snapshot(payload.job,payload.kind);
         }
         if (payload.kind === 'attachment') {
           const expected = lease.source;

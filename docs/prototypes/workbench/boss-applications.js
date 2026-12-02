@@ -42,7 +42,7 @@ export async function openBossApplications(facility, profile, boss, resumes, pla
   });
   for (const value of entries(runs)) if (value.state === 'running') { value.state = 'paused'; value.reason = '上次前台会话中断；先核对未知回执，不自动恢复。'; for (const target of value.targets) for (const result of Object.values(target.receipts)) if (result.status === 'pending' && result.evidence.some(item => item.phase === 'dispatch')) result.status = 'unknown'; await runs.put(value.id, value); }
   const store = {
-    async controlled(payload, origin) { validate(z.object({ mode: z.enum(['none', 'lost-ack', 'failure', 'account-change', 'stale-message']) }).strict(), payload); const value = controlled.configure(origin); await controlled.fault(payload); return value; },
+    async controlled(payload, origin) { validate(z.object({ mode: z.enum(['none', 'lost-ack', 'failure', 'account-change', 'stale-message', 'fresh-questions']) }).strict(), payload); const value = controlled.configure(origin); await controlled.fault(payload); return value; },
     list() { return { jobs: entries(jobs).sort((left, right) => right.observedAt.localeCompare(left.observedAt)), runs: entries(runs).sort((left, right) => right.createdAt.localeCompare(left.createdAt)) }; },
     collect(payload, signal) {
       const input = validate(z.object({ accountRecordId: id, environment: z.enum(['live', 'controlled']) }).strict(), payload);
