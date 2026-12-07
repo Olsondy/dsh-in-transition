@@ -12,6 +12,7 @@
   },
   "files": [
     "src/*.js",
+    "src/prompts/",
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg"

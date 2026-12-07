@@ -1271,8 +1271,8 @@ function mountWorkbench(root, ctx) {
         plansState.loading=true;plansState.error='';
         try{
           const result=await callHost('plans/list',{});if(disposed)return;
-          plansState.scope=result.scope;plansState.rules=result.rules;plansState.records=result.plans;
-          if(!plansState.rulesDraft)plansState.rulesDraft=structuredClone(result.rules);
+          plansState.scope=result.scope;plansState.rules=result.rules;plansState.records=result.plans;plansState.principles=result.principles;
+          if(!plansState.rulesDraft)plansState.rulesDraft={...structuredClone(result.rules),aiPreferences:structuredClone(result.rules.aiPreferences||{tone:'natural',openingLength:'short',supplements:{screening:'',opening:'',reply:'',review:'',resume:''}})};
           plansState.loaded=true;
         }catch(error){if(!disposed)plansState.error='计划与规则载入失败。'+error.message;}
         finally{if(!disposed){plansState.loading=false;render();}}
@@ -1298,7 +1298,7 @@ function mountWorkbench(root, ctx) {
         const d=plansState.rulesDraft;
         plansState.saving=true;plansState.error='';render();
         try{
-          const record=await callHost('rules/save',{rules:{actionScope:d.actionScope,maxBatch:Number(d.maxBatch),maxFollowUps:Number(d.maxFollowUps),exclusions:[...d.exclusions],replyRules:[...d.replyRules]},expectedRevision:plansState.rules.revision,scopeConfirmed:true});
+          const record=await callHost('rules/save',{rules:{actionScope:d.actionScope,maxBatch:Number(d.maxBatch),maxFollowUps:Number(d.maxFollowUps),exclusions:[...d.exclusions],replyRules:[...d.replyRules],aiPreferences:d.aiPreferences},expectedRevision:plansState.rules.revision,scopeConfirmed:true});
           if(disposed)return;plansState.rules=record;plansState.rulesDraft=structuredClone(record);plansState.message='工作台规则已保存至 DSH；各计划覆盖、临时筛选与平台意向未改动，未发起执行。';
         }catch(error){if(!disposed)plansState.error='规则保存未确认，当前编辑已保留。'+error.message;}
         finally{if(!disposed){plansState.saving=false;render();}}
@@ -1844,12 +1844,16 @@ function mountWorkbench(root, ctx) {
               <div class="between row-wrap"><div><h3>工作台执行规则</h3></div>${helpInfo('规则保存范围','独立于平台意向，保存后用于后续计划，不会执行。保存至当前 DSH 配置，跨工作空间共享，其他配置隔离。薪资、到岗和面试时间的新承诺始终由本人决定。')}</div>
               ${plansState.error?`<div role="alert" class="field-error">${esc(plansState.error)}</div>`:''}
               ${plansState.message?`<div role="status" class="sub">${esc(plansState.message)}</div>`:''}
-              ${plansState.rulesDraft?`<div class="field-grid">
+              ${plansState.rulesDraft?`<div class="field-grid" style="max-width:760px">
                 <label class="field">默认对外动作范围<select class="select" aria-label="默认对外动作范围" data-change="saved-rule:actionScope">${['collect','confirm','scoped'].map(value=>`<option value="${value}" ${plansState.rulesDraft.actionScope===value?'selected':''}>${actionScopeText(value)}</option>`).join('')}</select></label>
                 <label class="field">单次处理上限<input class="input" aria-label="单次处理上限" type="number" min="1" max="100" value="${plansState.rulesDraft.maxBatch}" data-input="saved-rule:maxBatch" /></label>
                 <label class="field">同一岗位主动跟进上限<input class="input" aria-label="同一岗位主动跟进上限" type="number" min="0" max="10" value="${plansState.rulesDraft.maxFollowUps}" data-input="saved-rule:maxFollowUps" /></label>
                 <label class="field">排除条件（逗号分隔）<input class="input" aria-label="排除条件" value="${esc(plansState.rulesDraft.exclusions.join(', '))}" data-input="saved-rule:exclusions" /></label>
-                <label class="field field-wide">回复规则（每行一条）<textarea class="textarea" aria-label="回复规则" data-input="saved-rule:replyRules">${esc(plansState.rulesDraft.replyRules.join('\n'))}</textarea></label>
+                <label class="field">沟通语气<select class="select" aria-label="沟通语气" data-change="ai-preference:tone">${[['natural','自然友好'],['direct','直接简练'],['formal','礼貌正式']].map(([value,label])=>`<option value="${value}" ${plansState.rulesDraft.aiPreferences.tone===value?'selected':''}>${label}</option>`).join('')}</select></label>
+                <label class="field">开场白篇幅<select class="select" aria-label="开场白篇幅" data-change="ai-preference:openingLength">${[['short','一至两句'],['standard','两至三句']].map(([value,label])=>`<option value="${value}" ${plansState.rulesDraft.aiPreferences.openingLength===value?'selected':''}>${label}</option>`).join('')}</select></label>
+                <label class="field field-wide">全局补充原则（每行一条）<textarea class="textarea" aria-label="全局补充原则" data-input="saved-rule:replyRules">${esc(plansState.rulesDraft.replyRules.join('\n'))}</textarea></label>
+                <details class="content-disclosure field-wide"><summary>场景补充原则</summary><div class="stack-sm">${[['screening','岗位筛选与解读'],['opening','首次沟通开场白'],['reply','收件箱多轮回复'],['review','面试复盘分析'],['resume','在线简历映射与同步辅助']].map(([key,label])=>`<label class="field">${label}<textarea class="textarea" maxlength="800" aria-label="${label}补充原则" data-input="ai-supplement:${key}">${esc(plansState.rulesDraft.aiPreferences.supplements[key]||'')}</textarea></label>`).join('')}</div></details>
+                <details class="content-disclosure field-wide"><summary>内置工作原则 · 只读</summary><pre style="white-space:pre-wrap;font:inherit;max-height:360px;overflow:auto">${esc(plansState.principles?.source||'原则暂不可用，请重新载入。')}</pre></details>
               </div>`:'<p class="sub">正在载入规则…</p>'}
 
               <div class="row-wrap"><button type="button" class="btn btn-primary" data-action="save-rules" ${!plansState.loaded||plansState.saving?'disabled':''}>保存工作台规则</button><button type="button" class="btn" data-action="reload-plans">重新载入核对</button></div>
@@ -2610,6 +2614,8 @@ function mountWorkbench(root, ctx) {
           state.planDraft.useOverrides=el.checked;render();
         } else if(cmd==='saved-rule'){
           plansState.rulesDraft[parts[1]]=el.value;
+        } else if(cmd==='ai-preference'){
+          plansState.rulesDraft.aiPreferences[parts[1]]=el.value;
         } else if (cmd === 'plan-scope') {
           state.planDraft.actionScope = el.value;
         } else if (cmd === 'plan-plat') {
@@ -2683,6 +2689,7 @@ function mountWorkbench(root, ctx) {
           state.planDraft.maxCount = el.value;
         } else if(cmd==='plan-followups'){state.planDraft.maxFollowUps=el.value;
         } else if(cmd==='plan-exclusions'){state.planDraft.exclusions=el.value;
+        } else if(cmd==='ai-supplement'){plansState.rulesDraft.aiPreferences.supplements[parts[1]]=el.value;
         } else if(cmd==='plan-reply'){state.planDraft.replyRules=el.value;
         } else if(cmd==='saved-rule'){
           const key=parts[1];plansState.rulesDraft[key]=key==='exclusions'?el.value.split(/[,，\n]/).map(x=>x.trim()).filter(Boolean):key==='replyRules'?el.value.split('\n').map(x=>x.trim()).filter(Boolean):el.value;

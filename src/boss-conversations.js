@@ -5,6 +5,7 @@ import { digest } from './boss-applications.js';
 import { acquireBrowser } from './browser-coordinator.js';
 import { bossApplicationPrerequisite } from './boss-account.js';
 import { replyModelSchema, runReplyAgent, validateReplyOutput } from './reply-agent.js';
+import { snapshotPrinciples } from './workbench-principles.js';
 
 const id=z.string().uuid(),revision=z.number().int().positive();
 const fail=(code,message)=>{const error=new Error(message);error.code='conversations/'+code;throw error;};
@@ -78,9 +79,10 @@ export async function openBossConversations(facility,profile,boss,materials,plan
       let linkedJob=applications.list().jobs.find(item=>item.environment===record.environment&&item.accountRecordId===record.accountRecordId&&item.url===record.jobUrl);
       if(!linkedJob&&driver(record.environment).detail){const observed=await locked(signal,active=>driver(record.environment).detail(current.session,{url:record.jobUrl,platformId:new URL(record.jobUrl).pathname.split('/').at(-1).slice(0,-5)},active));check(observed,current);if(observed.detail?.url!==record.jobUrl||observed.detail.closed)fail('target','岗位已变化或结束，未起草。');linkedJob=observed.detail;}
       const basis={accountRevision:current.revision,identityDigest:record.identityDigest,messages:structuredClone(messages),jobUrl:record.jobUrl,rules:structuredClone(plans.list().rules),author:'AI 草稿',model:job.model,generationId:job.id,job:{title:linkedJob?.title||record.thread.positionTitle,salary:linkedJob?.salary||record.thread.salary,company:linkedJob?.company||record.descriptor.company,description:(linkedJob?.detail?.description||linkedJob?.description||'').slice(0,6000)},resumeHighlights,citations:[]};
+      basis.principles=snapshotPrinciples('reply',basis.rules);
       draft=draftSchema.parse({id:randomUUID(),revision:1,conversationId:key,conversationRevision:record.revision,contextDigest:record.contextDigest,text:'',facts,required,answer:approved?.answer||'',retention:null,state:required.length?'decision':'generating',at:stamp(),basis,receipt:required.length?'需要本人决定。':'正在起草。'});await saveDraft(draft);
       if(required.length)return{conversationId:key,draftId:draft.id,state:draft.state};
-      const modelBasis={recipient:record.descriptor,job:basis.job,messages:basis.messages,resumeHighlights,facts,replyRules:basis.rules.replyRules,humanAnswer:approved?.answer||null,rewriteText:rewrite?previous?.text||'':null};
+      const modelBasis={principles:basis.principles,recipient:record.descriptor,job:basis.job,messages:basis.messages,resumeHighlights,facts,replyRules:basis.rules.replyRules,humanAnswer:approved?.answer||null,rewriteText:rewrite?previous?.text||'':null};
       const output=validateReplyOutput(await generateReply(ctx,structuredClone(modelBasis),Object.freeze({...job.model}),signal),modelBasis);
       signal.throwIfAborted();
       const unsupported=decisions(output.text).filter(topic=>!approved?.required.includes(topic));

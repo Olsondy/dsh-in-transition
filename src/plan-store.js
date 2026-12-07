@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import { z } from 'zod';
+import { aiPreferencesSchema, defaultAiPreferences, loadWorkbenchPrinciples } from './workbench-principles.js';
 
 const text = z.string().max(160);
 const nonEmptyText = text.refine(value => value.trim().length > 0);
@@ -14,6 +15,7 @@ const rulesFields = {
   maxFollowUps: z.number().int().min(0).max(10),
   exclusions: z.array(nonEmptyText).max(100),
   replyRules: z.array(nonEmptyText).max(100),
+  aiPreferences: aiPreferencesSchema.optional(),
 };
 const rulesValue = z.object(rulesFields).strict();
 const savedRules = z.object({
@@ -123,9 +125,10 @@ export async function openPlanStore(facility, profile) {
     const rules = rulesTable.get('global');
     return {
       scope: structuredClone(scope.value),
+      principles: loadWorkbenchPrinciples(),
       rules: rules ? structuredClone(rules) : {
         id: 'global', ...structuredClone(DEFAULT_RULES),
-        revision: 0, updatedAt: null, scopeConfirmedAt: null,
+        aiPreferences: defaultAiPreferences(), revision: 0, updatedAt: null, scopeConfirmedAt: null,
       },
       plans: [...plansTable.entries()]
         .map(([, plan]) => planView(plan))
