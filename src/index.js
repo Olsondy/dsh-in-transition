@@ -16,6 +16,7 @@ import { openBossConversations, conversationsHandler } from './boss-conversation
 import { openOnlineResume, onlineResumeHandler } from './online-resume.js';
 import { openOnlineResumeFixture } from './online-resume-fixture.js';
 import { createOnlineResumeBrowser } from './online-resume-browser.js';
+import { openJobOpenings, openingsHandler } from './job-openings.js';
 import { z } from 'zod';
 
 export const inject = ['storageDomain', 'connection', 'profileContext'];
@@ -23,7 +24,7 @@ export const inject = ['storageDomain', 'connection', 'profileContext'];
 export async function apply(ctx) {
   const profile = ctx.get('profileContext');
   const feedback = await openFeedbackStore(ctx.storageDomain, profile);
-  let plans, resumes, reviews, tasks, materials, boss, today, applications, conversations, fixture, online, onlineFixture, readinessRequest;
+  let plans, resumes, reviews, tasks, materials, boss, today, applications, conversations, fixture, online, onlineFixture, openings, readinessRequest;
   const unregister = [];
   try {
     plans = await openPlanStore(ctx.storageDomain, profile);
@@ -36,6 +37,7 @@ export async function apply(ctx) {
     boss = await openBossAccount(ctx.storageDomain, profile, createBossBrowser());
     fixture = await openBossFixture(ctx.storageDomain, profile);
     applications = await openBossApplications(ctx.storageDomain, profile, boss, resumes, plans, createBossLiveBrowser(), fixture);
+    openings = await openJobOpenings(ctx.storageDomain, profile, applications, boss, fixture, materials, plans, ctx);
     conversations = await openBossConversations(ctx.storageDomain, profile, boss, materials, plans, applications, createBossLiveBrowser(), fixture, ctx);
     onlineFixture = await openOnlineResumeFixture(ctx.storageDomain, profile, fixture);
     online = await openOnlineResume(ctx.storageDomain, profile, boss, resumes, materials, createOnlineResumeBrowser(), onlineFixture);
@@ -53,6 +55,7 @@ export async function apply(ctx) {
       const handleConversations = conversationsHandler(conversations);
       const handleOnline = onlineResumeHandler(online);
       const handlers = {
+        ...Object.fromEntries(['list','generate','edit','cancel'].map(name => ['openings/' + name, openingsHandler(openings)])),
         ...Object.fromEntries(['list','configure','inspect','catalog','savePreferences','source','mapping','prepare','decide','run','reconcile','resolveUnknown','recompare','stop'].map(name => ['online/' + name, handleOnline])),
         ...Object.fromEntries(['list','collect','read','draft','decide','send','reconcile','generate','syncDrafts','cancelDrafting','edit','skip'].map(name => ['conversations/' + name, handleConversations])),
         ...Object.fromEntries(['list','collect','attachments','detail','prepare','run','reconcile','stop','end','controlled'].map(name => ['applications/' + name, handleApplications])),
@@ -165,6 +168,7 @@ export async function apply(ctx) {
         try {
           for (const dispose of unregister) await dispose();
         } finally {
+          await openings.close();
           await Promise.all([online.close(), conversations.close(), applications.close(), reviews.close(), tasks.close(), today.close()]);
           await materials.close();
           await Promise.all([boss.close(), fixture.close(), onlineFixture.close(), plans.close(), feedback.close(), resumes.close()]);
@@ -173,6 +177,7 @@ export async function apply(ctx) {
     });
   } catch (error) {
     await Promise.allSettled(unregister.map(dispose => Promise.resolve().then(dispose)));
+    await openings?.close();
     await Promise.allSettled([online?.close(), onlineFixture?.close(), conversations?.close(), applications?.close(), today?.close(), boss?.close(), materials?.close(), tasks?.close(), reviews?.close(), plans?.close(), feedback.close(), resumes?.close(), fixture?.close()]);
     throw error;
   }

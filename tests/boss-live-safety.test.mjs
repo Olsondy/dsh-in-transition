@@ -10,8 +10,8 @@ test('unverified live resume entry never gets clicked for either attachment sour
   let effects=0;const document={visibilityState:'visible',hasFocus:()=>true,body:{innerText:'Synthetic visible page'},querySelector:selector=>selector==='.nav-figure .label-text'?{innerText:'Synthetic candidate'}:null};
   const page={evaluate:async(fn,argument)=>runInNewContext('('+fn.toString()+')(argument)',{document,argument,location:{origin:'https://www.zhipin.com'}}),click:async()=>{effects++;throw Error('unexpected outbound click');}};
   const helpers={listTaskSpaces:async()=>[{id:1,ownership:'agent'}],taskSpace:async()=>({page:()=>page})};
-  for(const [kind,source]of [['online',null],['attachment',{origin:'workbench-upload'}],['attachment',{origin:'platform-attachment'}]]){
-    const result=await performBossOperation({operation:'dispatch',session:{spaceId:1,page:'p1'},job:{platformId:'synthetic',url:'https://www.zhipin.com/job_detail/synthetic.html',expectedIdentity:'Synthetic candidate'},kind,source},helpers);assert.equal(result.status,'blocked');assert.match(result.reason,/未点击/);
+  for(const [kind,source]of [['contact',null],['online',null],['attachment',{origin:'workbench-upload'}],['attachment',{origin:'platform-attachment'}]]){
+    const result=await performBossOperation({operation:'dispatch',session:{spaceId:1,page:'p1'},job:{platformId:'synthetic',url:'https://www.zhipin.com/job_detail/synthetic.html',expectedIdentity:'Synthetic candidate'},kind,source},helpers);assert.equal(result.status,'blocked');assert.match(result.reason,kind==='contact'?/完整首句/:/未点击/);
   }assert.equal(effects,0);
 });
 

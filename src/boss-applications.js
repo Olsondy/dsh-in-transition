@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { acquireBrowser } from './browser-coordinator.js';
 import { bossApplicationPrerequisite } from './boss-account.js';
 import { jobQuerySchema, jobQuerySourceSchema } from './boss-job-query.js';
+import { plaintextSalary, salaryLabel } from './boss-salary.js';
 
 export const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 export const selectionFor = (slots, ordinal) => { const item = slots.find(item => item.ordinal === ordinal); if (!item?.name || !item.description) return null; const catalogDigest = digest(slots); return { kind: 'visible-slot', ordinal, description: item.description, catalogDigest, selectionKey: digest({ ...item, catalogDigest }) }; };
@@ -44,7 +45,7 @@ export async function openBossApplications(facility, profile, boss, resumes, pla
   for (const value of entries(runs)) if (value.state === 'running') { value.state = 'paused'; value.reason = '上次前台会话中断；先核对未知回执，不自动恢复。'; for (const target of value.targets) for (const result of Object.values(target.receipts)) if (result.status === 'pending' && result.evidence.some(item => item.phase === 'dispatch')) result.status = 'unknown'; await runs.put(value.id, value); }
   const store = {
     async controlled(payload, origin) { validate(z.object({ mode: z.enum(['none', 'lost-ack', 'failure', 'account-change', 'stale-message', 'fresh-questions']) }).strict(), payload); const value = controlled.configure(origin); await controlled.fault(payload); return value; },
-    list() { return { jobs: entries(jobs).sort((left, right) => right.observedAt.localeCompare(left.observedAt)), runs: entries(runs).sort((left, right) => right.createdAt.localeCompare(left.createdAt)) }; },
+    list() { return { jobs: entries(jobs).map(job=>({...job,salary:salaryLabel(job.detail?.salaryEvidence?.text||job.salary)})).sort((left, right) => right.observedAt.localeCompare(left.observedAt)), runs: entries(runs).sort((left, right) => right.createdAt.localeCompare(left.createdAt)) }; },
     collect(payload, signal) {
       const input = validate(z.object({ accountRecordId: id, environment: z.enum(['live', 'controlled']) }).strict(), payload);
       return locked(async controller => {
@@ -64,7 +65,7 @@ export async function openBossApplications(facility, profile, boss, resumes, pla
             if (address.origin !== 'https://www.zhipin.com' || !/^[A-Za-z0-9_-]+$/.test(item.platformId) || address.pathname !== '/job_detail/' + item.platformId + '.html' || address.search || address.hash) fail('invalid-target', '岗位链接不是已核对的 BOSS 官方职位，未保存。');
             const key = stableId([input.environment, input.accountRecordId, digest(current.observation.displayName), item.platformId]), previous = jobs.get(key);
             const { closed, ...fields } = item;
-            return jobSchema.parse({ ...fields, id: key, accountRecordId: input.accountRecordId, identityDigest: digest(current.observation.displayName), environment: input.environment, observedAt: stamp(), revision: (previous?.revision || 0) + 1, querySources: [...(previous?.querySources || []), source.data], ended: closed ? { origin: 'platform', reason: '平台页面显示职位结束。', at: stamp() } : previous?.ended || null, detail: previous?.detail || null });
+            return jobSchema.parse({ ...fields, salary:plaintextSalary(previous?.detail?.salaryEvidence?.text)||salaryLabel(fields.salary), id: key, accountRecordId: input.accountRecordId, identityDigest: digest(current.observation.displayName), environment: input.environment, observedAt: stamp(), revision: (previous?.revision || 0) + 1, querySources: [...(previous?.querySources || []), source.data], ended: closed ? { origin: 'platform', reason: '平台页面显示职位结束。', at: stamp() } : previous?.ended || null, detail: previous?.detail || null });
           });
           for (const record of records) await jobs.put(record.id, record);
         }); return store.list();
@@ -86,10 +87,14 @@ export async function openBossApplications(facility, profile, boss, resumes, pla
       const input = validate(z.object({ jobId: id }).strict(), payload), job = findJob(input.jobId);
       return locked(async controller => {
         const current = account(job.accountRecordId, job.environment), observed = await driver(job.environment).detail(current.session, job, controller.signal); check(observed, current);
-        if (observed.detail?.platformId !== job.platformId || !observed.detail.title) fail('target-changed', '当前页面不是所选岗位，不能继续。');
-        job.detail = observed.detail; job.company = observed.detail.company || job.company;
+        if (observed.detail?.platformId !== job.platformId || observed.detail.url !== job.url || !observed.detail.title) fail('target-changed', '当前页面不是所选岗位，不能继续。');
+        const fresh=account(job.accountRecordId,job.environment);
+        if(fresh.revision!==current.revision||fresh.selectedIntent!==current.selectedIntent)fail('account-changed','读取期间账号或意向已变化。');
+        const salary=plaintextSalary(observed.detail.salary),previousEvidence=job.detail?.salaryEvidence;
+        job.detail = {...observed.detail,salary:salary||previousEvidence?.text||'薪资待核对',salaryEvidence:salary?{text:salary,url:job.url,observedAt:stamp(),environment:job.environment}:previousEvidence||null}; job.company = observed.detail.company || job.company;
+        job.salary=salary||previousEvidence?.text||salaryLabel(job.salary);
         if (observed.detail.closed) job.ended = { origin: 'platform', reason: '平台页面显示职位已结束。', at: stamp() };
-        job.revision++; job.observedAt = stamp(); await queue(() => jobs.put(job.id, job)); return job;
+        job.revision++; job.observedAt = stamp(); await queue(() => {if(jobs.get(job.id)?.revision!==job.revision-1)fail('conflict','岗位已被其他页面更新，请重新读取。');return jobs.put(job.id, job);}); return job;
       }, signal);
     },
     prepare(payload) {

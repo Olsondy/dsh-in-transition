@@ -25,7 +25,8 @@ export function readBossJobsDOM(kind) {
   if (kind === 'detail') {
     const url = canonical(location.href); if (!url) return result;
     const company = nodes('.sider-company .company-info a[href*="/gongsi/"]').map(text).find(Boolean) || '';
-    result.detail = { platformId: new URL(url).pathname.split('/').at(-1).slice(0, -5), url, title: text(nodes('.job-primary .name')[0]), company, salary: text(nodes('.job-primary .salary')[0]), location: text(nodes('.job-location', document)[0]), closed: /职位已关闭|停止招聘|该职位已下线/.test(text(nodes('.job-status')[0])), contacted: nodes('.btn-startchat').some(element => text(element) === '继续沟通'), contactAvailable: nodes('.btn-startchat').some(element => text(element) === '立即沟通'), description: text(nodes('.job-detail .text, .job-sec-text')[0]) };
+    const description=nodes('.job-detail .text, .job-sec-text')[0]?.innerText?.trim()||'';
+    result.detail = { platformId: new URL(url).pathname.split('/').at(-1).slice(0, -5), url, title: text(nodes('.job-primary .name')[0]), company, salary: text(nodes('.job-primary .salary')[0]), location: text(nodes('.job-location', document)[0]), closed: /职位已关闭|停止招聘|该职位已下线/.test(text(nodes('.job-status')[0])), contacted: nodes('.btn-startchat').some(element => text(element) === '继续沟通'), contactAvailable: nodes('.btn-startchat').some(element => text(element) === '立即沟通'), description:description.length<=16000?description:'', descriptionUnavailable:description.length>16000?'岗位描述超过本次有界读取上限，请本人核对。':null };
   }
   return result;
 }

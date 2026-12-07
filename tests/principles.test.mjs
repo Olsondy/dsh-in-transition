@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { writeFile, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { runtime } from './helpers/runtime.mjs';
 import { openPlanStore } from '../src/plan-store.js';
 import { openFeedbackStore } from '../src/feedback-store.js';
@@ -20,6 +21,18 @@ test('principles loader requires every stable section and packaging explicitly i
   assert.throws(() => loadWorkbenchPrinciples(invalid), /Missing required/);
   const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url)));
   assert.ok(pkg.files.includes('src/prompts/'));
+});
+
+test('packed plugin contains the relative principles file and its loader works after extraction', async t => {
+  const s=await runtime(t),destination=join(s.profile.dir,'..');
+  const output=execFileSync(process.platform==='win32'?'npm.cmd':'npm',['pack','.','--ignore-scripts','--json','--pack-destination',destination],{encoding:'utf8',shell:process.platform==='win32'});
+  const archive=join(destination,JSON.parse(output)[0].filename);
+  const manifest=execFileSync('tar',['-tzf',archive],{encoding:'utf8'});
+  assert.ok(manifest.includes('package/src/prompts/workbench-principles.md'));
+  execFileSync('tar',['-xf',archive,'-C',destination]);
+  const {pathToFileURL}=await import('node:url');
+  const loaderUrl=pathToFileURL(join(destination,'package/src/workbench-principles.js'));
+  assert.equal(loadWorkbenchPrinciples(new URL('./prompts/workbench-principles.md',loaderUrl)).digest,loadWorkbenchPrinciples().digest);
 });
 
 test('preferences share rules concurrency, survive reopen, isolate profiles and preserve historical review snapshots', async t => {

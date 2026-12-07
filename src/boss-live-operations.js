@@ -144,13 +144,7 @@ export async function performBossOperation(input, helpers) {
   const response = async (status, reason = '') => ({ foreground: await page.evaluate(() => document.visibilityState === 'visible' && document.hasFocus()), identity: await page.evaluate(() => document.querySelector('.nav-figure .label-text')?.innerText.trim() || ''), platformId: input.job.platformId, receipt: input.kind, status, reason });
   try {
     if (input.kind === 'contact') {
-      if (new URL(await page.url()).origin + new URL(await page.url()).pathname !== input.job.url) throw Error('position-changed');
-      const before = await page.evaluate(readBossJobsDOM, 'detail');
-      if (!before.detail?.contactAvailable || before.detail.closed) return response('blocked', '当前页面不能新建沟通，未重复联系。');
-      dispatched = true; await page.click('loc=css:.btn-startchat:text-is("立即沟通")');
-      try { await page.waitForFunction(() => location.pathname.startsWith('/web/geek/chat') || [...document.querySelectorAll('.btn-startchat')].some(node => node.innerText.trim() === '继续沟通'), undefined, { timeout: 5000 }); } catch {}
-      await navigate(input.job.url); const after = await page.evaluate(readBossJobsDOM, 'detail');
-      return response(after.detail?.contacted ? 'success' : 'unknown');
+      return response('blocked', 'BOSS 建联可能直接发出平台招呼语；尚未核实确切接收方与完整首句的人工审核入口，请本人在官方页面核对后操作。');
     }
     return response('blocked', 'BOSS 简历来源选择与最终发送控件尚未完成实页核对，未点击发简历入口；请本人在官方页面处理，不能以受控回执代替真实发出。');
   } catch { return response(dispatched ? 'unknown' : 'blocked', '当前页面、来源或回执尚未核实；已停止后续派发，请到原页面核对。'); }
