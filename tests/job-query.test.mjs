@@ -72,7 +72,8 @@ test('Client switches account and intent with clean selection and moves unscoped
   const controlled={key:'fixture-intent',role:'合成职位',city:'合成城市',salary:'面议'};
   job.querySources[0].query.intent=controlled;
   job.querySources[0].query.accountObservationId=s.account.id;
-  const context={applicationState:state,openingState:{running:null},renderOpeningDrafts:()=>'',jobSalary:value=>value,controlledAccountId:s.account.id,latestBoss:()=>s.account,resumesState:{records:[]},jobMatchesScope:matches,jobSourceForScope:sourceFor,esc:value=>String(value??''),platformTag:()=>'',helpInfo:()=>'',actionLabel:value=>value,outcomeLabel:value=>value};
+  const filterLocalJobs=runInNewContext('('+client.match(/function filterLocalJobs\([\s\S]*?\n      }/)[0]+')');
+  const context={applicationState:state,openingState:{running:null},renderOpeningDrafts:()=>'',renderJobMetadata:()=>'',filterLocalJobs,jobSalary:value=>value,controlledAccountId:s.account.id,latestBoss:()=>s.account,resumesState:{records:[]},jobMatchesScope:matches,jobSourceForScope:sourceFor,esc:value=>String(value??''),platformTag:()=>'',helpInfo:()=>'',actionLabel:value=>value,outcomeLabel:value=>value};
   const start=client.indexOf('function renderJobs(){'),end=client.indexOf('/* -------------------- Tab 3:',start);
   const render=runInNewContext('('+client.slice(start,end).trim()+')',context);
   let html=render();assert.ok(html.includes(job.title));assert.ok(!html.includes(legacy.title));assert.ok(!html.includes(other.title));

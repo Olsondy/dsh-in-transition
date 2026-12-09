@@ -356,6 +356,20 @@ window.__ModuleLoader__.load({
       color: var(--dsw-alias-label-secondary);
       margin-top: 2px;
     }
+    .job-local-filters { display:flex; align-items:flex-end; flex-wrap:wrap; gap:10px; padding:12px 20px; border-bottom:1px solid var(--jw-border-divider); }
+    .job-local-filters .field { margin:0; width:118px; max-width:100%; }
+    .job-local-filters .job-local-keyword { width:220px; }
+    .surface-head.job-list-head { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:8px; }
+    .job-list-head > .row-wrap { min-width:0; }
+    .job-list-head > .info-help[open] { grid-column:1/-1; }
+    .jobs-table { table-layout:fixed; width:100%; }
+    .jobs-table th:first-child { width:44%; }
+    .jobs-table th:nth-child(2) { width:27%; }
+    .jobs-table td { overflow-wrap:anywhere; }
+    .job-select-title { display:flex; align-items:flex-start; gap:8px; }
+    .job-select-title input { flex:none; margin-top:3px; }
+    .job-screening { margin-top:4px; }
+    .jobs-table .job-salary { white-space:normal; }
     .job-salary {
       font-size: 13.5px;
       font-weight: 640;
@@ -828,8 +842,9 @@ window.__ModuleLoader__.load({
       .section-title [data-change="queue-environment"], .section-title [data-change="queue-platform"] { min-width:0; width:100%; }
       .section-title [data-change="queue-mode"], .section-title [data-action="queue-sync"], .section-title [data-action="queue-cancel"] { grid-column:1/-1; width:100%; }
       .jobs-split table { table-layout:fixed; }
-      .jobs-split th:first-child { width:38px; }
-      .jobs-split th:last-child { width:86px; }
+      .job-local-filters { padding:12px 16px; }
+      .jobs-split .jobs-table th:first-child { width:44%; }
+      .jobs-split .jobs-table th:last-child { width:29%; }
       .jobs-split th, .jobs-split td { padding:10px 6px; white-space:normal; overflow-wrap:anywhere; }
       .jobs-split [data-action^="application-select:"] { white-space:normal; text-align:left; justify-content:flex-start; padding:4px 0; }
       .info-help > summary { min-width:36px; min-height:36px; }
@@ -1482,7 +1497,7 @@ function mountWorkbench(root, ctx) {
       function renderToday() { return renderRealToday(); }
 
       /* -------------------- Tab 2: 岗位与投递 -------------------- */
-      const applicationState={loaded:false,busy:false,error:'',environment:'live',jobs:[],runs:[],selected:[],active:null,actions:['contact'],attachment:'',confirm:null,approved:false,mode:'none',view:'current',scopeKey:''};
+      const applicationState={loaded:false,busy:false,error:'',environment:'live',jobs:[],runs:[],selected:[],active:null,actions:['contact'],attachment:'',confirm:null,approved:false,mode:'none',view:'current',scopeKey:'',filters:{education:'',experience:'',keyword:''}};
       const controlledAccountId='c0000000-0000-4000-8000-000000000001';
       const openingState={drafts:[],generations:[],running:null,error:'',edits:new Map()};
       const jobSalary=value=>/[\p{Co}\uFFFD\u25A1]/u.test(value||'')||!value?'薪资待核对':value;
@@ -1513,6 +1528,7 @@ function mountWorkbench(root, ctx) {
       async function applicationOperation(operation,payload){
         if((applicationState.busy||openingState.running)&&!['stop'].includes(operation))return;
         const current=latestBoss(),s=applicationState;
+        const selectionKey=JSON.stringify([s.scopeKey,s.view,s.filters,s.selected]);
         s.busy=true;s.error='';render();
         try{
           if(operation==='collect'||operation==='attachments'){
@@ -1522,28 +1538,48 @@ function mountWorkbench(root, ctx) {
           }
           const value=await callHost('applications/'+operation,payload||{});
           if(disposed)return;
-          if(operation==='prepare'){s.confirm=value.id;s.approved=false;}
+          if(operation==='prepare'){s.confirm=selectionKey===JSON.stringify([s.scopeKey,s.view,s.filters,s.selected])?value.id:null;s.approved=false;}
           if(operation==='run')s.approved=false;
           await loadApplications();loadConversations();if(operation==='attachments')await loadResumes();await loadToday();
         }catch(error){if(!disposed)s.error=error.message;}
         finally{if(!disposed){s.busy=false;render();}}
       }
+      function filterLocalJobs(jobs,filters={}){
+        const terms=(filters.keyword||'').trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+        return jobs.filter(job=>(!filters.education||job.education===filters.education)&&(!filters.experience||job.experience===filters.experience)&&terms.every(term=>[job.title,job.company,job.location,...(job.tags||[])].filter(Boolean).join(' ').toLocaleLowerCase().includes(term)));
+      }
+      function updateLocalJobFilters(key,value){
+        const s=applicationState;
+        if(key==='reset')s.filters={education:'',experience:'',keyword:''};else (s.filters??={education:'',experience:'',keyword:''})[key]=value;
+        s.confirm=null;s.approved=false;s.active=null;
+        // renderJobs prunes selection to visible, current-intent rows before actions.
+        render();
+      }
+      function renderJobMetadata(job){
+        const meta=job.companyMeta,person=job.recruiter;
+        return '<div class="stack-sm" data-job-metadata>'+[[job.experience,job.education].filter(Boolean).join(' · '),(job.tags||[]).join(' · '),[meta?.industry,meta?.funding,meta?.size].filter(Boolean).join(' · '),[person?.name,person?.title].filter(Boolean).join(' · ')].filter(Boolean).map(value=>'<p class="sub">'+esc(value)+'</p>').join('')+(job.activity?'<div><span class="badge muted">'+esc(job.activity)+'</span></div>':'')+'</div>';
+      }
       function renderJobs(){
         const s=applicationState,account=s.environment==='controlled'?{id:controlledAccountId,accountObservationId:controlledAccountId}:latestBoss(),intent=s.environment==='controlled'?{key:'fixture-intent',role:'合成职位',city:'合成城市',salary:'面议'}:account?.observation?.intents.find(item=>item.key===account.selectedIntent);
         const scopeKey=JSON.stringify([s.environment,account?.id,account?.accountObservationId,intent]);
-        if(s.scopeKey!==scopeKey){s.scopeKey=scopeKey;s.selected=[];s.confirm=null;s.approved=false;s.active=null;s.view='current';}
-        const scoped=s.jobs.filter(item=>item.environment===s.environment),current=scoped.filter(item=>jobMatchesScope(item,account,intent)),history=scoped.filter(item=>!jobMatchesScope(item,account,intent)),jobs=s.view==='history'?history:current,job=jobs.find(item=>item.id===s.active)||jobs[0];
-        s.selected=s.selected.filter(id=>current.some(item=>item.id===id));
+        if(s.scopeKey!==scopeKey){s.scopeKey=scopeKey;s.selected=[];s.confirm=null;s.approved=false;s.active=null;s.view='current';s.filters={education:'',experience:'',keyword:''};}
+        const scoped=s.jobs.filter(item=>item.environment===s.environment),current=scoped.filter(item=>jobMatchesScope(item,account,intent)),history=scoped.filter(item=>!jobMatchesScope(item,account,intent)),allJobs=s.view==='history'?history:current,filters=s.filters||{},jobs=filterLocalJobs(allJobs,filters),job=jobs.find(item=>item.id===s.active)||jobs[0];
+        const selection=s.view==='history'?[]:s.selected.filter(id=>jobs.some(item=>item.id===id&&!item.ended));
+        if(selection.length!==s.selected.length){s.confirm=null;s.approved=false;}s.selected=selection;
+        const filterActive=!!(filters.education||filters.experience||filters.keyword?.trim());
+        const filterOptions=key=>[...new Set(allJobs.map(job=>job[key]).filter(Boolean).concat(filters[key]?[filters[key]]:[]))].sort((a,b)=>a.localeCompare(b,'zh-CN'));
         const sources=resumesState.records.filter(item=>item.origin==='workbench-upload'||item.origin==='platform-attachment'&&item.accountId===(s.environment==='controlled'?controlledAccountId:account?.id));
         const runs=s.runs.filter(item=>item.environment===s.environment),proposal=runs.find(item=>item.id===s.confirm&&item.accountRecordId===account?.id),source=proposal&&resumesState.records.find(item=>item.id===proposal.basis.attachment?.id&&item.version===proposal.basis.attachment?.version);
         return `<div class="section-title"><div><h2>岗位与投递</h2></div><div class="row-wrap"><button class="btn btn-sm" data-action="application-reload">刷新记录</button><button class="btn btn-sm btn-primary" data-action="application-collect" ${s.busy?'disabled':''}>读取 BOSS 岗位</button></div></div>
         <div class="intent-strip"><div class="intent-item"><div class="grow"><div class="row-wrap">${platformTag(s.environment==='controlled'?'受控合成':'BOSS 直聘')}<span class="badge ${s.environment==='controlled'?'warn':account?.identityConfirmedAt?'ok':'warn'}">${s.environment==='controlled'?'合成账号':account?.identityConfirmedAt?'身份已确认':'身份待本人核对'}</span></div><p class="sub" style="margin-top:4px">${s.environment==='controlled'?'合成职位 · 合成城市 · 面议':esc(intent?Object.entries(intent).filter(([key])=>key!=='key').map(([,value])=>value).join(' · '):'尚未选择求职意向')}</p></div><button class="btn btn-sm" data-action="goto-tab:settings">核对平台与规则</button></div></div>
         <details class="surface surface-pad" ${s.environment==='controlled'?'open':''}><summary>验收环境与故障场景</summary><div class="row-wrap"><label>数据环境 <select class="select" data-change="application-environment"><option value="live" ${s.environment==='live'?'selected':''}>真实 BOSS</option><option value="controlled" ${s.environment==='controlled'?'selected':''}>受控合成页面</option></select></label><label>受控故障 <select class="select" data-change="application-mode">${[['none','正常'],['lost-ack','回执丢失'],['lost-ack-no-save','未保存且回执丢失'],['failure','动作失败'],['account-change','账号变化']].map(([key,label])=>`<option value="${key}" ${s.mode===key?'selected':''}>${label}</option>`).join('')}</select></label></div><p class="muted">受控页面只写本机合成回执；切换不会发送或启动任务。</p></details>
         ${s.error?`<div class="banner warn" role="alert"><span class="banner-main"><span class="dot banner-dot"></span><span>${esc(s.error)}</span></span></div>`:''}${s.busy?'<p class="sub" role="status">正在处理本次前台操作，请保持 Ego 页面可见…</p>':''}
-        <div class="row-wrap"><button class="btn btn-primary" data-action="opening-batch" ${openingState.running||s.busy||!s.selected.length||s.view==='history'?'disabled':''}>批量起草首句 · ${s.selected.length}</button>${openingState.running?'<span class="badge muted" role="status">逐岗只读核对与起草中</span><button class="btn btn-sm" data-action="opening-cancel">停止起草</button>':''}${helpInfo('起草与建联','起草不会点击立即沟通，不会发送或投递。草稿按当前岗位保存，可编辑和重写。')}</div><div class="jobs-split"><section class="surface"><div class="surface-head"><div class="row-wrap"><h3>已读取岗位 · ${jobs.length}</h3><button class="btn btn-sm" data-action="application-view:current" aria-pressed="${s.view==='current'}">当前意向</button><button class="btn btn-sm" data-action="application-view:history" aria-pressed="${s.view==='history'}">历史 · ${history.length}</button></div>${helpInfo('读取范围','最多读取当前页 20 个岗位。查看详情不会勾选投递目标。')}</div><div class="table-wrap"><table><thead><tr><th>选择</th><th>职位 / 公司</th><th>薪资 / 地点</th></tr></thead><tbody>${jobs.map(item=>{const querySource=s.view==='history'?item.querySources?.at(-1):jobSourceForScope(item,account,intent);return `<tr class="${item.id===job?.id?'selected':''}"><td><input type="checkbox" aria-label="选择 ${esc(item.title)}" data-change="application-target:${item.id}" ${s.selected.includes(item.id)?'checked':''} ${item.ended||s.view==='history'?'disabled':''}></td><td><button class="job-title-btn" data-action="application-select:${item.id}">${esc(item.title)}</button><div class="row-wrap" style="gap:6px"><span class="job-company">${esc(item.company||'公司未读出')}</span>${s.view==='history'?'<span class="badge muted">历史</span>':''}${querySource?.salary.status==='not-applied'?`<span class="badge muted" title="${esc(querySource.salary.reason)}">薪资未筛选</span>`:''}${item.ended?'<span class="badge muted">机会已结束</span>':''}</div></td><td><div class="job-salary">${esc(jobSalary(item.salary))}</div><p class="muted">${esc(item.location)}</p></td></tr>`;}).join('')||`<tr><td colspan="3"><p class="sub">${s.loaded?'暂无岗位，先读取 BOSS 岗位':'正在载入…'}</p></td></tr>`}</tbody></table></div>
+        <div class="row-wrap"><button class="btn btn-primary" data-action="opening-batch" ${openingState.running||s.busy||!s.selected.length||s.view==='history'?'disabled':''}>批量起草首句 · ${s.selected.length}</button>${openingState.running?'<span class="badge muted" role="status">逐岗只读核对与起草中</span><button class="btn btn-sm" data-action="opening-cancel">停止起草</button>':''}${helpInfo('起草与建联','起草不会点击立即沟通，不会发送或投递。草稿按当前岗位保存，可编辑和重写。')}</div><div class="jobs-split"><section class="surface"><div class="surface-head job-list-head"><div class="row-wrap"><h3>已读取岗位 · <span data-local-job-count>${jobs.length} / ${allJobs.length}</span></h3><button class="btn btn-sm" data-action="application-view:current" aria-pressed="${s.view==='current'}">当前意向</button><button class="btn btn-sm" data-action="application-view:history" aria-pressed="${s.view==='history'}">历史 · ${history.length}</button></div>${helpInfo('读取与本地筛选','仅筛选已读取岗位，不改变平台意向、不访问平台。筛选会取消隐藏岗位的勾选与未执行确认；清除筛选不会重新勾选。查看详情不会勾选投递目标。')}</div>
+        <div class="job-local-filters" role="group" aria-label="本地岗位筛选">${[['education','学历'],['experience','经验']].map(([key,label])=>`<label class="field">${label}<select class="select" aria-label="本地${label}筛选" data-change="job-local-filter:${key}"><option value="">全部${label}</option>${filterOptions(key).map(value=>`<option value="${esc(value)}" ${filters[key]===value?'selected':''}>${esc(value)}</option>`).join('')}</select></label>`).join('')}<label class="field job-local-keyword">关键词<input class="input" type="search" maxlength="160" aria-label="本地关键词筛选" placeholder="职位、公司、技能、地点" value="${esc(filters.keyword||'')}" data-input="job-local-filter:keyword"></label>${filterActive?'<button class="btn btn-sm" data-action="job-local-reset">清除筛选</button>':''}</div>
+        <div class="table-wrap"><table class="jobs-table"><thead><tr><th scope="col">职位</th><th scope="col">公司</th><th scope="col">薪资 / 地点</th></tr></thead><tbody>${jobs.map(item=>{const querySource=s.view==='history'?item.querySources?.at(-1):jobSourceForScope(item,account,intent);return `<tr class="${item.id===job?.id?'selected':''}"><td><div class="job-select-title"><input type="checkbox" aria-label="选择 ${esc(item.title)}" data-change="application-target:${item.id}" ${s.selected.includes(item.id)?'checked':''} ${item.ended||s.view==='history'?'disabled':''}><button class="job-title-btn" data-action="application-select:${item.id}">${esc(item.title)}</button></div>${[item.experience,item.education].some(Boolean)?`<p class="muted job-screening">${esc([item.experience,item.education].filter(Boolean).join(' · '))}</p>`:''}${item.tags?.length?`<p class="muted job-screening" title="${esc(item.tags.join(' · '))}">${esc(item.tags.slice(0,2).join(' · '))}${item.tags.length>2?` · +${item.tags.length-2}`:''}</p>`:''}<div class="row-wrap" style="gap:6px">${s.view==='history'?'<span class="badge muted">历史</span>':''}${querySource?.salary.status==='not-applied'?`<span class="badge muted" title="${esc(querySource.salary.reason)}">薪资未筛选</span>`:''}${item.ended?'<span class="badge muted">机会已结束</span>':''}</div></td><td><div class="job-company">${esc(item.company||'公司未读出')}</div>${item.companyMeta?`<p class="muted">${esc([item.companyMeta.industry,item.companyMeta.size].filter(Boolean).join(' · '))}</p>`:''}</td><td><div class="job-salary">${esc(jobSalary(item.salary))}</div><p class="muted">${esc(item.location)}</p>${item.activity?`<span class="badge muted">${esc(item.activity)}</span>`:''}</td></tr>`;}).join('')||`<tr><td colspan="3"><p class="sub">${s.loaded?(filterActive?'没有符合本地筛选的岗位':'暂无岗位，先读取 BOSS 岗位'):'正在载入…'}</p></td></tr>`}</tbody></table></div>
         <div class="surface-pad stack-sm"><h3>本次投递 · ${s.selected.length} 个岗位</h3><div class="row-wrap">${['contact','online','attachment'].map(kind=>`<label class="check-label"><input type="checkbox" data-change="application-action:${kind}" ${s.actions.includes(kind)?'checked':''}> ${actionLabel(kind)}</label>`).join('')}</div><label class="field field-compact">本次附件版本<select class="select" data-change="application-source"><option value="">请选择，不自动替换</option>${sources.map(item=>`<option value="${item.id}:${item.version}" ${s.attachment===item.id+':'+item.version?'selected':''}>${esc((item.origin==='workbench-upload'?'工作台':'BOSS 账号')+' · '+item.name+' · v'+item.version+(item.selection?' · '+item.selection.description:''))}</option>`).join('')}</select></label><div class="row-wrap"><button class="btn btn-sm" data-action="application-attachments" ${s.busy?'disabled':''}>读取 BOSS 附件引用</button><button class="btn btn-primary" data-action="application-prepare" ${s.busy||!s.selected.length||!s.actions.length?'disabled':''}>核对本次投递范围</button></div>${helpInfo('附件与执行范围','附件投递无需解析正文。核对本次范围后，仍须明确确认才能执行。')}
         ${s.environment==='live'?'<p class="field-error">建联需本人在官方页面核对完整首句；在线简历与附件发送入口待核实，暂不可执行。</p>':''}</div></section>
-        <section class="surface surface-pad stack-sm">${job?`<div class="row-wrap">${platformTag(s.environment==='controlled'?'受控合成':'BOSS 直聘')}${job.ended?'<span class="badge muted">机会已结束</span>':''}</div><h3>${esc(job.title)}</h3><div class="row-wrap"><strong class="entity-company">${esc(job.company)}</strong><span class="entity-sep">·</span><span class="job-salary">${esc(jobSalary(job.salary))}</span></div><p class="sub">${esc(job.location)} · ${esc(new Date(job.observedAt).toLocaleString())}</p><a href="${esc(job.url)}" target="_blank" rel="noreferrer">查看 BOSS 官方岗位</a><div class="row-wrap"><button class="btn btn-sm" data-action="application-detail:${job.id}" ${s.busy?'disabled':''}>只读核对岗位详情</button><button class="btn btn-sm" data-action="application-end:${job.id}:${job.ended?'false':'true'}">${job.ended?'撤销本人结束标记':'结束此机会'}</button></div>${job.ended?`<p class="field-error">${esc(job.ended.reason)}</p>`:`<details class="content-disclosure"><summary>岗位描述</summary><p class="sub">${esc(job.detail?.description||'详情尚未读取')}</p></details>`}${renderOpeningDrafts(job)}<h4>独立动作回执</h4>${runs.filter(run=>run.targets.some(target=>target.jobId===job.id)).map(run=>`<div id="application-${run.id}" class="stack-sm"><div class="row-wrap"><span class="badge ${run.state==='finished'?'ok':['unknown','blocked','paused'].includes(run.state)?'warn':run.state==='running'?'brand':''}">${esc(outcomeLabel(run.state))}</span><span class="muted num">${esc(new Date(run.createdAt).toLocaleString())}</span></div><div class="receipt-grid">${Object.entries(run.targets.find(target=>target.jobId===job.id).receipts).map(([kind,result])=>`<div class="receipt-cell"><strong>${actionLabel(kind)}</strong><div style="margin-top:4px"><span class="badge ${result.status==='success'?'ok':['unknown','blocked'].includes(result.status)?'warn':result.status==='existing'?'brand':'muted'}">${esc(outcomeLabel(result.status))}</span></div><p class="muted" style="margin-top:4px">${esc(result.reason)}</p></div>`).join('')}</div><p class="sub">${esc(run.reason)}</p><div class="row-wrap">${run.state==='unknown'?`<button class="btn btn-sm" data-action="application-reconcile:${run.id}">只读核对未知结果</button>`:''}${['prepared','paused'].includes(run.state)?`<button class="btn btn-sm" data-action="application-review:${run.id}">核对后继续</button>`:''}${!['finished','cancelled'].includes(run.state)?`<button class="btn btn-sm" data-action="application-stop:${run.id}:false">暂停</button><button class="btn btn-sm" data-action="application-stop:${run.id}:true">取消后续动作</button>`:''}</div></div>`).join('')||'<p class="sub">还没有本次岗位的执行记录。</p>'}`:'<p class="sub">选择左侧岗位查看详情与独立回执。</p>'}</section></div>
+        <section class="surface surface-pad stack-sm">${job?`<div class="row-wrap">${platformTag(s.environment==='controlled'?'受控合成':'BOSS 直聘')}${job.ended?'<span class="badge muted">机会已结束</span>':''}</div><h3>${esc(job.title)}</h3><div class="row-wrap"><strong class="entity-company">${esc(job.company)}</strong><span class="entity-sep">·</span><span class="job-salary">${esc(jobSalary(job.salary))}</span></div><p class="sub">${esc(job.location)} · ${esc(new Date(job.observedAt).toLocaleString())}</p>${renderJobMetadata(job)}<a href="${esc(job.url)}" target="_blank" rel="noreferrer">查看 BOSS 官方岗位</a><div class="row-wrap"><button class="btn btn-sm" data-action="application-detail:${job.id}" ${s.busy?'disabled':''}>只读核对岗位详情</button><button class="btn btn-sm" data-action="application-end:${job.id}:${job.ended?'false':'true'}">${job.ended?'撤销本人结束标记':'结束此机会'}</button></div>${job.ended?`<p class="field-error">${esc(job.ended.reason)}</p>`:`<details class="content-disclosure"><summary>岗位描述</summary><p class="sub">${esc(job.detail?.description||'详情尚未读取')}</p></details>`}${renderOpeningDrafts(job)}<h4>独立动作回执</h4>${runs.filter(run=>run.targets.some(target=>target.jobId===job.id)).map(run=>`<div id="application-${run.id}" class="stack-sm"><div class="row-wrap"><span class="badge ${run.state==='finished'?'ok':['unknown','blocked','paused'].includes(run.state)?'warn':run.state==='running'?'brand':''}">${esc(outcomeLabel(run.state))}</span><span class="muted num">${esc(new Date(run.createdAt).toLocaleString())}</span></div><div class="receipt-grid">${Object.entries(run.targets.find(target=>target.jobId===job.id).receipts).map(([kind,result])=>`<div class="receipt-cell"><strong>${actionLabel(kind)}</strong><div style="margin-top:4px"><span class="badge ${result.status==='success'?'ok':['unknown','blocked'].includes(result.status)?'warn':result.status==='existing'?'brand':'muted'}">${esc(outcomeLabel(result.status))}</span></div><p class="muted" style="margin-top:4px">${esc(result.reason)}</p></div>`).join('')}</div><p class="sub">${esc(run.reason)}</p><div class="row-wrap">${run.state==='unknown'?`<button class="btn btn-sm" data-action="application-reconcile:${run.id}">只读核对未知结果</button>`:''}${['prepared','paused'].includes(run.state)?`<button class="btn btn-sm" data-action="application-review:${run.id}">核对后继续</button>`:''}${!['finished','cancelled'].includes(run.state)?`<button class="btn btn-sm" data-action="application-stop:${run.id}:false">暂停</button><button class="btn btn-sm" data-action="application-stop:${run.id}:true">取消后续动作</button>`:''}</div></div>`).join('')||'<p class="sub">还没有本次岗位的执行记录。</p>'}`:'<p class="sub">选择左侧岗位查看详情与独立回执。</p>'}</section></div>
         ${proposal?`<section class="surface surface-pad stack-sm" id="application-confirm"><h3>确认本次具体岗位与动作</h3><p>${proposal.environment==='controlled'?'受控合成环境':'真实 BOSS 招聘方'} · ${proposal.targets.length} 个岗位</p><ul>${proposal.targets.map(target=>{const item=s.jobs.find(job=>job.id===target.jobId);return `<li>${esc(item?.company)} · ${esc(item?.title)} · ${esc(item?.salary)}</li>`;}).join('')}</ul><p>允许动作：${esc(proposal.basis.actions.map(actionLabel).join('、')||'仅收集，不发送')}</p><p>附件：${source?esc(source.name+' · v'+source.version+' · '+(source.origin==='workbench-upload'?'工作台':'BOSS 账号')):'未请求附件'}</p><label class="check-label"><input type="checkbox" data-change="application-approved" ${s.approved?'checked':''}> 我已核对以上具体目标、动作与来源，同意本次在线执行</label><div class="row-wrap"><button class="btn btn-primary" data-action="application-run:${proposal.id}" ${!s.approved||s.busy||!['prepared','paused'].includes(proposal.state)?'disabled':''}>确认并执行本次范围</button></div><p class="field-error">确认后将向以上岗位执行所选动作；已发送内容无法撤回。</p></section>`:''}`;
       }
 
@@ -1890,6 +1926,7 @@ function mountWorkbench(root, ctx) {
         const focused=root.getRootNode().activeElement;
         const focusKey=focused?.getAttribute('data-input');
         const focusAction=focused?.getAttribute('data-action');
+        const focusChange=focused?.getAttribute('data-change');
         const selection=focusKey&&typeof focused.selectionStart==='number'?[focused.selectionStart,focused.selectionEnd]:null;
         const scroll=root.querySelector('#main-scroll')?.scrollTop||0;
         const tabScroll=root.querySelector('.jw-tabs')?.scrollLeft||0;
@@ -1952,8 +1989,14 @@ function mountWorkbench(root, ctx) {
 
         `;
 
+        // Keep the live search node so typing/IME and accessibility focus survive filtering.
+        if(focusKey==='job-local-filter:keyword'){
+          const replacement=root.querySelector('[data-input="job-local-filter:keyword"]');
+          if(replacement){focused.value=applicationState.filters?.keyword||'';replacement.replaceWith(focused);}
+        }
         for(const editor of root.querySelectorAll('.reply-card textarea'))fitQueueEditor(editor);
         if(focusKey){const next=[...root.querySelectorAll('[data-input]')].find(el=>el.getAttribute('data-input')===focusKey);if(next){next.focus({preventScroll:true});if(selection)next.setSelectionRange(...selection);}}
+        if(!focusKey&&focusChange?.startsWith('job-local-filter:'))root.querySelector('[data-change="'+focusChange+'"]').focus({preventScroll:true});
         if(!focusKey&&focusAction){const next=[...root.querySelectorAll('[data-action]')].find(el=>el.getAttribute('data-action')===focusAction);next?.focus({preventScroll:true});}
         const sc=root.querySelector('#main-scroll');if(sc)sc.scrollTop=scroll;
         const nav=root.querySelector('.jw-tabs'),selectedTab=nav.querySelector('[aria-selected="true"]');
@@ -2071,6 +2114,7 @@ function mountWorkbench(root, ctx) {
         if(cmd==='queue-decide'){const draft=rowDraft(parts[1]),note=rowNote(parts[1]);if(draft)conversationOperation('decide',{id:draft.id,expectedRevision:draft.revision,answer:note.answer,retain:note.retain,...(note.retain?{label:note.label}:{}),confirmed:true});return;}
         if(cmd==='queue-send'){const draft=rowDraft(parts[1]);if(draft)conversationOperation('send',{id:draft.id,expectedRevision:draft.revision,text:conversationState.edits.get(draft.id)??draft.text,confirmed:true});return;}
         if(cmd==='queue-reconcile'){const draft=rowDraft(parts[1]);if(draft)conversationOperation('reconcile',{id:draft.id});return;}
+        if(cmd==='job-local-reset'){updateLocalJobFilters('reset');return;}
         if(cmd==='application-reload'){loadApplications();loadConversations();return;}
         if(cmd==='opening-batch'){openingOperation('generate',{id:crypto.randomUUID(),jobIds:[...applicationState.selected]});return;}
         if(cmd==='opening-cancel'){if(openingState.running)callHost('openings/cancel',{id:openingState.running}).catch(()=>{});return;}
@@ -2594,10 +2638,11 @@ function mountWorkbench(root, ctx) {
         if(cmd==='queue-platform'){conversationState.platform=el.value;render();return;}
         if(cmd==='queue-mode'){conversationState.mode=el.value;return;}
         if(cmd==='queue-retain'){rowNote(parts[1]).retain=el.checked;render();return;}
+        if(cmd==='job-local-filter'){updateLocalJobFilters(parts[1],el.value);return;}
         if(cmd==='application-environment'){applicationState.environment=el.value;applicationState.selected=[];applicationState.confirm=null;applicationState.approved=false;render();return;}
         if(cmd==='application-mode'){applicationState.mode=el.value;return;}
         if(cmd==='application-source'){applicationState.attachment=el.value;applicationState.approved=false;return;}
-        if(cmd==='application-target'){applicationState.selected=applicationState.selected.filter(id=>id!==parts[1]);if(el.checked)applicationState.selected.push(parts[1]);render();return;}
+        if(cmd==='application-target'){applicationState.confirm=null;applicationState.approved=false;applicationState.selected=applicationState.selected.filter(id=>id!==parts[1]);if(el.checked)applicationState.selected.push(parts[1]);render();return;}
         if(cmd==='application-action'){applicationState.actions=applicationState.actions.filter(id=>id!==parts[1]);if(el.checked)applicationState.actions.push(parts[1]);render();return;}
         if(cmd==='application-approved'){applicationState.approved=el.checked;render();return;}
         if(cmd==='material-select'){const [id,version]=el.value.split(':');selectMaterial(id,version);return;}
@@ -2710,6 +2755,7 @@ function mountWorkbench(root, ctx) {
           state.planDraft.maxCount = el.value;
         } else if(cmd==='plan-followups'){state.planDraft.maxFollowUps=el.value;
         } else if(cmd==='plan-exclusions'){state.planDraft.exclusions=el.value;
+        } else if(cmd==='job-local-filter'){if(!e.isComposing)updateLocalJobFilters(parts[1],el.value);
         } else if(cmd==='opening-text'){openingState.edits.set(parts[1],el.value);
         } else if(cmd==='ai-supplement'){plansState.rulesDraft.aiPreferences.supplements[parts[1]]=el.value;
         } else if(cmd==='plan-reply'){state.planDraft.replyRules=el.value;
@@ -2738,6 +2784,7 @@ function mountWorkbench(root, ctx) {
         const next=event.key==='ArrowRight'?(index+1)%tabs.length:event.key==='ArrowLeft'?(index+tabs.length-1)%tabs.length:event.key==='Home'?0:event.key==='End'?tabs.length-1:null;
         if(next!==null){event.preventDefault();const id=tabs[next].getAttribute('data-action').split(':')[1];state.tab=id;render();root.querySelector('#jw-tab-'+id).focus();}
       });
+      root.addEventListener('compositionend',e=>{if(e.target.getAttribute('data-input')==='job-local-filter:keyword')updateLocalJobFilters('keyword',e.target.value);});
       let queueWidth=0;const resizeObserver=new ResizeObserver(()=>{if(disposed||root.clientWidth===queueWidth)return;queueWidth=root.clientWidth;for(const editor of root.querySelectorAll('.reply-card textarea'))fitQueueEditor(editor);});resizeObserver.observe(root);
       render();reloadFeedback();loadPlans();loadResumes();probeBrowser();loadReviews();loadTasks();loadMaterials();loadBoss();loadToday();loadApplications();loadConversations();loadOnline();
       return ()=>{disposed=true;resizeObserver.disconnect();stopReset();if(tickTimer)clearTimeout(tickTimer);for(const request of requests)request.abort();};

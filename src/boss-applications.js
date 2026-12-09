@@ -12,12 +12,35 @@ const stableId = value => { const hex = digest(value); return hex.slice(0, 8) + 
 const id = z.string().uuid(), revision = z.number().int().positive(), ref = z.object({ id, version: revision }).strict();
 const action = z.enum(['contact', 'online', 'attachment']);
 const receipt = z.object({ status: z.enum(['not-requested', 'pending', 'existing', 'success', 'unknown', 'blocked']), at: z.string().nullable(), reason: z.string(), evidence: z.array(z.record(z.string(), z.unknown())).max(100) });
-const jobSchema = z.object({ id, accountRecordId: id, identityDigest: z.string(), environment: z.enum(['live', 'controlled']), platformId: z.string().min(1).max(160), url: z.string().url(), title: z.string().min(1).max(2000), company: z.string().max(2000), salary: z.string().max(2000), location: z.string().max(2000), observedAt: z.string(), revision, querySources: z.array(jobQuerySourceSchema).default([]), ended: z.object({ origin: z.enum(['user', 'platform']), reason: z.string(), at: z.string() }).nullable(), detail: z.record(z.string(), z.unknown()).nullable() }).strict();
+const metadataText = z.string().trim().max(160).nullable();
+const metadataFields = {
+  education: metadataText.optional(), experience: metadataText.optional(), tags: z.array(z.string().trim().min(1).max(160)).max(6).optional(),
+  companyMeta: z.object({industry:metadataText.optional(),funding:metadataText.optional(),size:metadataText.optional()}).strict().nullable().optional(),
+  recruiter: z.object({name:metadataText.optional(),title:metadataText.optional()}).strict().nullable().optional(), activity: metadataText.optional(),
+};
+const metadataSchema = z.object(metadataFields);
+// All additions are optional: legacy domain records require no rewrite/migration.
+const jobSchema = z.object({ id, accountRecordId: id, identityDigest: z.string(), environment: z.enum(['live', 'controlled']), platformId: z.string().min(1).max(160), url: z.string().url(), title: z.string().min(1).max(2000), company: z.string().max(2000), salary: z.string().max(2000), location: z.string().max(2000), ...metadataFields, observedAt: z.string(), revision, querySources: z.array(jobQuerySourceSchema).default([]), ended: z.object({ origin: z.enum(['user', 'platform']), reason: z.string(), at: z.string() }).nullable(), detail: z.record(z.string(), z.unknown()).nullable() }).strict();
 const runSchema = z.object({ id, revision, accountRecordId: id, environment: z.enum(['live', 'controlled']), state: z.enum(['prepared', 'running', 'paused', 'unknown', 'finished', 'cancelled']), createdAt: z.string(), expiresAt: z.number(), basis: z.record(z.string(), z.unknown()), targets: z.array(z.object({ jobId: id, receipts: z.object({ contact: receipt, online: receipt, attachment: receipt }) })), reason: z.string() }).strict();
 const fail = (code, message) => { const error = new Error(message); error.code = 'applications/' + code; throw error; };
 const validate = (schema, value) => { const parsed = schema.safeParse(value); if (!parsed.success) fail('invalid', '岗位请求无效，请核对账号、目标、附件和本次动作。'); return parsed.data; };
 const stamp = () => new Date().toISOString();
 const newReceipt = requested => ({ status: requested ? 'pending' : 'not-requested', at: null, reason: '', evidence: [] });
+
+function mergeJobMetadata(previous = {}, observed = {}) {
+  const next = validate(metadataSchema, observed), result = {};
+  for (const key of ['education','experience','activity']) if (key in next || key in previous) result[key] = next[key] || previous[key] || null;
+  if ('tags' in next || 'tags' in previous) result.tags = [...new Set([...(next.tags || []), ...(previous.tags || [])])].slice(0,6);
+  for (const [key, fields] of [['companyMeta',['industry','funding','size']],['recruiter',['name','title']]]) {
+    if (!(key in next) && !(key in previous)) continue;
+    // A changed recruiter must never inherit the former recruiter's title/activity.
+    const changed = key === 'recruiter' && next.recruiter?.name && previous.recruiter?.name && next.recruiter.name !== previous.recruiter.name;
+    const values = Object.fromEntries(fields.map(field => [field,next[key]?.[field] || (!changed && previous[key]?.[field]) || null]));
+    result[key] = Object.values(values).some(Boolean) ? values : null;
+    if (changed) result.activity = next.activity || null;
+  }
+  return result;
+}
 
 export async function openBossApplications(facility, profile, boss, resumes, plans, browser, controlled) {
   const identity = digest(resolve(profile.dir)).slice(0, 24);
@@ -65,7 +88,7 @@ export async function openBossApplications(facility, profile, boss, resumes, pla
             if (address.origin !== 'https://www.zhipin.com' || !/^[A-Za-z0-9_-]+$/.test(item.platformId) || address.pathname !== '/job_detail/' + item.platformId + '.html' || address.search || address.hash) fail('invalid-target', '岗位链接不是已核对的 BOSS 官方职位，未保存。');
             const key = stableId([input.environment, input.accountRecordId, digest(current.observation.displayName), item.platformId]), previous = jobs.get(key);
             const { closed, ...fields } = item;
-            return jobSchema.parse({ ...fields, salary:plaintextSalary(previous?.detail?.salaryEvidence?.text)||salaryLabel(fields.salary), id: key, accountRecordId: input.accountRecordId, identityDigest: digest(current.observation.displayName), environment: input.environment, observedAt: stamp(), revision: (previous?.revision || 0) + 1, querySources: [...(previous?.querySources || []), source.data], ended: closed ? { origin: 'platform', reason: '平台页面显示职位结束。', at: stamp() } : previous?.ended || null, detail: previous?.detail || null });
+            return jobSchema.parse({ ...fields, ...mergeJobMetadata(previous,fields), salary:plaintextSalary(previous?.detail?.salaryEvidence?.text)||salaryLabel(fields.salary), id: key, accountRecordId: input.accountRecordId, identityDigest: digest(current.observation.displayName), environment: input.environment, observedAt: stamp(), revision: (previous?.revision || 0) + 1, querySources: [...(previous?.querySources || []), source.data], ended: closed ? { origin: 'platform', reason: '平台页面显示职位结束。', at: stamp() } : previous?.ended || null, detail: previous?.detail || null });
           });
           for (const record of records) await jobs.put(record.id, record);
         }); return store.list();
@@ -91,7 +114,9 @@ export async function openBossApplications(facility, profile, boss, resumes, pla
         const fresh=account(job.accountRecordId,job.environment);
         if(fresh.revision!==current.revision||fresh.selectedIntent!==current.selectedIntent)fail('account-changed','读取期间账号或意向已变化。');
         const salary=plaintextSalary(observed.detail.salary),previousEvidence=job.detail?.salaryEvidence;
-        job.detail = {...observed.detail,salary:salary||previousEvidence?.text||'薪资待核对',salaryEvidence:salary?{text:salary,url:job.url,observedAt:stamp(),environment:job.environment}:previousEvidence||null}; job.company = observed.detail.company || job.company;
+        const metadata = mergeJobMetadata(job,observed.detail);
+        Object.assign(job,metadata);
+        job.detail = {...observed.detail,...metadata,salary:salary||previousEvidence?.text||'薪资待核对',salaryEvidence:salary?{text:salary,url:job.url,observedAt:stamp(),environment:job.environment}:previousEvidence||null}; job.company = observed.detail.company || job.company;
         job.salary=salary||previousEvidence?.text||salaryLabel(job.salary);
         if (observed.detail.closed) job.ended = { origin: 'platform', reason: '平台页面显示职位已结束。', at: stamp() };
         job.revision++; job.observedAt = stamp(); await queue(() => {if(jobs.get(job.id)?.revision!==job.revision-1)fail('conflict','岗位已被其他页面更新，请重新读取。');return jobs.put(job.id, job);}); return job;
