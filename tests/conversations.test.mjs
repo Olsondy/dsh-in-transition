@@ -25,15 +25,6 @@ test('drafts preserve context and confirmed fact versions; preparing never sends
   const draft=await s.draft({text:undefined,factIds:[fact.id]});assert.match(draft.text,/熟悉 JavaScript/);assert.equal(draft.facts[0].materialVersion,1);assert.equal(s.effects(),0);assert.equal(draft.state,'prepared');
   const result=await s.send(draft);assert.equal(result.state,'success');assert.equal(s.effects(),1);await assert.rejects(s.send(result),{code:'conversations/consent'});
 });
-test('salary, start and interview answers require human decision and default to this reply only',async t=>{
-  const s=await fixture(t);s.messages.push({direction:'incoming',text:'请确认薪资、到岗日期与面试时间',time:'10:01',failed:false});await s.store.read({id:s.thread.id});
-  const draft=await s.draft();assert.deepEqual(draft.required,['薪资','到岗','面试时间']);assert.equal(draft.state,'decision');await assert.rejects(s.send(draft),{code:'conversations/consent'});
-  const decided=await s.store.decide({id:draft.id,expectedRevision:draft.revision,answer:'本人合成决定：待双方确认具体安排',retain:false,confirmed:true});assert.equal(decided.state,'prepared');assert.equal(s.effects(),0);assert.equal(s.materials.list().reusable.length,0);assert.equal(decided.retention,null);assert.equal((await s.send(decided)).state,'success');
-});
-test('retention is explicit, sourced and conversation scoped; platform intent never changes',async t=>{
-  const s=await fixture(t),draft=await s.draft({text:''}),before=structuredClone(s.account.observation.intents);
-  const result=await s.store.decide({id:draft.id,expectedRevision:1,answer:'合成当前回答',retain:true,label:'合成回答',confirmed:true});const fact=s.materials.list().reusable[0];assert.equal(fact.scope.context,'conversation:'+s.thread.id);assert.equal(fact.source.kind,'manual');assert.ok(result.retention);assert.deepEqual(s.account.observation.intents,before);assert.equal(s.effects(),0);
-});
 test('stale latest messages, account and changed rules prevent sends before dispatch',async t=>{
   const s=await fixture(t),draft=await s.draft();s.messages.push({direction:'incoming',text:'有新问题',time:'10:02',failed:false});assert.equal((await s.send(draft)).state,'stale');assert.equal(s.effects(),0);
   const next=await s.draft();s.account.revision++;await assert.rejects(s.send(next),{code:'conversations/account'});assert.equal(s.effects(),0);

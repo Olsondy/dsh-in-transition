@@ -21,7 +21,7 @@
 | 岗位合适度判断、收藏池与本人决定 | [合适度判断](../development/job-fit.md)、[工作原则与偏好](../development/workbench-principles.md) |
 | 岗位薪资明文、批量首句草稿与建联边界 | [薪资与首句草稿](../development/job-openings.md)、[工作原则与偏好](../development/workbench-principles.md) |
 | 岗位卡片元数据、详情补齐与本地列表筛选 | [岗位元数据与本地筛选](../development/job-list-metadata.md)、[BOSS 业务实现](../development/boss-core-business.md) |
-| 收件箱批量 AI 起草、单行直发与本人决定 | [回复审核队列](../development/inbox-ai-queue.md)、[ADR 0006](../decisions/0006-propose-inherited-model-selection.md) |
+| 收件箱对话、助手起草、来源检查与本人发送 | [起草与发送](../development/inbox-ai-queue.md)、[ADR 0006](../decisions/0006-propose-inherited-model-selection.md)、[ADR 0010](../decisions/0010-turn-the-inbox-into-a-drafting-chat.md) |
 | 今日待处理与原流程回跳 | [今日投影](../development/today-items.md)、[ADR 0005](../decisions/0005-separate-communication-and-interview-assistance.md) |
 | 在线前台执行、持久化、暂停、人工恢复与浏览器协调 | [ADR 0008](../decisions/0008-run-foreground-tasks-with-persistent-recovery.md)、[受控前台实现](../development/controlled-foreground-tasks.md) |
 | Client 界面实现、共用控件与构建 | [ADR 0009](../decisions/0009-build-the-client-with-react-components.md)、[DESIGN.md](../../DESIGN.md) |

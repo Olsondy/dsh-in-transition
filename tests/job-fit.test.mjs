@@ -8,7 +8,7 @@ import { runtime, owner } from './helpers/runtime.mjs';
 import { openBossApplications } from '../src/boss-applications.js';
 import { openPersonalMaterials } from '../src/personal-materials.js';
 import { openPlanStore } from '../src/plan-store.js';
-import { fitHandler, degreeRequirement, onlineResumeText, openJobFit, outsourcingSignal, redactContact, runFitAgent, suggestionFor, validateFitOutput } from '../src/job-fit.js';
+import { assessmentResumeText, fitHandler, degreeRequirement, onlineResumeText, openJobFit, outsourcingSignal, redactContact, runFitAgent, suggestionFor, validateFitOutput } from '../src/job-fit.js';
 import { snapshotPrinciples } from '../src/workbench-principles.js';
 
 const answer=(direction='primary',extra={})=>({direction,summary:'开发服务',reason:'职责对口',matches:[],gaps:[],cautions:[],...extra});
@@ -17,7 +17,7 @@ async function fixture(t,generate,online){
   const items=['alpha','beta','gamma'].map(name=>({platformId:name,url:'https://www.zhipin.com/job_detail/'+name+'.html',title:name,company:'Synthetic '+name,salary:'20-30K',location:'Synthetic city',closed:false}));
   let effects=0,reads=0,broken='';const calls=[];
   const browser={jobs:async(_s,query)=>({foreground:true,identity:account.observation.displayName,jobs:structuredClone(items),querySource:{query,source:'native-expectation',url:'https://www.zhipin.com/web/geek/jobs',observedAt:new Date().toISOString(),role:query.intent.role,city:query.intent.city,salary:{status:'not-applied',label:'',reason:'synthetic'}}}),
-    detail:async(_s,job)=>{reads++;if(broken===job.title)throw Error('page failed');return{foreground:true,identity:account.observation.displayName,detail:{platformId:job.platformId,url:job.url,title:job.title,company:job.company,salary:job.salary,companyMeta:{industry:'互联网',funding:null,size:'20-99人'},description:'负责 '+job.title+' 服务开发，熟悉 Node.js'}};},dispatch:async()=>{effects++;}};
+    detail:async(_s,job)=>{reads++;if(broken===job.title)throw Error('page failed');return{foreground:true,identity:account.observation.displayName,detail:{platformId:job.platformId,url:job.url,title:job.title,company:job.company,salary:job.salary,companyMeta:{industry:'互联网',funding:null,size:'20-99人'},description:'负责 '+job.title+' 服务开发，熟悉 Node.js；'+(online?'本科及以上学历':'')}};},dispatch:async()=>{effects++;}};
   const plans=s.keep(await openPlanStore(s.facility,s.profile)),materials=s.keep(await openPersonalMaterials(s.facility,s.profile,{}));
   await materials.save({id:randomUUID(),expectedVersion:0,text:'使用 Node.js 开发服务\n13800000000 a@example.com',sourceLabel:'synthetic'});
   const boss={list:()=>[account]},applications=s.keep(await openBossApplications(s.facility,s.profile,boss,{},plans,browser,browser));
@@ -111,13 +111,25 @@ test('list arrangement hides only owner-skipped rows and puts suggested contacts
 });
 
 test('the BOSS online resume is preferred, refreshed daily and survives an unavailable page',async t=>{
-  const snapshot={fields:{advantage:'合成优势'},work:[{organization:'合成公司',title:'工程师',start:'2020-01',end:'2022-03',description:'开发合成服务',achievements:'合成业绩'}],projects:[{organization:'',title:'合成项目',role:'负责人',start:'',end:'',description:'项目内容',achievements:''}]};
+  const snapshot={education:[],fields:{advantage:'合成优势'},work:[{organization:'合成公司',title:'工程师',start:'2020-01',end:'2022-03',description:'开发合成服务',achievements:'合成业绩'}],projects:[{organization:'',title:'合成项目',role:'负责人',start:'',end:'',description:'项目内容',achievements:''}]};
   assert.match(onlineResumeText(snapshot),/合成优势[\s\S]*合成公司 \| 工程师 \| 2020-01 至 2022-03\n开发合成服务\n合成业绩[\s\S]*合成项目 \| 负责人\n项目内容/);
   let reads=0,broken=true;const saved={id:randomUUID(),observedAt:'2026-01-01T00:00:00.000Z',snapshot};
   const online={latestResume:identity=>identity==='Synthetic candidate'?saved:null,inspect:async()=>{reads++;if(broken)throw Error('page');saved.observedAt=new Date().toISOString();}};
   const s=await fixture(t,undefined,online),first=await s.assess([s.jobs[0]]);
   assert.match(first.notice,/2026-01-01/);assert.equal(first.ready,1);assert.match(s.calls[0].resume,/开发合成服务/);assert.doesNotMatch(s.calls[0].resume,/Node\.js/);assert.equal(s.store.list().assessments[0].basis.resume.name,'BOSS 在线简历');assert.deepEqual(s.calls[0].facts,[]);
   broken=false;assert.equal((await s.assess([s.jobs[0]])).notice,'');await s.assess([s.jobs[0]]);assert.equal(reads,2);
+});
+
+test('education, skills and certificates reach the assessment, and a met degree is no longer flagged',async t=>{
+  const snapshot={fields:{advantage:'合成优势'},work:[],projects:[]};
+  assert.equal(assessmentResumeText(snapshot),onlineResumeText(snapshot));
+  let refreshed=0;const saved={id:randomUUID(),observedAt:new Date().toISOString(),snapshot};
+  const online={latestResume:()=>saved,inspect:async()=>{refreshed++;saved.snapshot={...snapshot,education:[{school:'合成大学',period:'2016-2020',details:['会计学','本科·全日制']}],skills:'合并报表',certificates:['中级会计师']};}};
+  let evidence='本科·全日制';const s=await fixture(t,()=>answer('primary',{matches:[{requirement:'本科及以上学历',evidence}]}),online),job=s.jobs[0];
+  await s.assess([job]);assert.equal(refreshed,1);
+  assert.match(s.calls[0].resume,/合成大学 \| 会计学 \| 本科·全日制 \| 2016-2020[\s\S]*合并报表[\s\S]*中级会计师[\s\S]*合成优势/);assert.doesNotMatch(onlineResumeText(saved.snapshot),/合成大学|中级会计师/);
+  const degree=()=>s.store.list().assessments[0].degree;
+  assert.equal(degree(),null);evidence='合成优势';await s.assess([job]);assert.equal(degree().level,'本科');assert.equal(refreshed,1);
 });
 
 test('a turn that spends its output on reasoning reports the limit instead of an invalid draft',async()=>{

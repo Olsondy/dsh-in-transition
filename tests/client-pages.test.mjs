@@ -19,8 +19,9 @@ function harness(create, reply = () => ({}), extra = {}) {
 }
 async function component(path, name) {
   const result = await build({ entryPoints: [path], bundle: true, write: false, format: 'cjs', jsx: 'automatic', external: ['react', 'react-dom', 'react/jsx-runtime'] });
-  const module = { exports: {} };
-  new Function('module', 'exports', 'require', result.outputFiles[0].text)(module, module.exports, createRequire(import.meta.url));
+  // Static markup runs no effects; React only warns about layout effects there.
+  const module = { exports: {} }, load = createRequire(import.meta.url), requireClient = id => id === 'react' ? { ...load(id), useLayoutEffect() {} } : load(id);
+  new Function('module', 'exports', 'require', result.outputFiles[0].text)(module, module.exports, requireClient);
   return workbench => renderToStaticMarkup(createElement(module.exports[name], { workbench }));
 }
 const message = (direction, text) => ({ direction, text, time: '10:00' });
@@ -43,18 +44,37 @@ test('sending a reply carries the visible text once and needs a ready draft and 
 
 test('unsent reply text survives a reload and an unknown send only offers a read-only check', async () => {
   const { page } = harness(createInboxController, () => ({ records: [record('a'), record('b')], drafts: [draft('a', 'prepared'), draft('b', 'unknown')] }), { latestBoss: () => ({ prerequisite: { ready: true } }) });
-  await page.load(); page.editDraft('draft-a', '还没发的字'); await page.load();
-  const html = await (await component('src/client/inbox/InboxPage.jsx', 'InboxPage'))({ inbox: page });
-  assert.match(html, /还没发的字/); assert.match(html, /核对结果/);
-  assert.equal(html.match(/>发送<\/button>/g).length, 1); assert.equal(html.match(/>重写<\/button>/g).length, 1);
+  await page.load(); page.editDraft('draft-a', '还没发的字'); await page.load(); const render = await component('src/client/inbox/InboxPage.jsx', 'InboxPage');
+  page.select('a'); const ready = render({ inbox: page }); assert.match(ready, /还没发的字/); assert.match(ready, />发送给合成联系人</); assert.match(ready, /告诉助手怎么改/);
+  page.select('b'); const unknown = render({ inbox: page }); assert.match(unknown, /去 BOSS 核对/); assert.doesNotMatch(unknown, />发送给|告诉助手怎么改|>不回复<\/button>/);
 });
 
-test('an owner decision is saved with its own words before a reply is drafted', async () => {
-  const { page, calls } = harness(createInboxController, endpoint => endpoint === 'conversations/list' ? { records: [record('a')], drafts: [draft('a', 'decision', { required: ['期望薪资'] })] } : { id: 'draft-a', conversationId: 'a', state: 'finished' }, { latestBoss: () => ({ id: 'boss' }) });
-  await page.load(); page.editNote('a', { answer: '面议' }); await page.decide('a');
-  const operations = calls.filter(([endpoint]) => /decide|generate/.test(endpoint));
-  assert.deepEqual(operations[0], ['conversations/decide', { id: 'draft-a', expectedRevision: 7, answer: '面议', retain: false, confirmed: true }]);
-  assert.equal(operations[1][0], 'conversations/generate'); assert.equal(operations[1][1].conversationId, 'a');
+test('opening a waiting conversation drafts it once; others wait and only the last one asked for is kept', async () => {
+  const release = [], states = {};
+  const { page, sent } = harness(createInboxController, (endpoint, payload) => endpoint === 'conversations/list' ? { records: ['a', 'b', 'c', 'd'].map(id => record(id)), drafts: Object.keys(states).map(id => draft(id, states[id])) }
+    : endpoint === 'conversations/generate' ? new Promise(resolve => release.push(() => { states[payload.conversationId] = 'prepared'; resolve({ state: 'finished', rows: [] }); })) : {}, { latestBoss: () => ({ id: 'boss', prerequisite: { ready: true } }) });
+  await page.load(); const first = page.select('a'); page.select('b'); page.select('c'); assert.equal(page.statusOf(page.current()), 'generating');
+  while (!release.length) await new Promise(setImmediate); release.shift()(); await first; while (!release.length) await new Promise(setImmediate); release.shift()();
+  while (page.state.drafting) await new Promise(setImmediate);
+  assert.deepEqual(sent('conversations/generate').map(item => [item.conversationId, item.auto]), [['a', true], ['c', true]]);
+  page.select('a'); assert.equal(sent('conversations/generate').length, 2);
+});
+
+test('words to the assistant go only to the assistant, with the wording on screen, and come back if they were not used', async () => {
+  let fails = false;
+  const { page, sent, calls } = harness(createInboxController, endpoint => endpoint === 'conversations/list' ? { records: [record('a')], drafts: [draft('a', 'prepared')] } : fails ? { state: 'finished', rows: [{ state: 'failed', reason: '起草超时' }] } : { state: 'finished', rows: [] }, { latestBoss: () => ({ id: 'boss', prerequisite: { ready: true } }) });
+  await page.load(); page.select('a'); page.editDraft('draft-a', '我改过的'); page.editSay('a', '周三下午可以'); await page.say('a', '周三下午可以');
+  const [{ conversationId, text, draftText }] = sent('conversations/say'); assert.deepEqual([conversationId, text, draftText], ['a', '周三下午可以', '我改过的']); assert.equal(page.sayOf('a'), '');
+  fails = true; await page.say('a', '再短一点'); assert.equal(page.sayOf('a'), '再短一点'); assert.equal(page.state.error, '起草超时'); assert.ok(calls.every(([endpoint]) => endpoint !== 'conversations/send'));
+});
+
+test('a sentence without a source blocks sending until it is kept, removed or edited away', async () => {
+  const flagged = draft('a', 'decision', { text: '还在看机会。我已离职。', claims: ['我已离职。'] });
+  const { page, sent } = harness(createInboxController, endpoint => endpoint === 'conversations/list' ? { records: [record('a')], drafts: [flagged] } : { id: 'draft-a', state: 'success' }, { latestBoss: () => ({ id: 'boss', prerequisite: { ready: true } }) });
+  await page.load(); page.select('a'); const html = (await component('src/client/inbox/InboxPage.jsx', 'InboxPage'))({ inbox: page });
+  assert.match(html, /等你回答/); assert.match(html, /「我已离职。」资料里没有写/); await page.send('a'); assert.deepEqual(sent('conversations/send'), []);
+  await page.resolve('a', '我已离职。', false); assert.deepEqual(sent('conversations/resolve'), [{ id: 'draft-a', expectedRevision: 7, sentence: '我已离职。', keep: false, text: flagged.text }]);
+  page.editDraft('draft-a', '还在看机会。'); await page.send('a'); assert.equal(sent('conversations/send')[0].text, '还在看机会。');
 });
 
 test('an unknown result cannot be put off from Today', async () => {
@@ -108,16 +128,6 @@ test('online sync runs only after approval, which any mapping edit withdraws', a
   assert.equal(page.state.confirmed, false);
 });
 
-test('an answered question waits for its rewrite instead of returning as an owner decision', async () => {
-  const ask = { question: '合成问题', quote: '', blocking: true };
-  const show = async answered => {
-    const { page } = harness(createInboxController, () => ({ records: [record('a')], drafts: [draft('a', 'decision', { text: '', required: [ask.question], basis: { messages: [], asks: [{ ...ask, answered }] } })] }));
-    await page.load(); return (await component('src/client/inbox/InboxPage.jsx', 'InboxPage'))({ inbox: page, goTab() {} });
-  };
-  const open = await show(false); assert.match(open, /需要你补充/); assert.doesNotMatch(open, /按此写回复/);
-  const answered = await show(true); assert.match(answered, /重写/); assert.doesNotMatch(answered, /按此写回复|需要你补充/);
-});
-
 test('a quiet list read never blocks the page, pauses when the owner is needed and resumes after a manual read', async () => {
   let failure = null, account = null;
   const { page, sent } = harness(createInboxController, endpoint => { if (endpoint === 'conversations/collect' && failure) throw failure; return { records: [], drafts: [] }; }, { latestBoss: () => account, browserReady: () => true });
@@ -133,10 +143,16 @@ test('a quiet list read never blocks the page, pauses when the owner is needed a
 
 test('the inbox shows new text, answers sent on BOSS and withdrawn positions as what they are, and drops test data on leaving', async () => {
   const thread = { messages: [message('incoming', '旧消息')] };
-  const { page } = harness(createInboxController, () => ({ records: [record('new', { thread, messageAt: 'x', preview: '最新的话', previewChanged: true }), record('mine', { thread: null, messageAt: 'x', preview: '我先发的', previewOutgoing: true }), record('gone', { messageAt: 'x', jobWithdrawn: 'c' })], drafts: [] }));
-  await page.load(); assert.equal(page.pendingCount(), 1);
-  assert.deepEqual(page.state.records.map(page.statusOf), ['pending', 'waiting', 'withdrawn']);
-  const render = await component('src/client/inbox/InboxPage.jsx', 'InboxPage'); page.setFilter('all');
-  const html = render({ inbox: page, goTab() {} }); assert.match(html, /新消息/); assert.match(html, /最新的话/); assert.doesNotMatch(html, /旧消息/); assert.match(html, /我先发的/); assert.match(html, /仍要回复/);
-  page.setEnvironment('controlled'); assert.match(render({ inbox: page, goTab() {} }), /同步测试数据/); page.leave(); assert.equal(page.state.environment, 'live');
+  const { page } = harness(createInboxController, () => ({ records: [record('new', { thread, messageAt: 'x', preview: '最新的话', previewChanged: true }), record('mine', { thread: null, messageAt: 'x', preview: '我先发的', previewOutgoing: true }), record('gone', { messageAt: 'x', jobWithdrawn: 'c' })], drafts: [draft('gone', 'decision', { text: '', contextDigest: 'older' })] }));
+  await page.load(); assert.equal(page.pendingCount(), 2);
+  assert.deepEqual(page.state.records.map(page.statusOf), ['pending', 'waiting', 'stale']);
+  const render = await component('src/client/inbox/InboxPage.jsx', 'InboxPage'); page.setFilter('all'); page.state.selected = 'new';
+  const html = render({ inbox: page, goTab() {} }); assert.match(html, /新消息/); assert.equal(html.match(/最新的话/g).length, 2); assert.match(html, /我先发的/); assert.match(html, /等待对方/);
+  page.setEnvironment('controlled'); assert.match(render({ inbox: page, goTab() {} }), /读取测试消息/); page.leave(); assert.equal(page.state.environment, 'live');
+});
+
+test('a withdrawn position offers a reply, and an empty decision from before is drafted again', async () => {
+  const { page } = harness(createInboxController, () => ({ records: [record('gone', { jobWithdrawn: 'c' }), record('old')], drafts: [draft('old', 'decision', { text: '', required: ['到岗'] })] }));
+  await page.load(); assert.deepEqual(page.state.records.map(page.statusOf), ['withdrawn', 'pending']);
+  page.select('gone'); assert.match((await component('src/client/inbox/InboxPage.jsx', 'InboxPage'))({ inbox: page }), /仍要回复/);
 });

@@ -29,7 +29,7 @@ function Resumes({ materials }) {
 function FactForm({ materials }) {
   const { state } = materials, { fact } = state, conflicts = state.reusable.filter(item => item.label === fact.label), dirty = materials.isDirty();
   const text = key => ({ value: fact[key], onChange: event => materials.editFact({ [key]: event.target.value }) });
-  return <div className="panel-part stack">
+  return <div className="stack">
     <div className="row-wrap tight"><h4>确认一条个人事实</h4><Hint label="事实确认要求">内容须逐字来自已保存的正文。确认后才会用于辅助回复或面试准备。</Hint></div>
     <Field label="事实名称"><Input maxLength={120} placeholder="例如：项目经历" {...text('label')} /></Field>
     <Field label="事实内容"><TextArea rows={3} maxLength={4000} placeholder="从上方正文复制原句" {...text('value')} /></Field>

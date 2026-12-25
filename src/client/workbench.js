@@ -41,6 +41,8 @@ export function mountWorkbench(root, ctx, publish) {
     // scrollIntoView also scrolls hidden flex ancestors and can displace the header.
     if (target && scroll) scroll.scrollTop += target.getBoundingClientRect().top - scroll.getBoundingClientRect().top - 16;
   }
+  /** The conversation list scrolls on its own. */
+  const showRow = id => root.querySelector('#conversation-' + id)?.scrollIntoView({ block: 'nearest' });
   function goTab(tab, section) {
     Object.assign(view, { tab, toast: null }, section && { section }); render();
     const scroll = root.querySelector('#main-scroll'); if (scroll) scroll.scrollTop = 0;
@@ -79,7 +81,7 @@ export function mountWorkbench(root, ctx, publish) {
     view, today, accounts, materials, plans, tasks, interviews, inbox, online, jobs, goTab,
     closeToast() { view.toast = null; render(); },
     async importForJobs(file) { const record = await materials.importFile(file); if (record) { jobs.adoptResume(record); render(); } },
-    openConversation(record) { inbox.reveal(record.id, record.environment); goTab('inbox'); scrollTo(root.querySelector('#conversation-' + record.id)); },
+    openConversation(record) { inbox.reveal(record.id, record.environment); goTab('inbox'); showRow(record.id); },
     /** Open the original record behind a Today item. */
     openItem(item) {
       if (item.onlineId) online.openTask(item.onlineId, item.environment);
@@ -88,7 +90,7 @@ export function mountWorkbench(root, ctx, publish) {
       if (item.materialId) materials.selectLatest(item.materialId);
       if (item.tab === 'tasks') tasks.edit({ focus: item.anchor });
       goTab(item.tab, SECTION_OF[item.anchor]);
-      scrollTo(root.querySelector('#' + CSS.escape(item.anchor)));
+      if (item.conversationId) showRow(item.conversationId); else scrollTo(root.querySelector('#' + CSS.escape(item.anchor)));
     },
     dispose() { disposed = true; clearInterval(timer); stopReset(); for (const request of requests) request.abort(); },
   };

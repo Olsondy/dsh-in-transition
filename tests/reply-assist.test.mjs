@@ -31,25 +31,38 @@ test('a reply is drafted for one position from the JD, published resume and gree
   const basis=s.bases[0],resume=basis.facts.find(fact=>fact.label==='BOSS 在线简历');assert.equal(basis.job.description,jd);assert.ok(basis.facts.some(fact=>fact.value===greeting));assert.ok(!resume.value.includes('13800138000'));
   assert.deepEqual(s.draft(0).basis.asks,[{...ask,blocking:false}]);
 });
-test('one answer rewrites this reply, becomes a reusable fact and is not asked again elsewhere',async t=>{
-  const s=await fixture(t,reply);await s.check(0);let draft=s.draft(0);
-  await assert.rejects(s.store.supplement({id:draft.id,expectedRevision:draft.revision,answers:[{index:5,answer:'x'}],confirmed:true}),{code:'conversations/conflict'});
-  draft=await s.store.supplement({id:draft.id,expectedRevision:draft.revision,answers:[{index:0,answer:'用合成工具甲搭过客服流程'}],confirmed:true});assert.equal(draft.basis.asks[0].answered,true);
+test('an answer rewrites this reply without reopening BOSS and is reused elsewhere only after 记住',async t=>{
+  const s=await fixture(t,basis=>({...reply(basis),...(basis.instruction?{text:'您好，用合成工具甲搭过客服流程。',answered:{question:ask.question,value:basis.instruction}}:{})}));await s.check(0);
+  const id=s.draft(0).conversationId,talk=()=>s.store.list().records.find(item=>item.id===id).talk;assert.deepEqual(talk().map(turn=>[turn.role,turn.text]),[['assistant',ask.question]]);
+  const reads=s.reads.length;await s.store.say({id:randomUUID(),conversationId:id,text:'用合成工具甲搭过客服流程'});assert.equal(s.reads.length,reads);assert.equal(s.bases.at(-1).currentDraft,'您好，独立交付合成平台。');
+  let draft=s.draft(0);assert.match(draft.text,/搭过客服流程/);assert.equal(s.materials.list().reusable.length,0);
+  const said=talk().find(turn=>turn.role==='owner');assert.deepEqual(said.remember,{question:ask.question,value:'用合成工具甲搭过客服流程'});
+  await s.store.remember({conversationId:id,turnId:said.id});await assert.rejects(s.store.remember({conversationId:id,turnId:said.id}),{code:'conversations/conflict'});
   assert.deepEqual(s.materials.list().reusable.map(fact=>[fact.label,fact.value,fact.scope]),[[ask.question,'用合成工具甲搭过客服流程',{purpose:'reply',platform:'all',context:'*'}]]);
-  await s.store.generate({id:randomUUID(),conversationId:draft.conversationId});draft=s.draft(0);assert.match(draft.text,/搭过客服流程/);assert.deepEqual(draft.basis.asks,[]);
   await s.check(1);assert.match(s.draft(1).text,/搭过客服流程/);assert.deepEqual(s.draft(1).basis.asks,[]);
   assert.equal((await s.store.send({id:draft.id,expectedRevision:draft.revision,confirmed:true})).state,'success');
 });
-test('a reply that needs an answer first waits for it, and a changed resume blocks sending',async t=>{
-  let blocked=true;const s=await fixture(t,basis=>blocked?{text:'',questions:['有可以展示的作品吗？'],citations:[]}:reply(basis));await s.check(0);
-  assert.equal(s.draft(0).state,'decision');assert.deepEqual(s.draft(0).basis.asks,[{question:'有可以展示的作品吗？',quote:'',blocking:true}]);
-  blocked=false;await s.store.generate({id:randomUUID(),conversationId:s.draft(0).conversationId});const draft=s.draft(0);assert.equal(draft.state,'prepared');
+test('a question to the owner comes with a draft, and a changed resume blocks sending',async t=>{
+  const question='对方想约面试，你哪天方便？';let output={text:'您好，线上面试没问题，我确认时间后回复您。',questions:[question],citations:[]};const s=await fixture(t,basis=>output||reply(basis));await s.check(0);
+  assert.deepEqual([s.draft(0).state,s.draft(0).text,s.draft(0).required],['prepared',output.text,[question]]);
+  output={text:'',questions:[question],citations:[]};await s.store.generate({id:randomUUID(),conversationId:s.draft(0).conversationId});assert.deepEqual([s.draft(0).state,s.draft(0).text],['decision','']);
+  output=null;await s.store.generate({id:randomUUID(),conversationId:s.draft(0).conversationId});const draft=s.draft(0);assert.equal(draft.state,'prepared');
   s.resume.snapshot.fields.advantage='已修改';await assert.rejects(s.store.send({id:draft.id,expectedRevision:draft.revision,confirmed:true}),{code:'conversations/facts'});
 });
-test('an owner-approved commitment survives a rewrite instead of being asked twice',async t=>{
-  const s=await fixture(t,basis=>({text:'您好，'+basis.humanAnswer,questions:[],citations:[{factId:basis.facts.find(fact=>fact.ephemeral).id,quote:basis.humanAnswer}]}));s.rows[0].messages.at(-1).text='什么时候能到岗？';await s.check(0);let draft=s.draft(0);assert.deepEqual(draft.required,['到岗']);
-  await s.store.decide({id:draft.id,expectedRevision:draft.revision,answer:'下月可到岗',retain:false,confirmed:true});
-  for(let round=0;round<2;round++){await s.store.generate({id:randomUUID(),conversationId:draft.conversationId});draft=s.draft(0);assert.equal(draft.state,'prepared');assert.match(draft.text,/下月可到岗/);}
+test('what the owner said holds across rewrites of this conversation only and is never offered as a fact',async t=>{
+  const question='对方问你什么时候能到岗？',s=await fixture(t,basis=>{const own=basis.facts.filter(fact=>fact.ephemeral).at(-1);return own?{text:'您好，'+own.value+'。',questions:[],citations:[],answered:{question,value:own.value}}:{text:'您好，到岗时间我确认后回复您。',questions:[question],citations:[]};});
+  s.rows[0].messages.at(-1).text='什么时候能到岗？';await s.check(0);const id=s.draft(0).conversationId,say=text=>s.store.say({id:randomUUID(),conversationId:id,text});
+  await say('下月可到岗');for(const text of [null,'短一点']){if(text)await say(text);else await s.store.generate({id:randomUUID(),conversationId:id});assert.deepEqual([s.draft(0).state,s.draft(0).text],['prepared','您好，下月可到岗。']);}
+  await say('两周后可到岗');assert.equal(s.draft(0).text,'您好，两周后可到岗。');
+  assert.ok(s.store.list().records.find(item=>item.id===id).talk.every(turn=>!turn.remember));await s.check(1);assert.ok(s.bases.at(-1).facts.every(fact=>!fact.ephemeral));
+});
+test('a failed or stopped instruction keeps the draft that was there and records nothing',async t=>{
+  let broken=false;const s=await fixture(t,basis=>{if(broken)throw Error('x');return reply(basis);});await s.check(0);const before=s.draft(0),talk=s.store.list().records.map(item=>item.talk);broken=true;
+  const job=await s.store.say({id:randomUUID(),conversationId:before.conversationId,text:'短一点'});assert.equal(job.rows[0].state,'failed');assert.deepEqual(s.draft(0),before);assert.deepEqual(s.store.list().records.map(item=>item.talk),talk);
+});
+test('text the owner typed into the draft may stay when they then ask for new wording',async t=>{
+  const s=await fixture(t,basis=>basis.instruction?{text:'周五下午我有空。',questions:[],citations:[]}:reply(basis));await s.check(0);const draft=s.draft(0);
+  await s.store.say({id:randomUUID(),conversationId:draft.conversationId,text:'短一点',draftText:draft.text+'我周五下午有空。'});assert.deepEqual([s.draft(0).state,s.draft(0).claims],['prepared',[]]);
 });
 test('a withdrawn position page does not block the reply; the draft simply has no JD',async t=>{
   const s=await fixture(t,reply);delete s.jobs[0].detail;s.browser.detail=async()=>{throw Error('redirected');};await s.check(0);const draft=s.draft(0);assert.equal(draft.state,'prepared');assert.equal(draft.basis.job.description,'');assert.equal(draft.basis.jobUnread,true);assert.deepEqual(draft.basis.asks,[]);

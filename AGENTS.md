@@ -4,7 +4,7 @@
 
 本目录 `job-workbench/`（对应仓库 `Olsondy/dsh-in-transition`）是独立项目根目录；正式插件包位于仓库根目录（安装名 `dsh-in-transition`，源码位于 `src/`）。Git、文档与插件代码全部属于本项目；父目录只作会话工作区容器，不得向父目录写入本项目源码、配置、文档或 Git 元数据。它是 DSH 插件，不是独立 Web 应用。业务实现现状以代码为准，产品范围见 [PRODUCT.md](PRODUCT.md)。
 
-业务契约与操作边界见 [BOSS 业务实现](docs/development/boss-core-business.md)及[回复起草与审核队列](docs/development/inbox-ai-queue.md)。实号开发验收只允许读取；对外发送必须由本人核对确切对象和完整草稿后点击。未核实的平台入口必须保持阻断，受控成功不能替代实号证据。
+业务契约与操作边界见 [BOSS 业务实现](docs/development/boss-core-business.md)及[收件箱起草与发送](docs/development/inbox-ai-queue.md)。实号开发验收只允许读取；对外发送必须由本人核对确切对象和完整草稿后点击。未核实的平台入口必须保持阻断，受控成功不能替代实号证据。
 
 ## 工作规则
 
@@ -59,9 +59,10 @@
 | `src/browser-coordinator.js` | 受控任务与 BOSS 只读核对共用的 Host 进程内浏览器锁 |
 | `src/boss-account.js`、`src/boss-browser.js`、`src/boss-dom.js` | BOSS 只读会话、官方登录交接、可见 DOM 观察与明确选择 |
 | `src/boss-applications.js`、`src/boss-jobs-dom.js` | 岗位读取、明确批次、双来源引用、独立回执与恢复 |
-| `src/boss-conversations.js`、`src/boss-messages-dom.js` | 近期对话、审核队列、有限批次起草、事实版本、本人决策与发送回执 |
+| `src/boss-conversations.js`、`src/boss-messages-dom.js` | 近期对话、助手起草与对话内交谈、本人决定、发送与回执 |
 | `src/boss-chat-list.js` | 对话列表的消息时间与新消息判断 |
-| `src/reply-agent.js` | 固定默认模型快照的隔离起草 Agent、工具门禁与输出引用校验 |
+| `src/reply-agent.js` | 固定默认模型快照的隔离起草 Agent、提示词与工具门禁 |
+| `src/reply-sources.js` | 草稿中本人信息的来源检查与逐句处理 |
 | `src/prompts/workbench-principles.md`、`src/workbench-principles.js` | 内置原则正文、场景章节加载与用户表达偏好快照 |
 | `src/workbench-model.js` | DSH 默认模型快照、工作台思考强度覆盖与可选档位查询 |
 | `src/boss-session.js` | 账号核对窗口关闭后复用或重开工作台自己的 BOSS 页面 |
@@ -81,8 +82,8 @@
 | `locale/`、`icon.svg` | 插件显示资源 |
 | `docs/prototypes/README.md` | 页面约定、交互预览说明与本地打包路径 |
 | `docs/prototypes/proposal-v2.html` | 对齐已接受 ADR 的 v2 单文件交互方案预览 |
-| `.impeccable/design.json` | 既有设计工具使用的结构化侧车，不是第二份产品规范 |
-| `.impeccable/review/` | 本地临时验证材料，Git 忽略 |
+| `docs/prototypes/inbox-chat.html` | 收件箱对话形式的单文件交互原型 |
+| `.impeccable/` | 设计工具的本地文件与临时验证材料，Git 忽略 |
 | `tests/*.test.mjs` | 使用真实 DSH 存储、附件与 API 载体的集成验证，以及受控 Agent／浏览器边界验证 |
 
 后续拆分 Host 服务、Client 组件、存储与浏览器执行模块时，先审查已有结构和对应 ADR；本轮不为规划创建空 `src/`、`packages/` 或测试目录。
