@@ -27,7 +27,7 @@ const schema=z.object({id,revision,accountRecordId:id,environment:z.enum(['live'
 const draftSchema=z.object({id,revision,conversationId:id,conversationRevision:revision,contextDigest:z.string(),text:z.string().max(8000),facts:z.array(z.unknown()),required:z.array(z.string()),answer:z.string(),retention:z.unknown().nullable(),state:z.enum(['generating','failed','decision','prepared','sending','success','unknown','blocked','stale']),at:z.string(),basis:z.unknown(),receipt:z.string()}).strict();
 
 const unreadable={
-  'foreground-lost':'Ego 窗口不在前台，请切到 Ego 的「BOSS 工作台」后重试。',
+  'foreground-lost':'BOSS 页面未显示，请在 Ego 打开「BOSS 工作台」后重试。',
   'verification-required':'BOSS 要求安全验证，请在 Ego 中完成后重试。',
   'origin-changed':'BOSS 页面已跳转，请在「平台与规则」重新登录后重试。',
   'recipient-changed':'近期聊天列表中没有唯一找到这位联系人，请先重新同步。',

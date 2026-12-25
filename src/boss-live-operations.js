@@ -8,11 +8,11 @@ import { jobQuerySchema, readBossJobQueryDOM } from './boss-job-query.js';
 
 export async function performBossOperation(input, helpers) {
   let { page } = await bossPage(input.session, helpers);
-  const guard = async identity => {
-    const problem = await page.evaluate(expected => location.origin !== 'https://www.zhipin.com' ? 'origin-changed' : /安全验证|请完成验证|访问异常|行为异常/.test(document.body.innerText) ? 'verification-required' : document.visibilityState !== 'visible' || !document.hasFocus() ? 'foreground-lost' : expected && document.querySelector('.nav-figure .label-text')?.innerText.trim() !== expected ? 'identity-changed' : '', identity || null);
+  const guard = async (identity, outbound = false) => {
+    const problem = await page.evaluate(({ expected, outbound }) => location.origin !== 'https://www.zhipin.com' ? 'origin-changed' : /安全验证|请完成验证|访问异常|行为异常/.test(document.body.innerText) ? 'verification-required' : document.visibilityState !== 'visible' || outbound && !document.hasFocus() ? 'foreground-lost' : expected && document.querySelector('.nav-figure .label-text')?.innerText.trim() !== expected ? 'identity-changed' : '', { expected: identity || null, outbound });
     if (problem) throw Error(problem);
   };
-  const navigate = async url => { const parsed = new URL(url); if (parsed.origin !== 'https://www.zhipin.com') throw Error('invalid-origin'); await page.goto(url, { timeout: 10000 }); await bringForward(page); await guard(); };
+  const navigate = async url => { const parsed = new URL(url); if (parsed.origin !== 'https://www.zhipin.com') throw Error('invalid-origin'); await page.goto(url, { timeout: 10000 }); await page.cdp('Page.bringToFront'); await guard(); };
   const validJob = job => { const url = new URL(job.url); if (url.origin !== 'https://www.zhipin.com' || url.pathname !== '/job_detail/' + job.platformId + '.html') throw Error('invalid-position'); };
   const readChat = () => page.evaluate(readBossMessagesDOM);
   const tokens = messages => messages.map(item => createHash('sha256').update(JSON.stringify(item)).digest('hex'));
@@ -23,7 +23,7 @@ export async function performBossOperation(input, helpers) {
     const popup = await pending; if (!popup) return null;
     const url = new URL(await popup.url()), result = url.origin === 'https://www.zhipin.com' && /^\/job_detail\/[A-Za-z0-9_-]+\.html$/.test(url.pathname) ? url.origin + url.pathname : null;
     if (popup.openedBy === 'agent') await popup.close();
-    await bringForward(page); return result;
+    await page.cdp('Page.bringToFront'); return result;
   };
   const enterChat = async job => {
     await guard(job.expectedIdentity);
@@ -120,11 +120,11 @@ export async function performBossOperation(input, helpers) {
     return value;
   }
   if (input.operation === 'send') {
-    await guard(input.context?.expectedIdentity);
+    await bringForward(page); await guard(input.context?.expectedIdentity, true);
     const before = await readChat();
     if (JSON.stringify(before.selected?.descriptor) !== JSON.stringify(input.descriptor) || JSON.stringify(before.selected?.messages) !== JSON.stringify(input.expectedMessages) || !input.context?.expectedJobUrl || await linkedJob() !== input.context.expectedJobUrl) throw Error('stale-conversation');
     await page.fill('loc=css:#chat-input', input.text);
-    const filled = await readChat(); await guard(input.context.expectedIdentity);
+    const filled = await readChat(); await guard(input.context.expectedIdentity, true);
     if (JSON.stringify(filled.selected?.messages) !== JSON.stringify(before.selected.messages) || JSON.stringify(filled.selected?.descriptor) !== JSON.stringify(input.descriptor)) throw Error('stale-conversation');
     await page.click('loc=css:button.btn-send:not(.disabled)');
     try { await page.waitForFunction(text => [...document.querySelectorAll('.message-item.item-myself .text-content,.message-item.item-my .text-content')].some(node => node.innerText.trim() === text), input.text, { timeout: 7000 }); } catch {}
@@ -139,7 +139,7 @@ export async function performBossOperation(input, helpers) {
     return { foreground: observed.foreground, identity: observed.identity, platformId: input.job.platformId, status: found ? 'success' : 'unknown' };
   }
   if (input.operation !== 'dispatch') throw Error('unsupported-operation');
-  validJob(input.job); await guard(input.job.expectedIdentity); let dispatched = false;
+  validJob(input.job); await bringForward(page); await guard(input.job.expectedIdentity, true); let dispatched = false;
   const response = async (status, reason = '') => ({ foreground: await page.evaluate(() => document.visibilityState === 'visible' && document.hasFocus()), identity: await page.evaluate(() => document.querySelector('.nav-figure .label-text')?.innerText.trim() || ''), platformId: input.job.platformId, receipt: input.kind, status, reason });
   try {
     if (input.kind === 'contact') {

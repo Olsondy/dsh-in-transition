@@ -5,7 +5,8 @@ export function readBossJobsDOM(kind) {
   const educationLabel = value => /^(?:学历不限|不限|初中及以下|初中|高中|中专\/中技|中专|中技|大专|本科|硕士|博士)(?:及以上)?$/.test(value);
   const experienceLabel = value => /^(?:经验不限|不限|在校\/应届|应届生|在校生|应届毕业生|无需经验|无经验|\d+(?:-\d+)?年(?:以上|以下)?)$/.test(value);
   const identity = text(nodes('.nav-figure .label-text')[0]);
-  const foreground = document.visibilityState === 'visible' && document.hasFocus();
+  // Reading works in a minimized window; only outbound actions require focus.
+  const foreground = document.visibilityState === 'visible';
   const result = { foreground, identity, verification: false, jobs: [], slots: [], detail: null };
   if (!foreground) { result.identity = ''; return result; }
   result.verification = /安全验证|请完成验证|访问异常|行为异常/.test(document.body.innerText);

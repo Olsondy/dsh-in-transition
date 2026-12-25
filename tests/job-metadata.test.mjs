@@ -13,7 +13,7 @@ const baseUrl='https://www.zhipin.com/job_detail/synthetic.html';
 function observe(body,kind='jobs',foreground=true){
   const{document}=parseHTML('<html><body><nav class="nav-figure"><span class="label-text">Synthetic candidate</span></nav>'+body+'</body></html>');
   for(const node of document.querySelectorAll('*')){node.getClientRects=()=>node.closest('[hidden]')?[]:[{}];Object.defineProperty(node,'innerText',{get:()=>node.textContent});}
-  document.visibilityState='visible';document.hasFocus=()=>foreground;
+  document.visibilityState=foreground?'visible':'hidden';document.hasFocus=()=>false;
   return structuredClone(runInNewContext('('+readBossJobsDOM.toString()+')(kind)',{document,kind,URL,location:{href:baseUrl},getComputedStyle:()=>({visibility:'visible'})}));
 }
 const card=(labels='',extra='')=>'<li class="job-card-box"><div class="job-info"><a class="job-name" href="'+baseUrl+'">Synthetic position</a><span class="job-salary">\ue031K</span><ul class="tag-list">'+labels+'</ul>'+extra+'</div><div class="job-card-footer"><a class="boss-info" href="/gongsi/synthetic.html"><span class="boss-name">Synthetic company</span><span class="boss-online-icon"></span></a><span class="company-location">Synthetic city</span></div></li>';

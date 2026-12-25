@@ -2,7 +2,7 @@
 export function readOnlineResumeDOM(){
   const visible=node=>!!node&&node.getClientRects().length>0&&getComputedStyle(node).visibility!=='hidden',text=node=>node?.innerText?.trim().slice(0,12000)||'',nodes=(selector,root=document)=>[...root.querySelectorAll(selector)].filter(visible);
   const identity=text(nodes('.nav-figure .label-text')[0]),resumeName=text(nodes('.baseinfo-container .user-info > .name')[0]);
-  const result={foreground:document.visibilityState==='visible'&&document.hasFocus(),identity,verification:/安全验证|请完成验证|访问异常|行为异常/.test(document.body.innerText),readable:false,fields:{},work:[],projects:[],required:[],attachments:[],writeSupported:false};
+  const result={foreground:document.visibilityState==='visible',identity,verification:/安全验证|请完成验证|访问异常|行为异常/.test(document.body.innerText),readable:false,fields:{},work:[],projects:[],required:[],attachments:[],writeSupported:false};
   if(location.origin!=='https://www.zhipin.com'||location.pathname!=='/web/geek/resume'||!result.foreground||result.verification||!identity||resumeName&&identity!==resumeName)return result;
   result.fields.name=resumeName||identity;
   const sections=nodes('.resume-item,.resume-section'),find=label=>sections.find(section=>nodes('h3,h2,.title',section).some(node=>{const heading=[...node.childNodes].filter(child=>child.nodeType===3).map(child=>child.textContent).join('').trim();return label.test(heading||text(node));}));

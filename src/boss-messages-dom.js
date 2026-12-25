@@ -2,7 +2,8 @@ export function readBossMessagesDOM() {
   const visible = element => !!element && element.getClientRects().length > 0 && getComputedStyle(element).visibility !== 'hidden';
   const nodes = (selector, root = document) => [...root.querySelectorAll(selector)].filter(visible);
   const text = element => element?.innerText?.trim().slice(0, 2000) || '';
-  const foreground = document.visibilityState === 'visible' && document.hasFocus();
+  // Reading works in a minimized window; only outbound actions require focus.
+  const foreground = document.visibilityState === 'visible';
   const result = { foreground, identity: '', verification: false, rows: [], selected: null };
   if (!foreground) return result;
   result.identity = text(nodes('.nav-figure .label-text')[0]);

@@ -2,7 +2,8 @@ export function readBossDOM() {
   const visible = element => !!element && element.getClientRects().length > 0 && getComputedStyle(element).visibility !== 'hidden';
   const nodes = (selector, root = document) => [...root.querySelectorAll(selector)].filter(visible);
   const text = element => element?.innerText?.trim().slice(0, 500) || '';
-  const foreground = document.visibilityState === 'visible' && document.hasFocus();
+  // Reading works in a minimized window; only outbound actions require focus.
+  const foreground = document.visibilityState === 'visible';
   const base = { foreground, url: location.origin + location.pathname, login: 'unknown', displayName: '', intentState: 'unknown', intents: [], attachmentState: 'unknown', attachments: [], reason: '当前页面未提供可核对的完整资料结构。' };
   if (!foreground) return { ...base, reason: '页面已离开前台，未读取账号资料；请回到可见页面后主动核对。' };
   const body = document.body.innerText;
