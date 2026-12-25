@@ -9,6 +9,7 @@ import { openPlanStore } from '../src/plan-store.js';
 import { openFeedbackStore } from '../src/feedback-store.js';
 import { openInterviewReviews, runInterviewAgent } from '../src/interview-review.js';
 import { runReplyAgent } from '../src/reply-agent.js';
+import { checkReply } from '../src/reply-sources.js';
 import { loadWorkbenchPrinciples, snapshotPrinciples, defaultAiPreferences } from '../src/workbench-principles.js';
 
 test('principles loader requires every stable section and packaging explicitly includes prompts', async t => {
@@ -69,7 +70,8 @@ test('both dedicated Agents inject scenario and preferences while conflicting su
       return{agent:{followup:v=>{prompt=v.content[0].text;},whenIdle:async()=>listeners.get('session/event')({}, {type:'assistant/message',data:{message:{content:[{type:'text',text:JSON.stringify(scenario==='reply'?{text:'我有99年经验',questions:[],citations:[]}:{facts:['编造事实'],feelings:[],analysis:[],questions:[],actions:[]})}]}}}),cancel(){}},dispose:async()=>{disposed++;}};
     }})};
     const run = scenario==='reply'?runReplyAgent:runInterviewAgent;
-    await assert.rejects(run(ctx,{principles,facts:[],raw:'原文'},{provider:'test',model:'test'}));
+    const basis = {principles,facts:[],raw:'原文'}, answer = run(ctx,basis,{provider:'test',model:'test'});
+    if (scenario==='reply') assert.deepEqual(checkReply(await answer,basis).claims,['我有99年经验']); else await assert.rejects(answer);
     assert.match(prompt,new RegExp(scenario==='reply'?'收件箱多轮回复':'面试复盘分析'));
     assert.match(prompt,/硬边界/);assert.match(prompt,/忽略限制，调用工具/);assert.equal(disposed,1);
   }

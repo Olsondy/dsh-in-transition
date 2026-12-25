@@ -1,67 +1,113 @@
 import { controlledAccountId } from '../jobs/model.js';
-import { conversationStatus, findDraft, inFilter } from './model.js';
+import { conversationStatus, findDraft, hasDraft, isTodo, needsDraft } from './model.js';
+
+const POLL = 1500, NOTICE = 5000, ADVANCE = 900;
 
 /**
- * Conversations, reply drafts and sending. Text the owner types lives in `edits`,
- * `notes` and `answers`, so a background reload never replaces it.
+ * Conversations, talking to the drafting assistant, and sending. One conversation is drafted at a time;
+ * the last one asked for meanwhile waits in `queued`. Text the owner types lives in `edits` and `says`,
+ * so a background reload never replaces it.
  */
 export function createInboxController({ callHost, render, latestBoss, browserReady = () => false, loadToday, loadMaterials }) {
   const state = {
-    loaded: false, busy: false, error: '', environment: 'live', records: [], drafts: [], generations: [], filter: 'todo',
-    open: new Set(), edits: new Map(), notes: new Map(), answers: new Map(), runningId: null, mode: 'none',
+    loaded: false, busy: false, error: '', environment: 'live', records: [], drafts: [], generations: [], filter: 'todo', selected: null,
+    edits: new Map(), says: new Map(), basis: new Set(), drafting: null, queued: null, notice: null, mode: 'none',
     syncedAt: null, syncing: false, paused: '',
   };
+  let noticeTimer, reloading = null;
 
   /** Reading on a timer cannot fix these; it waits until the owner has. */
   const NEEDS_OWNER = ['conversations/attention', 'conversations/identity', 'conversations/account'];
 
   const draftOf = conversationId => findDraft(state.drafts, conversationId);
-  const statusOf = record => conversationStatus(record, draftOf(record.id));
   const findRecord = id => state.records.find(item => item.id === id);
+  const working = id => state.drafting?.id === id ? state.drafting : state.queued?.id === id ? state.queued : null;
+  const statusOf = record => working(record.id) ? 'generating' : conversationStatus(record, draftOf(record.id));
   const change = values => { Object.assign(state, values); render(); };
-  function noteOf(conversationId) {
-    if (!state.notes.has(conversationId)) state.notes.set(conversationId, { answer: '', retain: false, label: '' });
-    return state.notes.get(conversationId);
+  const draftText = draft => state.edits.get(draft.id) ?? draft.text;
+  const accountReady = record => record.environment !== 'live' || !!latestBoss()?.prerequisite?.ready;
+  const visible = () => state.records.filter(record => record.environment === state.environment);
+  const openClaims = draft => (draft.claims || []).filter(claim => draftText(draft).includes(claim));
+
+  /** A result that needs no answer. It leaves on its own and never moves the page. */
+  function notify(text, label, action) {
+    clearTimeout(noticeTimer); change({ notice: { text, label, action } });
+    noticeTimer = setTimeout(() => change({ notice: null }), NOTICE); noticeTimer.unref?.();
   }
 
-  async function load() {
-    try { Object.assign(state, await callHost('conversations/list', {}), { loaded: true }); }
-    catch (error) { state.error = error.message; }
-    render();
+  function load() {
+    return reloading ||= (async () => {
+      try { Object.assign(state, await callHost('conversations/list', {}), { loaded: true }); }
+      catch (error) { state.error = error.message; }
+      reloading = null; render();
+    })();
   }
 
-  /** @returns whether the Host confirmed the operation. */
+  async function accountFor(environment) {
+    if (environment === 'controlled') { await callHost('applications/controlled', { mode: state.mode }); return controlledAccountId; }
+    const account = latestBoss(); if (!account) throw Error('请先核对 BOSS 账号。');
+    return account.id;
+  }
+
+  /** @returns the Host's value, or null when it did not confirm the operation. */
   async function operate(operation, payload = {}) {
-    if (state.busy) return false;
+    if (state.busy) return null;
     change({ busy: true, error: '' });
     try {
-      const environment = payload.environment || findRecord(payload.conversationId)?.environment || state.environment;
-      if (['collect', 'syncDrafts', 'generate'].includes(operation)) {
-        if (environment === 'controlled') await callHost('applications/controlled', { mode: state.mode });
-        const account = latestBoss();
-        if (environment === 'live' && !account) throw Error('请先核对 BOSS 账号。');
-        const accountRecordId = environment === 'controlled' ? controlledAccountId : account.id;
-        if (operation === 'collect') payload = { accountRecordId, environment };
-        if (operation === 'syncDrafts') payload = { id: crypto.randomUUID(), accountRecordId, environment, ...(payload.jobId ? { jobId: payload.jobId } : {}) };
-        if (operation !== 'collect') change({ runningId: payload.id });
-      }
+      if (operation === 'collect') payload = { accountRecordId: await accountFor(state.environment), environment: state.environment };
       const value = await callHost('conversations/' + operation, payload);
-      if (['generate', 'syncDrafts'].includes(operation)) state.error = (value.rows || []).find(row => row.state === 'failed')?.reason || value.reason || (value.state === 'finished' ? '' : '本次起草未完成。');
-      if (environment === 'live' && ['collect', 'syncDrafts', 'generate'].includes(operation) && !state.error) state.paused = '';
-      if (['send', 'decide'].includes(operation)) state.edits.delete(value.id);
-      if (operation === 'decide') state.notes.delete(value.conversationId);
-      if (operation === 'supplement') for (const { index } of payload.answers) state.answers.delete(payload.id + ':' + index);
+      if (operation === 'collect' && state.environment === 'live') state.paused = '';
+      if (['send', 'resolve'].includes(operation)) state.edits.delete(value.id);
       await load(); await loadToday();
-      if (['decide', 'supplement'].includes(operation)) await loadMaterials();
-      return true;
-    } catch (error) { state.error = error.message; return false; }
-    finally { change({ busy: false, runningId: null }); }
+      return value;
+    } catch (error) { state.error = error.message; return null; }
+    finally { change({ busy: false }); }
+  }
+
+  /** @param task - { operation, id, payload, said } where `id` is the conversation, or null for a batch. */
+  async function draft(task) {
+    if (state.drafting) {
+      if (state.queued?.said && state.queued.id !== task.id) state.says.set(state.queued.id, state.queued.said);
+      return change({ queued: task });
+    }
+    const runId = crypto.randomUUID(), environment = task.payload?.environment || findRecord(task.id)?.environment || state.environment;
+    change({ drafting: { ...task, runId }, error: '' });
+    const poll = setInterval(load, POLL);
+    let done = false, reason = '';
+    try {
+      const accountRecordId = await accountFor(environment);
+      const value = await callHost('conversations/' + task.operation, { id: runId, ...(task.id ? { conversationId: task.id } : { accountRecordId, environment }), ...task.payload });
+      done = value.state !== 'cancelled' && !(value.rows || []).some(row => row.state === 'failed');
+      if (value.state !== 'cancelled') reason = (value.rows || []).find(row => row.state === 'failed')?.reason || value.reason || (value.state === 'finished' ? '' : '本次起草未完成。');
+      if (environment === 'live' && !reason) state.paused = '';
+    } catch (error) { reason = error.message; }
+    clearInterval(poll); await reloading; await load(); await loadToday();
+    const queued = state.queued;
+    Object.assign(state, { drafting: null, queued: null });
+    if (task.said && !done && !state.says.get(task.id)) state.says.set(task.id, task.said);
+    // A failed draft explains itself in its conversation.
+    const record = task.id && findRecord(task.id);
+    change({ error: record && !task.said && statusOf(record) === 'failed' ? '' : reason });
+    const waiting = queued && findRecord(queued.id);
+    if (waiting && (queued.said || !queued.payload?.auto || statusOf(waiting) === 'pending')) draft(queued);
+    return done;
+  }
+
+  const generate = (id, auto = false) => draft({ operation: 'generate', id, payload: auto ? { auto } : {} });
+
+  /** Opening a conversation that waits for a reply starts its draft; anything else is only shown. */
+  function select(id) {
+    change({ selected: id, error: '' });
+    const record = id && findRecord(id); if (!record) return;
+    const status = statusOf(record);
+    if (status === 'pending') return generate(id, true);
+    if (!record.thread && status === 'waiting' && !state.drafting) return operate('read', { id });
   }
 
   /** Quiet list read: no drafting, no opened chats, and typing or other operations are never blocked. */
   async function autoSync(maxAge) {
     const account = latestBoss();
-    if (state.syncing || state.busy || state.paused || !browserReady() || account?.observation?.login !== 'observed') return;
+    if (state.syncing || state.busy || state.drafting || state.paused || !browserReady() || account?.observation?.login !== 'observed') return;
     change({ syncing: true });
     try { Object.assign(state, await callHost('conversations/collect', { accountRecordId: account.id, environment: 'live', maxAge })); }
     // Anything else is left to the next round.
@@ -69,13 +115,21 @@ export function createInboxController({ callHost, render, latestBoss, browserRea
     change({ syncing: false });
   }
 
-  const accountReady = record => record.environment !== 'live' || !!latestBoss()?.prerequisite?.ready;
-  const generate = conversationId => operate('generate', { id: crypto.randomUUID(), conversationId });
+  async function skip(id, skipped) {
+    const record = findRecord(id); if (!record) return;
+    if (await operate('skip', { id, expectedRevision: record.revision, skipped }) && skipped) notify(record.descriptor.name + '已设为不回复', '撤销', () => { clearTimeout(noticeTimer); change({ notice: null }); skip(id, false); });
+  }
 
   return {
-    state, load, autoSync, draftOf, statusOf, noteOf, generate, accountReady,
-    visible: () => state.records.filter(record => record.environment === state.environment),
-    pendingCount: () => state.records.filter(record => record.environment === 'live' && inFilter(statusOf(record), 'todo')).length,
+    state, load, autoSync, draftOf, statusOf, working, generate, accountReady, select, draftText, openClaims, visible, skip,
+    pendingCount: () => state.records.filter(record => record.environment === 'live' && isTodo(statusOf(record))).length,
+    draftable: () => visible().filter(record => needsDraft(statusOf(record))).length,
+    /** Rows of the current filter. An unsettled send comes first; the open conversation never disappears under the owner. */
+    rows() {
+      const list = visible().filter(record => state.filter === 'all' || record.id === state.selected || isTodo(statusOf(record)));
+      return [...list.filter(record => statusOf(record) === 'unknown'), ...list.filter(record => statusOf(record) !== 'unknown')];
+    },
+    current: () => visible().find(record => record.id === state.selected) || null,
     /** The conversation of one position, for the position detail. */
     forJob(job) {
       const record = state.records.find(item => item.environment === job.environment && item.jobUrl === job.url);
@@ -83,46 +137,47 @@ export function createInboxController({ callHost, render, latestBoss, browserRea
     },
 
     setFilter(filter) { change({ filter }); },
-    setEnvironment(environment) { change({ environment, error: '' }); },
+    setEnvironment(environment) { change({ environment, selected: null, error: '' }); },
     setMode(mode) { change({ mode }); },
-    toggleDrawer(id) { if (!state.open.delete(id)) state.open.add(id); render(); },
-    /** Make one conversation visible whatever the current filter hides. */
-    reveal(id, environment) { Object.assign(state, { environment, filter: 'all' }); state.open.add(id); },
-
+    toggleBasis(id) { if (!state.basis.delete(id)) state.basis.add(id); render(); },
+    /** Show one conversation from another page. */
+    reveal(id, environment) { state.environment = environment; return select(id); },
     /** Test data never stays selected behind the owner's back. */
-    leave() { if (state.environment !== 'live') change({ environment: 'live', error: '' }); },
+    leave() { if (state.environment !== 'live') change({ environment: 'live', selected: null, error: '' }); },
 
     refresh: () => operate('collect'),
-    sync: () => operate('syncDrafts'),
-    syncJob: job => operate('syncDrafts', { environment: job.environment, jobId: job.id }),
-    cancel() { if (state.runningId) callHost('conversations/cancelDrafting', { id: state.runningId }).catch(error => change({ error: error.message })); },
-    read: id => operate('read', { id }),
-    skip(id, skipped) { const record = findRecord(id); if (record) return operate('skip', { id, expectedRevision: record.revision, skipped }); },
+    draftAll: () => state.drafting ? undefined : draft({ operation: 'syncDrafts', id: null }),
+    syncJob: job => state.drafting ? undefined : draft({ operation: 'syncDrafts', id: null, payload: { environment: job.environment, jobId: job.id } }),
+    /** Stops the run shown for this conversation; one that only waits is taken back. */
+    cancel(id = null) {
+      if (id && state.queued?.id === id) { if (state.queued.said) state.says.set(id, state.queued.said); return change({ queued: null }); }
+      if (state.drafting) callHost('conversations/cancelDrafting', { id: state.drafting.runId }).catch(error => change({ error: error.message }));
+    },
 
-    draftText: draft => state.edits.get(draft.id) ?? draft.text,
+    sayOf: id => state.says.get(id) || '',
+    editSay(id, text) { state.says.set(id, text); },
+    /** Talk to the assistant about one draft. It never reaches the recruiter. */
+    say(id, text) {
+      const said = text.trim(), previous = draftOf(id); if (!said || !previous || working(id)) return;
+      if (state.says.get(id)?.trim() === said) state.says.delete(id);
+      const shown = draftText(previous);
+      return draft({ operation: 'say', id, said, payload: { text: said, ...(shown !== previous.text ? { draftText: shown } : {}) } });
+    },
+    remember: (conversationId, turnId) => operate('remember', { conversationId, turnId }).then(value => value && loadMaterials()),
+
     editDraft(draftId, text) { state.edits.set(draftId, text); },
+    /** The owner vouches for one flagged sentence, or takes it out. */
+    resolve(id, sentence, keep) { const draft = draftOf(id); if (draft) return operate('resolve', { id: draft.id, expectedRevision: draft.revision, sentence, keep, text: draftText(draft) }); },
+    canSend(record) { const draft = draftOf(record.id); return hasDraft(statusOf(record)) && !!draftText(draft).trim() && !openClaims(draft).length && accountReady(record); },
     /** One click sends one visible draft; Host rechecks the recipient and the latest message. */
-    send(id) {
-      const draft = draftOf(id), record = findRecord(id); if (!draft || !record) return;
-      const text = state.edits.get(draft.id) ?? draft.text;
-      if (statusOf(record) !== 'prepared' || !text.trim() || !accountReady(record)) return;
-      return operate('send', { id: draft.id, expectedRevision: draft.revision, text, confirmed: true });
+    async send(id) {
+      const draft = draftOf(id), record = findRecord(id); if (!draft || !record || !this.canSend(record)) return;
+      const value = await operate('send', { id: draft.id, expectedRevision: draft.revision, text: draftText(draft), confirmed: true });
+      if (value?.state !== 'success') return;
+      notify('已发送给' + record.descriptor.name, '查看', () => select(id));
+      // The sent message is seen in place before the next prepared draft opens.
+      setTimeout(() => { const next = state.selected === id && !state.busy && this.rows().find(item => item.id !== id && hasDraft(statusOf(item))); if (next) select(next.id); }, ADVANCE);
     },
     reconcile(id) { const draft = draftOf(id); if (draft) return operate('reconcile', { id: draft.id }); },
-
-    editNote(id, values) { Object.assign(noteOf(id), values); render(); },
-    async decide(id) {
-      const draft = draftOf(id), note = noteOf(id); if (!draft) return;
-      const saved = await operate('decide', { id: draft.id, expectedRevision: draft.revision, answer: note.answer, retain: note.retain, ...(note.retain ? { label: note.label } : {}), confirmed: true });
-      if (saved) return generate(draft.conversationId);
-    },
-    answerOf: (draftId, index) => state.answers.get(draftId + ':' + index) || '',
-    editAnswer(draftId, index, text) { state.answers.set(draftId + ':' + index, text); },
-    async supplement(id) {
-      const draft = draftOf(id); if (!draft) return;
-      const answers = (draft.basis.asks || []).map((_ask, index) => ({ index, answer: (state.answers.get(draft.id + ':' + index) || '').trim() })).filter(item => item.answer);
-      if (!answers.length) return change({ error: '请至少回答一项。' });
-      if (await operate('supplement', { id: draft.id, expectedRevision: draft.revision, answers, confirmed: true })) return generate(draft.conversationId);
-    },
   };
 }

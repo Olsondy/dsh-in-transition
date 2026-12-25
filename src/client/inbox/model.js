@@ -17,23 +17,41 @@ export function conversationStatus(record, draft) {
   // The owner may have answered on BOSS itself.
   if (record.previewOutgoing && last?.direction !== 'outgoing') return 'waiting';
   if (last?.direction === 'outgoing' && !['decision', 'success'].includes(draft?.state)) return 'waiting';
-  if (draft?.state === 'prepared' && draft.contextDigest !== record.contextDigest) return 'stale';
+  if (['prepared', 'decision'].includes(draft?.state) && draft.contextDigest !== record.contextDigest) return 'stale';
   if (draft?.state === 'success' && last?.direction === 'incoming' && JSON.stringify(lastIncoming(record.thread.messages)) !== JSON.stringify(lastIncoming(draft.basis.messages))) return 'pending';
   if (record.jobWithdrawn && record.jobWithdrawn === record.contextDigest && draft?.contextDigest !== record.contextDigest) return 'withdrawn';
+  // Drafts from before the assistant kept its text next to a question have nothing to show.
+  if (draft?.state === 'decision') return draft.claims || draft.text ? 'ask' : 'pending';
+  if (draft?.state === 'prepared' && draft.claims && draft.required.length) return 'ask';
   return draft?.state || 'pending';
 }
 
 export const isDone = status => ['success', 'skipped', 'ended'].includes(status);
+export const hasDraft = status => ['prepared', 'ask'].includes(status);
+export const isTodo = status => !isDone(status) && status !== 'waiting';
+/** What 「全部起草」 would work on. */
+export const needsDraft = status => ['pending', 'failed', 'stale'].includes(status);
 
-export const FILTERS = [['todo', '待处理'], ['ready', '草稿就绪'], ['decision', '需决定'], ['withdrawn', '岗位已下架'], ['done', '已发送 / 跳过'], ['all', '全部']];
+const LABELS = {
+  pending: ['新消息', 'info'], generating: ['正在起草', 'neutral'], prepared: ['有草稿', 'info'], ask: ['等你回答', 'warning'], stale: ['有新消息', 'warning'], failed: ['起草失败', 'warning'],
+  sending: ['正在发送', 'neutral'], unknown: ['结果待核对', 'warning'], blocked: ['待处理', 'warning'], withdrawn: ['岗位已下架', 'neutral'], waiting: ['等待对方', 'neutral'],
+  success: ['已发送', 'success'], skipped: ['不回复', 'neutral'], ended: ['机会已结束', 'neutral'],
+};
+/** @returns [label, tone] of a list row. */
+export const statusTag = (status, draft) => status === 'failed' && draft?.basis.stopped ? ['未起草', 'neutral'] : LABELS[status] || [status, 'neutral'];
 
-export const inFilter = (status, filter) => ({
-  all: true, todo: !isDone(status) && !['waiting', 'withdrawn'].includes(status), withdrawn: status === 'withdrawn', ready: status === 'prepared', decision: status === 'decision', done: isDone(status),
-}[filter]);
+/** Clock for today, otherwise the day. BOSS gives whole days for older messages. */
+export function messageLabel(record, now = new Date()) {
+  if (!record.messageAt) return record.previewTime || '';
+  const at = new Date(record.messageAt), day = value => new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime(), days = Math.round((day(now) - day(at)) / 86_400_000);
+  if (days <= 0) return at.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+  return days === 1 ? '昨天' : `${at.getMonth() + 1}月${at.getDate()}日`;
+}
 
-export const statusLabel = status => ({
-  pending: '待起草', waiting: '等待对方', generating: '正在起草', prepared: '草稿就绪', decision: '需本人决定', stale: '消息已变化', failed: '起草失败',
-  success: '已发送', skipped: '已跳过', ended: '机会已结束', unknown: '结果未知', sending: '发送中', blocked: '待处理', withdrawn: '岗位已下架',
-}[status] || status);
-
-export const statusTone = status => status === 'prepared' ? 'info' : status === 'success' ? 'success' : ['decision', 'unknown', 'stale', 'failed', 'blocked'].includes(status) ? 'warning' : 'neutral';
+/** The saved thread plus what only the list knows: a newer message, or an answer the owner sent on BOSS. */
+export function shownMessages(record, status) {
+  const messages = record.thread?.messages || [], preview = direction => [...messages, { direction, text: record.preview, time: record.previewTime || '' }];
+  if (!record.preview) return messages;
+  if (status === 'waiting' && messages.at(-1)?.direction !== 'outgoing') return preview('outgoing');
+  return !messages.length || record.previewChanged ? preview('incoming') : messages;
+}

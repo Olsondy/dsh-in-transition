@@ -43,7 +43,7 @@ function Entry({ online, group, entry }) {
 
 function Mapping({ online, records }) {
   const { source, mapping, busy } = online.state;
-  return <div className="panel-part stack">
+  return <div className="stack">
     <div className="row-wrap"><h4>{source.name}</h4><Tag tone={mapping.reviewed ? 'success' : 'warning'}>{mapping.reviewed ? '映射已核对' : '映射待核对'}</Tag><span className="sub">{sourceText(source, records)}</span></div>
     <Disclosure className="content-disclosure" summary="来源正文"><pre className="source-text">{source.text}</pre></Disclosure>
     <Disclosure className="content-disclosure" reveal={!mapping.reviewed} summary="字段映射"><div className="stack">
@@ -57,7 +57,7 @@ function Mapping({ online, records }) {
 
 function Observed({ online }) {
   const { observed: { snapshot }, deletions } = online.state;
-  return <Disclosure className="content-disclosure panel-part" summary={'平台当前内容' + (snapshot.readable ? '' : ' · 部分未核实')}><div className="stack">
+  return <Disclosure className="content-disclosure" summary={'平台当前内容' + (snapshot.readable ? '' : ' · 部分未核实')}><div className="stack">
     <dl className="facts">{Object.entries(snapshot.fields).map(([name, value]) => [<dt key={name}>{fieldLabel(name)}</dt>, <dd key={name + 'value'}>{value}</dd>])}</dl>
     {ENTRY_GROUPS.map(group => snapshot[group].map(entry => <div key={entry.id} className="stack-sm"><h4>{GROUPS[group]}</h4><p>{valueText(entry)}</p><Checkbox checked={deletions.some(item => item.group === group && item.targetId === entry.id)} onChange={on => online.requestDeletion(group, entry.id, on)}>请求移除此平台条目</Checkbox></div>))}
   </div></Disclosure>;

@@ -1,5 +1,6 @@
 import { ICONS } from '../icons.js';
 
-export function Icon({ name, size = 16 }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONS[name] }} />;
+export function Icon({ name, size = 16, strokeWidth = 1.7, ...rest }) {
+  const Glyph = ICONS[name];
+  return <Glyph size={size} strokeWidth={strokeWidth} aria-hidden="true" {...rest} />;
 }

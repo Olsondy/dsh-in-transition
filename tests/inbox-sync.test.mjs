@@ -63,7 +63,7 @@ test('a withdrawn position is left to the owner; an explicit reply or a later me
   const s = await fixture(t); assert.deepEqual((await s.batch()).rows.map(row => row.state), ['withdrawn', 'withdrawn']); assert.deepEqual(s.bases, []);
   const record = s.of(0); assert.equal(record.jobWithdrawn, record.contextDigest);
   const opened = s.opened.length; assert.deepEqual((await s.batch()).rows, []); assert.equal(s.opened.length, opened);
-  assert.equal((await s.draft(record.id)).rows[0].state, 'prepared'); assert.equal(s.bases[0].jobWithdrawn, true); assert.equal(s.bases[0].rewriteText, null);
+  assert.equal((await s.draft(record.id)).rows[0].state, 'prepared'); assert.equal(s.bases[0].jobWithdrawn, true); assert.equal(s.bases[0].currentDraft, '');
   s.rows[1].messages.push({ direction: 'incoming', text: '我们还有别的岗位', time: '12:00', failed: false }); s.rows[1].time = '12:00';
   assert.deepEqual((await s.batch()).rows.map(row => row.state), ['prepared']);
 });

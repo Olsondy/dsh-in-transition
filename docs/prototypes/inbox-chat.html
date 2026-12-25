@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>收件箱对话原型</title>
+<style>
+/* 颜色、圆角与阴影取自 DSH 0.2.1-rc.5 主题；正式界面直接引用 --dsw-* 变量 */
+:root{
+  color-scheme:light;
+  --canvas:#f9f9f9;--surface:#fff;--inset:#f5f6f7;--mine:#ebeef2;--hover:#f3f4f6;--selected:#e6e8eb;--thumb:#fff;--send:#4176e6;--send-hover:#3568d4;--tag:#0f111512;--rail:#f9fafb;--side:#f7f8f9;--side-2:#eff0f2;
+  --ink:#0f1115;--ink-2:#61666b;--edge:#0000001f;
+  --brand:#3563c9;--fill:#0f1115;--fill-hover:#353638;--on-fill:#fff;
+  --warn:#83560f;--warn-bg:#fef3e1;--ok:#19703c;--ok-bg:#e9f9ef;--info:#2f5fc4;--info-bg:#ecf1fc;
+  --rest:0 0 0 .5px #0000001f,0 3px 8px 0 #00000008,0 0 16px 0 #00000005;
+  --lift:0 0 0 .5px #0000001f,0 4px 16px 0 #00000008,0 0 24px 0 #00000008;
+}
+[data-theme=dark]{
+  color-scheme:dark;
+  --canvas:#1a1a1c;--surface:#232324;--inset:#353638;--mine:#43454a;--hover:#2c2c2e;--selected:#47484c;--thumb:#47484c;--send:#4176e6;--send-hover:#5686fe;--tag:#ffffff1a;--rail:#1b1b1c;--side:#2c2c2e;--side-2:#363739;
+  --ink:#f9fafb;--ink-2:#cfd3d6;--edge:#ffffff29;
+  --brand:#7aaaff;--fill:#f9fafb;--fill-hover:#ebeef2;--on-fill:#0f1115;
+  --warn:#f9c976;--warn-bg:#41321a;--ok:#8de0ac;--ok-bg:#1f3a2a;--info:#a5c5ff;--info-bg:#2b3850;
+  --rest:0 0 0 .5px #ffffff29;--lift:0 0 0 .5px #ffffff33,0 4px 16px 0 #0003;
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;display:grid;grid-template:auto minmax(0,1fr)/280px minmax(0,1fr);background:var(--canvas);color:var(--ink);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+h1,h2,h3,p,ul,blockquote{margin:0;padding:0}
+button,textarea,select{font:inherit;color:inherit;caret-color:var(--brand)}
+button{cursor:pointer;transition:background 150ms ease-out,color 150ms ease-out}
+button:disabled{cursor:not-allowed;opacity:.42}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+::selection{background:var(--brand);color:var(--surface)}
+a{color:var(--brand);text-underline-offset:3px}
+svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+.proto{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;padding:6px 28px;background:#22242a;color:#e6e8ee;font-size:12px}
+.proto label{display:flex;align-items:center;gap:8px}
+.proto select,.proto button{min-height:26px;padding:0 8px;border:1px solid #585c68;border-radius:6px;background:#30333b;color:#fff;font-size:12px}
+.proto :focus-visible{outline-color:#a9bcff}
+.proto button:first-of-type{margin-left:auto}
+
+.rail{padding:20px 16px;border-right:.5px solid var(--edge);background:var(--rail);color:var(--ink-2);font-size:13px}
+.rail p{padding:6px 12px;border-radius:8px}
+.rail .on{background:var(--mine);color:var(--ink)}
+.app{display:flex;flex-direction:column;min-width:0;min-height:0}
+.head{flex:none;padding:12px 28px 0;background:var(--surface)}
+.head-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;min-height:32px}
+.head h1{font-size:14px;font-weight:650}
+.status{display:flex;gap:16px;font-size:13px}
+.status span{display:flex;align-items:center;gap:8px}
+.status span::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.tabs{display:flex;gap:4px;margin:4px -12px 0;overflow-x:auto;scrollbar-width:none}
+.tabs span{flex:none;padding:9px 12px;border-bottom:2px solid transparent;color:var(--ink-2);font-size:13px;font-weight:500}
+.tabs .on{border-color:var(--ink);color:var(--ink);font-weight:600}
+.count{font-size:12px;font-weight:400;font-variant-numeric:tabular-nums}
+
+main{flex:1;min-height:0;width:100%;max-width:1436px;margin:0 auto;padding:20px 28px;display:flex;flex-direction:column;container:page/inline-size}
+.page-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.page-head>div{display:flex;align-items:center;gap:12px}
+.page-head h2{font-size:17px;font-weight:650;letter-spacing:-.015em}
+.muted{color:var(--ink-2);font-size:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:32px;padding:4px 12px;border:0;border-radius:6px;background:transparent;font-size:13px;font-weight:500;line-height:20px;white-space:nowrap}
+.btn:hover:not(:disabled){background:var(--inset)}
+.btn.soft{background:var(--inset)}
+.btn.soft:hover:not(:disabled){background:var(--side-2)}
+.btn.raised{background:var(--surface);box-shadow:var(--rest)}
+.btn.raised:hover:not(:disabled){background:var(--hover)}
+.btn.primary{background:var(--fill);color:var(--on-fill)}
+.btn.primary:hover:not(:disabled){background:var(--fill-hover)}
+.btn.icon{width:36px;min-height:36px;padding:0;color:var(--ink-2)}
+.btn.quiet{color:var(--ink-2)}
+.btn.link{min-height:24px;padding:0;color:var(--brand)}
+.btn.link:hover:not(:disabled){background:none;text-decoration:underline;text-underline-offset:3px}
+
+.island{border-radius:16px;background:var(--surface);box-shadow:var(--rest)}
+.chat{flex:1;min-height:0;display:grid;grid-template-columns:292px minmax(0,1fr);overflow:hidden}
+.side{display:flex;flex-direction:column;min-height:0;padding:12px;background:var(--side)}
+.seg{flex:none;display:flex;gap:2px;margin-bottom:8px;padding:2px;border-radius:8px;background:var(--side-2)}
+.seg button{flex:1;min-height:28px;border:0;border-radius:6px;background:none;color:var(--ink-2);font-size:13px}
+.seg [aria-pressed=true]{background:var(--thumb);box-shadow:var(--rest);color:var(--ink);font-weight:600}
+.list{position:relative;flex:1;min-height:0;margin:0 -12px -12px;padding:2px 12px 12px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
+.list ul{list-style:none}
+.list li+li{margin-top:2px}
+.glide{position:absolute;top:0;left:12px;right:12px;border-radius:12px;background:var(--side-2);opacity:0;pointer-events:none;transition:opacity 120ms ease-out}
+.glide.on{opacity:1}
+.glide.move{transition:transform 150ms cubic-bezier(.22,1,.36,1),height 150ms cubic-bezier(.22,1,.36,1),opacity 120ms ease-out}
+.row{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;width:100%;padding:10px 12px;border:0;border-radius:12px;background:none;text-align:left}
+.row[aria-current=true]{background:var(--selected)}
+.row:focus-visible{outline-offset:-2px}
+.row strong{font-weight:600}
+.row strong,.row .clip{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .clip{color:var(--ink-2);font-size:13px}
+.row .time{align-self:center;justify-self:end;color:var(--ink-2);font-size:12px;font-variant-numeric:tabular-nums}
+.tag{align-self:center;justify-self:end;padding:1px 8px;border-radius:999px;background:var(--tag);color:var(--ink-2);font-size:12px;font-weight:500;line-height:18px;white-space:nowrap}
+.tag.warn{background:var(--warn-bg);color:var(--warn)}.tag.info{background:var(--info-bg);color:var(--info)}.tag.ok{background:var(--ok-bg);color:var(--ok)}
+
+.pane{display:flex;flex-direction:column;min-width:0;min-height:0}
+.scroll{flex:1;min-height:0;overflow:auto;padding:0 24px 32px;scrollbar-width:thin;scrollbar-color:var(--edge) transparent;mask-image:linear-gradient(#000 calc(100% - 28px),transparent)}
+.flow{display:flex;flex-direction:column;gap:16px;max-width:780px;min-height:100%;margin:0 auto}
+
+.talk-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:8px;padding:16px 0 12px;background:var(--surface)}
+.talk-head>div{flex:1;min-width:0}
+.talk-head h3{font-size:14px;font-weight:600}
+.talk-head h3:focus{outline:none}
+.back{display:none}
+.msg{max-width:82%;align-self:flex-start}
+.msg p{padding:8px 14px;border-radius:14px;background:var(--inset);white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.mine{align-self:flex-end}.msg.mine p{background:var(--mine)}
+.msg .muted{display:block;margin-bottom:2px}.msg.mine .muted{text-align:right}
+.said{align-self:flex-end;max-width:82%;padding:0 4px;color:var(--ink-2);text-align:right;overflow-wrap:anywhere}
+.told{max-width:68ch;padding:0 4px;overflow-wrap:anywhere}
+.remember{align-self:flex-end;margin-top:-14px;padding:0 4px!important}
+.draft{align-self:flex-end;width:min(100%,640px)}
+.draft-body{padding:10px 16px 12px;border-radius:16px;background:var(--mine)}
+.draft label,.draft .label{display:block;color:var(--ink-2);font-size:12px}
+.draft textarea{display:block;width:100%;min-height:26px;padding:2px 0 0;border:0;outline:0;background:none;resize:none;field-sizing:content;line-height:1.7}
+.draft-body:has(textarea:focus){box-shadow:0 0 0 1.5px var(--brand)}
+.skeleton{display:grid;gap:12px;padding:10px 0 6px}
+.skeleton i{height:12px;border-radius:999px;background:var(--surface);animation:breathe 900ms ease-in-out infinite alternate}
+.skeleton i:last-child{width:62%}
+@keyframes breathe{to{opacity:.45}}
+.check{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin-top:8px;padding:8px 8px 8px 16px;border-radius:12px;background:var(--warn-bg);color:var(--warn);font-size:13px}
+.check p{flex:1 1 220px}
+.check .btn{min-height:28px;background:var(--surface);color:var(--ink)}
+.draft-foot{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:8px}
+
+.quotes{list-style:none;font-size:13px}
+.quotes li+li{margin-top:12px}
+.quotes span{color:var(--ink-2);font-size:12px}
+.draft .quotes{margin-top:8px;padding:12px 16px;border-radius:12px;background:var(--inset)}
+.notice{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:12px 12px 12px 16px;border-radius:16px;background:var(--inset)}
+.notice p{flex:1 1 260px}
+details{color:var(--ink-2);font-size:13px}
+summary{width:fit-content;margin-left:auto;cursor:pointer}
+details p{padding:2px 0}
+
+.ask{flex:none;padding:0 24px 20px}
+.ask form{max-width:780px;margin:0 auto;padding:14px 12px 10px 20px;border-radius:28px;background:var(--surface);box-shadow:var(--lift);cursor:text}
+.ask textarea{display:block;width:100%;min-height:26px;max-height:140px;padding:0;border:0;outline:0;background:none;resize:none;field-sizing:content;line-height:26px;font-size:15px}
+textarea::placeholder{color:var(--ink-2);opacity:1}
+.tools{display:flex;align-items:center;gap:8px;margin:10px 0 0 -10px}
+.tools .btn{border-radius:999px}
+.tools .btn.icon{width:34px;min-height:34px;margin-left:auto;background:var(--send);color:#fff}
+.tools .btn.icon:hover{background:var(--send-hover)}
+.tools .btn.icon svg{stroke-width:2}
+.ask form:has(textarea:placeholder-shown) .go{background:var(--send);opacity:.4;cursor:default}
+
+.empty{margin:auto;padding:32px;color:var(--ink-2);text-align:center}
+.toast{position:fixed;left:50%;bottom:24px;translate:-50% 0;display:flex;align-items:center;gap:12px;padding:8px 16px;border-radius:8px;background:var(--fill);color:var(--on-fill);font-size:13px;box-shadow:0 8px 24px rgb(0 0 0/18%)}
+.toast .btn{min-height:24px;padding:0;color:inherit;text-decoration:underline;text-underline-offset:3px}
+.toast .btn:hover{background:none}
+
+@container page (max-width:760px){
+  .chat{grid-template-columns:minmax(0,1fr)}
+  .chat[data-view=list] .pane,.chat[data-view=pane] .side{display:none}
+  .back{display:inline-flex}
+  .scroll{padding-inline:16px}.ask{padding:0 12px 12px}.talk-head{margin-left:-8px}
+}
+@media(max-width:900px){body{grid-template-columns:minmax(0,1fr)}.rail{display:none}}
+@media(max-width:700px){
+  .proto,.head{padding-inline:16px}main{padding:8px 16px 16px}
+}
+@media(pointer:coarse){.btn,.seg button{min-height:40px}.btn.icon,.tools .btn.icon{width:40px;min-height:40px}textarea{font-size:16px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="proto" role="region" aria-label="原型控制">
+  <label>原型 · 情形 <select id="scene"></select></label>
+  <button type="button" id="theme">切换深浅色</button><button type="button" id="reset">重置</button>
+</div>
+<aside class="rail" aria-hidden="true"><p>插件</p><p>自动化任务</p><p class="on">求职工作台</p></aside>
+<div class="app">
+<header class="head">
+  <div class="head-top"><h1>求职工作台</h1><div class="status"><span>Ego 连接已验证</span><span>BOSS 直聘 已读取</span></div></div>
+  <div class="tabs" aria-hidden="true"><span>今日推进</span><span>岗位与投递</span><span class="on">沟通收件箱 <b class="count" id="tab-count"></b></span><span>面试与复盘</span><span>计划与任务</span><span>平台与规则</span></div>
+</header>
+<main>
+  <div class="page-head">
+    <div><h2>沟通收件箱</h2><span class="muted" id="synced">18:13 已同步</span></div>
+    <div><button class="btn icon" id="refresh" aria-label="读取 BOSS 最新消息" title="读取 BOSS 最新消息"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg></button><button class="btn raised" id="all"></button></div>
+  </div>
+  <div class="chat island" id="chat" data-view="list">
+    <nav class="side" aria-label="对话列表"><div class="seg" id="seg"></div><div class="list" id="rows"><div class="glide" id="glide"></div><ul id="list"></ul></div></nav>
+    <section class="pane" id="pane" aria-label="当前对话"></section>
+  </div>
+</main>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+<script>
+// 交互原型：回复、来源与延时均为预设，不读取平台、不调用模型、不发送。
+const RESUME='BOSS 在线简历', JD='岗位描述';
+const seed=()=>[
+ {id:'wu',scene:'点开新消息，自动起草',name:'吴先生',title:'技术经理',company:'青禾数智',job:'AI 应用开发工程师',salary:'25-35K',time:'18:02',state:'new',
+  thread:[['in','你好，刚刚看了你的简历，觉得挺适合我们的岗位，不知道方不方便聊一聊？','18:02']],
+  draft:'您好，方便的。看到岗位既做 Agent 产品，也负责内部工具落地，这两块我都做过一些。想先了解一下，目前团队更侧重哪一边？',
+  short:'您好，方便的。想先了解一下，团队目前更侧重 Agent 产品还是内部工具？',
+  alt:'您好，可以聊。Agent 产品和内部工具落地我都参与过，想听听你们这个岗位目前最需要解决的是哪类问题？',
+  basis:[[RESUME,'负责内部 Agent 平台与工具接入'],[JD,'参与 AI Agent 产品研发，并推动内部工具落地']]},
+ {id:'lin',scene:'需要本人回答时间',name:'林女士',title:'HRBP',company:'云阶软件',job:'全栈工程师',salary:'22-32K',time:'17:46',state:'ask',
+  thread:[['in','你好，简历通过初筛了。','17:40'],['out','您好，谢谢告知，期待进一步交流。','17:43'],['in','那我们约个线上面试吧，这周什么时候方便？大概 45 分钟','17:46']],
+  tell:['对方想约这周的线上面试，约 45 分钟。你哪天方便？'],
+  draft:'您好，线上面试没问题。我确认一下这周的时间，稍后回复您。',
+  answer:a=>`您好，线上面试没问题。我${a}方便，您看这个时间可以吗？`,
+  short:a=>a?`您好，可以的，我${a}方便。`:'您好，没问题，时间我稍后回复您。',
+  alt:a=>a?`您好，谢谢安排。${a}我都可以，麻烦您定个具体时间。`:'您好，谢谢安排，线上可以。我看一下这周的时间再跟您确认。',
+  hint:'回答助手，例如：周三下午两点以后',basis:[[JD,'支持线上面试']]},
+ {id:'zhou',scene:'自动起草，并向你提问',name:'周先生',title:'研发负责人',company:'衡石科技',job:'AI 测试平台开发',salary:'28-40K',time:'17:31',state:'new',
+  thread:[['in','我们在做 AI 自动化测试平台，JD 里提到的 Playwright 你有实际用过吗？','17:31']],
+  tell:['对方问你有没有实际用过 Playwright，资料里没有写。用过的话做过什么？'],after:'ask',
+  draft:'您好，看了岗位，我对 AI 自动化测试平台这个方向很感兴趣。平台目前主要覆盖哪些业务的测试场景？',
+  answer:a=>`您好，Playwright ${a}。也想了解一下，平台目前主要覆盖哪些业务的测试场景？`,
+  short:a=>a?`您好，Playwright ${a}。平台主要测哪些业务？`:'您好，对这个方向很感兴趣。平台主要测哪些业务？',
+  alt:a=>a?`您好，${a}，用的就是 Playwright。你们平台现在更多是测 Web 还是客户端？`:'您好，这个方向正好是我想做的。你们平台现在更多是测 Web 还是客户端？',
+  remember:true,hint:'回答助手，例如：用过，给后台系统写过端到端测试',basis:[[JD,'熟悉 Playwright 等自动化测试框架']]},
+ {id:'he',scene:'草稿里有一句没有来源',name:'何女士',title:'招聘专员',company:'山岚网络',job:'后端开发工程师',salary:'20-30K',time:'16:58',state:'ask',
+  thread:[['in','您好，请问目前还在看机会吗？','16:58']],
+  draft:'您好，还在看机会。我目前已经离职，可以随时沟通。方便介绍一下团队现在的主要业务吗？',claim:'我目前已经离职',
+  without:'您好，还在看机会。方便介绍一下团队现在的主要业务吗？',short:'您好，还在看机会。方便介绍一下团队业务吗？',alt:'您好，在看的。想先了解一下这个岗位主要负责哪块业务？',basis:[[RESUME,'后端服务开发']]},
+ {id:'xu',scene:'发送时对方又来新消息',name:'许先生',title:'CTO',company:'知行工场',job:'AI 全栈开发',salary:'30-45K',time:'16:20',state:'ready',
+  thread:[['in','你做过的项目方便介绍一下吗？','16:20']],
+  draft:'您好，最近主要做内部 Agent 平台，负责工具接入和前后端开发。您更想了解架构部分，还是落地过程？',short:'您好，最近主要做内部 Agent 平台，负责工具接入和前后端开发。',alt:'您好，可以的。我最近在做内部 Agent 平台，从工具接入到前后端都有参与，您想先听哪部分？',
+  stale:'对了，我们更关心前端这块的经验','redraft':'您好，前端这块我负责 Agent 平台的控制台，用 React 做了会话和工具配置界面。您那边前端主要是哪类产品？',
+  basis:[[RESUME,'负责内部 Agent 平台与工具接入，使用 React 开发控制台']]},
+ {id:'song',scene:'发送结果没有确认',name:'宋女士',title:'HR',company:'拾光互动',job:'Node.js 开发',salary:'18-28K',time:'15:12',state:'unknown',
+  thread:[['in','可以发一下你的作品链接吗？','15:10']],draft:'您好，作品链接我整理后发您。'},
+ {id:'gao',scene:'岗位已下架',name:'高先生',title:'招聘经理',company:'北辰互联',job:'平台工程师',salary:'25-35K',time:'14:40',state:'closed',
+  thread:[['in','你好，在考虑机会吗？','14:40']],draft:'您好，在看机会的。看到这个岗位好像已经下架，请问还在招吗，或者有没有类似的岗位？',short:'您好，在看的。这个岗位还在招吗？',alt:'您好，在考虑的。页面显示岗位已下架，想问下是招满了，还是有其他类似的岗位？',basis:[]},
+ {id:'meng',scene:'起草失败',name:'孟女士',title:'HR',company:'远川智能',job:'AI 工程师',salary:'25-40K',time:'13:05',state:'failed',
+  thread:[['in','我们这边主要做企业知识库，感兴趣吗？','13:05']],draft:'您好，感兴趣的。知识库目前是面向企业客户交付，还是内部使用？',short:'您好，感兴趣。是面向客户还是内部使用？',alt:'您好，这个方向我有兴趣。你们的知识库现在主要服务哪类企业？',basis:[[JD,'企业知识库产品研发']]},
+ {id:'tan',scene:'等待对方回复',name:'谭先生',title:'技术总监',company:'星屿科技',job:'全栈开发',salary:'25-35K',time:'昨天',state:'waiting',
+  thread:[['in','方便说下现在的技术栈吗？','昨天 15:20'],['out','您好，主要是 TypeScript、React 和 Node.js。','昨天 15:32']]},
+].map(c=>({turns:[],...c,turns:c.tell&&c.state!=='new'?c.tell.map(t=>['told',t]):[]}));
+
+const LABEL={ready:['有草稿','info'],ask:['等你回答','warn'],new:['新消息','info'],working:['正在起草',''],stopped:['未起草',''],stale:['有新消息','warn'],sending:['正在发送',''],unknown:['结果待核对','warn'],closed:['岗位已下架',''],failed:['起草失败','warn'],waiting:['等待对方',''],sent:['已发送','ok'],skipped:['不回复','']};
+const TODO=['unknown','ready','ask','stale','new','working','stopped','sending','failed','closed'];
+const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let data=seed(), sel=null, filter='todo', epoch=0, batch=null, toastTimer;
+const get=id=>data.find(c=>c.id===id), current=()=>get(sel), todo=c=>TODO.includes(c.state);
+const wait=(ms,fn)=>{const e=epoch;setTimeout(()=>{if(e===epoch)fn()},ms)};
+
+function renderList(){
+  const n=data.filter(todo).length;$('tab-count').textContent=n||'';
+  $('seg').innerHTML=[['todo','待回复',n],['all','全部',data.length]].map(([v,l,k])=>`<button type="button" data-filter="${v}" aria-pressed="${filter===v}">${l} <span class="count">${k}</span></button>`).join('');
+  const rows=data.filter(c=>filter==='all'||todo(c)||c.id===sel).map((c,i)=>[c,i]).sort((a,b)=>(rank(a[0])-rank(b[0]))||a[1]-b[1]).map(x=>x[0]);
+  $('list').innerHTML=rows.map(c=>{const [l,t]=LABEL[c.state];return `<li><button type="button" class="row" data-id="${c.id}" aria-current="${c.id===sel}"><strong>${esc(c.name)} · ${esc(c.company)}</strong><span class="time">${c.time}</span><span class="clip">${esc(c.thread.at(-1)[1])}</span><span class="tag ${t}">${l}</span></button></li>`}).join('')||'<li class="empty">都处理完了</li>';
+  if(mouse)glide(document.elementFromPoint(...mouse));
+  const left=data.filter(c=>['new','failed','stopped'].includes(c.state)).length;
+  $('all').textContent=batch?'停止起草':left?`全部起草 ${left}`:'全部起草';$('all').disabled=!batch&&!left;
+}
+// 悬停底色只有一块，在各行之间滑动；从列表外进入时直接出现在当前行。
+let mouse=null;
+function glide(target){
+  const g=$('glide'),row=target?.closest?.('#list .row');
+  if(!row){if(!target?.closest?.('#list'))g.classList.remove('on','move');return}
+  g.classList.toggle('move',g.classList.contains('on'));
+  g.style.transform=`translateY(${row.offsetTop}px)`;g.style.height=row.offsetHeight+'px';
+  g.classList.add('on');
+}
+const rank=c=>c.state==='unknown'?0:1;
+
+const icon=d=>`<svg viewBox="0 0 24 24">${d}</svg>`;
+const quotes=c=>`<ul class="quotes">${c.basis.map(([k,v])=>`<li><span>${k}</span><br>「${esc(v)}」</li>`).join('')}</ul>`;
+function renderPane(scroll=true){
+  const c=current(),p=$('pane');$('chat').dataset.view=c?'pane':'list';
+  if(!c){p.innerHTML='<p class="empty">选择一个对话</p>';return}
+  const old=$('say')?.dataset.id===c.id?$('say').value:'';
+  const live=['ready','ask'].includes(c.state), working=c.state==='working', done=['sent','waiting','skipped'].includes(c.state);
+  const msgs=c.thread.map(([d,t,at])=>`<div class="msg ${d==='out'?'mine':''}"><span class="muted">${d==='out'?'我':esc(c.name)} · ${at}</span><p>${esc(t)}</p></div>`).join('');
+  const turns=c.turns.map(([k,t,x],i)=>k==='said'?`<p class="said"><span class="sr">我对助手说：</span>${esc(t)}</p>`+(x?`<button class="btn link remember" data-act="remember" data-i="${i}" ${x==='done'?'disabled':''}>${x==='done'?'已记住':'记住，以后直接用'}</button>`:''):`<p class="told"><span class="sr">助手：</span>${esc(t)}</p>`).join('');
+  const note=(t,b='')=>`<div class="notice"><p>${t}</p>${b}</div>`;
+  const skip='<button class="btn quiet" data-act="skip">不回复</button>';
+  const button=(a,l)=>`<button class="btn primary" data-act="${a}">${l}</button>`;
+  const work=live?draftCard(c):working?`<div class="draft" role="status"><div class="draft-body"><span class="label">${c.phase}</span><div class="skeleton"><i></i><i></i></div></div></div>`:({
+    sending:()=>note('正在发送…'),
+    skipped:()=>note('已设为不回复。','<button class="btn" data-act="restore">恢复</button>'),
+    stopped:()=>note('已停止起草。',skip+button('draft','继续起草')),
+    unknown:()=>note(`「${esc(c.draft)}」<br>没有读到发送结果，可能已经发出。`,button('verify','去 BOSS 核对')),
+    closed:()=>note('这个岗位已在 BOSS 下架。',skip+button('draft','仍要回复')),
+    failed:()=>note('起草超时，没有写出草稿。',skip+button('draft','重新起草')),
+    stale:()=>note('对方又发来消息，刚才的草稿没有发出。',skip+button('redraft','按新消息重写')),
+  }[c.state]?.()||'');
+  const priv=done?(c.turns.length?`<details><summary>起草过程</summary>${turns}</details>`:'')+work:turns+work;
+  p.innerHTML=`<div class="scroll" id="scroll"><div class="flow"><div class="talk-head"><button class="btn icon back" data-act="back" aria-label="返回对话列表">${icon('<path d="m15 18-6-6 6-6"/>')}</button><div><h3 tabindex="-1">${esc(c.name)} · ${esc(c.title)}</h3><p class="muted">${esc(c.company)} · ${esc(c.job)} · ${c.salary}</p></div></div>${msgs}${priv}</div></div>
+  ${live||working?`<div class="ask"><form id="form"><textarea id="say" data-id="${c.id}" rows="1" aria-label="告诉助手（不会发给对方）" placeholder="${esc(c.state==='ask'&&c.hint||'告诉助手怎么改')}">${esc(old)}</textarea><div class="tools">${['短一点','换个说法'].map(t=>`<button type="button" class="btn soft" data-quick="${t}" ${working?'disabled':''}>${t}</button>`).join('')}${working?`<button type="button" class="btn icon" data-act="stop" aria-label="停止起草" title="停止起草">${icon('<rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/>')}</button>`:`<button class="btn icon go" aria-label="告诉助手">${icon('<path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z"/><path d="M20.7 3.3 9.34 14.66"/>')}</button>`}</div></form></div>`:''}`;
+  if(scroll){const s=$('scroll');s.scrollTop=s.scrollHeight}
+}
+function draftCard(c){
+  const flagged=c.claim&&c.draft.includes(c.claim);
+  return `<div class="draft"><div class="draft-body"><label for="draft">回复草稿</label><textarea id="draft" rows="1">${esc(c.draft)}</textarea></div>
+  ${flagged?`<div class="check"><p>「${esc(c.claim)}」资料里没有写</p><button class="btn" data-act="keep">属实，保留</button><button class="btn" data-act="drop">去掉</button></div>`:''}
+  <div class="draft-foot">${c.basis?.length?`<button class="btn quiet" data-act="basis" aria-expanded="${!!c.open}">依据</button>`:''}<button class="btn quiet" data-act="skip">不回复</button><button class="btn primary" data-act="send" title="发出后无法撤回" aria-description="发出后无法撤回" ${flagged||!c.draft.trim()?'disabled':''}>发送给${esc(c.name)}</button></div>
+  ${c.open?quotes(c):''}</div>`;
+}
+const render=()=>{renderList();renderPane()};
+const update=c=>{renderList();if(c.id===sel)renderPane()};
+
+function draft(c,then){
+  const run=c.run=(c.run||0)+1,alive=()=>c.run===run&&c.state==='working';
+  c.back='stopped';c.phase='正在读取对话';c.state='working';update(c);
+  wait(1000,()=>{if(!alive())return;c.phase='正在起草';update(c);
+    wait(1600,()=>{if(!alive())return;c.state=c.after||'ready';if(c.after)c.turns.push(...c.tell.map(t=>['told',t]));update(c);then?.()})});
+}
+function open(id,focus=true){
+  sel=id;const c=current();$('scene').value=id;
+  if(c.state==='new'&&!batch)draft(c);
+  render();if(focus)$('pane').querySelector('h3').focus();
+}
+function toast(html){clearTimeout(toastTimer);$('toast').innerHTML=html;$('toast').hidden=false;toastTimer=setTimeout(()=>$('toast').hidden=true,5000)}
+const clock=()=>new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});
+function next(from){const c=data.find(x=>x.state==='ready'&&x.id!==from);if(c)open(c.id)}
+
+function say(c,text){
+  const before=c.state,run=c.run=(c.run||0)+1;
+  c.turns.push(['said',text]);c.back=before;c.phase='正在修改';c.state='working';update(c);
+  wait(1300,()=>{
+    if(c.run!==run||c.state!=='working')return;
+    const pick=/短|精简|简单/.test(text)?c.short:/换|改写|重写/.test(text)?c.alt:null;
+    const value=typeof pick==='function'?pick(c.ans):pick;
+    if(value){c.draft=value;c.state=before==='ask'&&(c.claim?value.includes(c.claim):!c.ans)?'ask':'ready'}
+    else if(before==='ask'&&c.answer){c.ans=text.replace(/[。.!！]+$/,'').replace(/^我/,'');c.draft=c.answer(c.ans);c.state='ready';if(c.remember)c.turns.at(-1)[2]='offer'}
+    else{c.turns.push(['told','原型只演示「短一点」「换个说法」和回答助手的问题，草稿没有改动。']);c.state=before}
+    update(c);
+  });
+}
+const act={
+  back(){sel=null;render()},
+  basis(c){c.open=!c.open;renderPane(false)},
+  draft(c){draft(c)},
+  stop(c){c.state=c.back;if(c.back!=='stopped')c.turns.pop();batch=null;update(c)},
+  redraft(c){c.draft=c.redraft;draft(c)},
+  keep(c){c.claim=null;c.state='ready';c.turns=[];update(c)},
+  drop(c){c.draft=c.draft.includes(c.claim)&&c.without||c.draft;c.claim=null;c.state='ready';c.turns=[];update(c)},
+  remember(c,b){c.turns[b.dataset.i][2]='done';renderPane(false)},
+  skip(c){c.prev=c.state;c.state='skipped';update(c);toast(`${esc(c.name)}已设为不回复 <button class="btn" data-restore="${c.id}">撤销</button>`)},
+  restore(c){c.state=c.prev==='working'?'stopped':c.prev||'ready';update(c)},
+  verify(c){c.state='sending';update(c);wait(900,()=>{c.state='sent';c.thread.push(['out',c.draft,'15:12']);update(c);toast('已在 BOSS 找到这条消息')})},
+  send(c){
+    const text=c.draft;c.state='sending';update(c);
+    wait(1100,()=>{
+      if(c.stale){c.thread.push(['in',c.stale,clock()]);c.stale=null;c.state='stale';return update(c)}
+      c.thread.push(['out',text,clock()]);c.state='sent';update(c);
+      toast(`已发送给${esc(c.name)} <button class="btn" data-open="${c.id}">查看</button>`);
+      if(sel===c.id)wait(900,()=>{if(sel===c.id)next(c.id)});
+    });
+  },
+};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.quick)say(current(),b.dataset.quick);
+  else if(b.dataset.act)act[b.dataset.act](current(),b);
+  else if(b.dataset.filter){filter=b.dataset.filter;renderList()}
+  else if(b.dataset.id)open(b.dataset.id);
+  else if(b.dataset.open){open(b.dataset.open);$('toast').hidden=true}
+  else if(b.dataset.restore){const c=get(b.dataset.restore);if(c.state==='skipped')act.restore(c);$('toast').hidden=true}
+});
+$('rows').addEventListener('pointerover',e=>{if(e.pointerType==='mouse'){mouse=[e.clientX,e.clientY];glide(e.target)}});
+$('rows').addEventListener('pointermove',e=>{if(e.pointerType==='mouse')mouse=[e.clientX,e.clientY]});
+$('rows').addEventListener('pointerleave',()=>{mouse=null;glide(null)});
+document.addEventListener('input',e=>{
+  if(e.target.id!=='draft')return;const c=current();c.draft=e.target.value;
+  const card=e.target.closest('.draft'),flagged=c.claim&&c.draft.includes(c.claim);
+  card.querySelector('.check')?.toggleAttribute('hidden',!flagged);card.querySelector('[data-act=send]').disabled=!!flagged||!c.draft.trim();
+});
+document.addEventListener('submit',e=>{e.preventDefault();const t=$('say').value.trim();if(!t||current().state==='working')return;$('say').value='';say(current(),t);$('say')?.focus()});
+document.addEventListener('keydown',e=>{if(e.target.id==='say'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();e.target.form.requestSubmit()}});
+$('all').onclick=()=>{
+  if(batch){data.filter(c=>c.state==='working').forEach(c=>c.state='new');batch=null;return render()}
+  batch=data.filter(c=>['new','failed','stopped'].includes(c.state));
+  const step=()=>{if(!batch)return;const c=batch.shift();if(!c){batch=null;return renderList()}draft(c,step)};step();
+};
+$('refresh').onclick=()=>{$('synced').textContent='正在读取…';wait(900,()=>$('synced').textContent=clock()+' 已同步')};
+$('scene').innerHTML=data.map(c=>`<option value="${c.id}">${c.scene}</option>`).join('');
+$('scene').onchange=e=>open(e.target.value,false);
+$('theme').onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'':'dark'};
+$('reset').onclick=()=>{epoch++;data=seed();batch=null;filter='todo';sel=null;$('toast').hidden=true;$('synced').textContent='18:13 已同步';start()};
+function start(){if(innerWidth>820)open('wu',false);else render()}
+document.addEventListener('pointerdown',e=>{if(e.target.matches('#form,.tools')){e.preventDefault();$('say').focus()}});
+start();
+</script>
+</body>
+</html>

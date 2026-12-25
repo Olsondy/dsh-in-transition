@@ -52,7 +52,7 @@ function Plans({ plans, uploads }) {
 
 function TaskForm({ tasks, records }) {
   const { state } = tasks;
-  return <div className="surface-pad stack panel-form">
+  return <div className="surface-pad stack">
     <div className="field-grid">
       <Field label="验证情形"><Select aria-label="受控验证情形" value={state.mode} onChange={mode => tasks.edit({ mode })} options={SITUATIONS} /></Field>
       <Field label="规则依据"><Select aria-label="受控任务规则依据" value={state.planId} onChange={planId => tasks.edit({ planId })} options={[['', '当前全局规则'], ...records.map(plan => [plan.id, plan.name])]} /></Field>

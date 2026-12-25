@@ -1,4 +1,4 @@
-/* Shared controls. Type 12/13/14/17, spacing 4/8/12/16/20/24, radii 6/10/pill. */
+/* Shared controls. Type 12/13/14/17, spacing 4/8/12/16/20/24, radii 6/12/16/pill. */
 .jw-button {
   display: inline-flex; align-items: center; justify-content: center; gap: 4px;
   box-sizing: border-box; min-height: 32px; padding: 4px 12px;
@@ -13,6 +13,8 @@
 .jw-button.primary { background: var(--dsw-alias-button-primary-fill); color: var(--dsw-alias-label-primary-foreground); }
 .jw-button.primary:hover:not(:disabled) { background: var(--dsw-alias-button-primary-hover); }
 .jw-button.outline { border-color: var(--dsw-alias-border-l3); }
+.jw-button.soft { border-color: transparent; background: var(--dsw-alias-bg-module-platform); }
+.jw-button.raised { border-color: transparent; background: var(--dsw-alias-bg-layer-1); box-shadow: var(--dsw-elevation-panel); }
 .jw-button.outline:hover:not(:disabled), .jw-button.ghost:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); }
 .jw-button.outline:active:not(:disabled), .jw-button.ghost:active:not(:disabled), .jw-button[aria-expanded="true"] { background: var(--dsw-alias-interactive-bg-active); }
 .jw-button.link { min-height: 0; padding: 0; border: 0; color: var(--dsw-alias-brand-primary); text-align: left; }
@@ -66,7 +68,7 @@
 .jw-select[aria-expanded="true"] { border-color: var(--dsw-alias-state-business-primary); }
 .jw-menu {
   position: fixed; inset: auto; box-sizing: border-box; max-width: min(420px, calc(100vw - 24px)); margin: 0; padding: 4px; overflow-y: auto;
-  border: 1px solid var(--dsw-alias-border-l3); border-radius: 10px; background: var(--dsw-alias-bg-layer-3); color: var(--dsw-alias-label-primary);
+  border: 1px solid var(--dsw-alias-border-l3); border-radius: var(--jw-r-row); background: var(--dsw-alias-bg-layer-3); color: var(--dsw-alias-label-primary);
   box-shadow: 0 8px 24px rgb(0 0 0 / 12%); scrollbar-color: var(--dsw-alias-border-l3) transparent;
 }
 .jw-menu [role="option"] { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; padding: 4px 8px; border-radius: var(--jw-r-control); font-size: 13px; line-height: 20px; cursor: pointer; }
@@ -80,23 +82,25 @@
   background: var(--dsw-alias-bg-layer-3); color: var(--dsw-alias-label-primary); font-size: 13px; font-weight: 400; line-height: 1.6; text-align: left; overflow-wrap: anywhere; box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
 }
 
+.jw-toast { position: fixed; bottom: 24px; left: 50%; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 8px 16px; border-radius: 8px; translate: -50% 0; background: var(--dsw-alias-button-primary-fill); color: var(--dsw-alias-label-primary-foreground); font-size: 13px; box-shadow: 0 8px 24px rgb(0 0 0 / 18%); }
+.jw-toast button { padding: 0; border: 0; background: transparent; text-decoration: underline; text-underline-offset: 3px; }
+.jw-toast button:focus-visible { outline-color: currentColor; }
+
 .page-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 20px; min-height: 32px; margin-bottom: 16px; }
 .page-title { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; min-width: 0; }
 .page-title h2 { font-size: 17px; font-weight: 650; letter-spacing: -.015em; line-height: 1.35; }
-.panel-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; min-height: 52px; padding: 8px 20px; border-bottom: 1px solid var(--jw-border-divider); }
+.panel-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; min-height: 52px; padding: 12px 20px 8px; }
 .panel-head > .row-wrap:first-child { gap: 4px; }
-.panel-single .panel-head { border-bottom: 0; }
 .panel-note { padding: 12px 20px 0; font-size: 13px; }
-.panel-part { padding-top: 16px; border-top: 1px solid var(--jw-border-divider); }
-.panel-foot { padding: 4px 20px 8px; border-top: 1px solid var(--jw-border-divider); }
+.panel-foot { padding: 4px 20px 8px; }
 .panel-foot .item-row { padding-inline: 0; }
-.panel-tools { padding: 12px 20px; border-bottom: 1px solid var(--jw-border-divider); }
+.panel-tools { padding: 12px 20px; }
 .panel-tools .jw-segmented { width: fit-content; max-width: 100%; }
-.panel-form { border-bottom: 1px solid var(--jw-border-divider); }
 
 .item-list { list-style: none; }
 .item-row { display: flex; align-items: center; gap: 16px; padding: 12px 20px; }
-.item-list > li + li { border-top: 1px solid var(--jw-border-divider); }
+.surface.item-list { padding: 4px; }
+.surface.item-list > .item-row { padding: 10px 16px; }
 .empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 40px 20px; color: var(--dsw-alias-label-secondary); text-align: center; }
 .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
 .field-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -119,7 +123,7 @@ details[open] > summary > svg { transform: none; }
 .page-extra > details > summary { width: fit-content; min-height: 28px; padding: 4px 0; color: var(--dsw-alias-label-secondary); font-size: 13px; line-height: 20px; }
 .page-extra > details > .surface { margin-top: 8px; }
 
-.banner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; min-height: 48px; margin-bottom: 16px; padding: 8px 12px 8px 16px; border: 1px solid var(--jw-border-card); border-radius: var(--jw-r-surface); background: var(--dsw-alias-bg-layer-1); font-size: 13px; }
+.banner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; min-height: 48px; margin-bottom: 16px; padding: 8px 12px 8px 16px; border-radius: var(--jw-r-surface); background: var(--dsw-alias-bg-layer-1); box-shadow: var(--dsw-elevation-panel); font-size: 13px; }
 .banner-main { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; overflow-wrap: anywhere; }
 .banner.warn .dot { background: var(--dsw-alias-state-warn-primary); }
 .banner.info .dot { background: var(--dsw-alias-brand-primary); }

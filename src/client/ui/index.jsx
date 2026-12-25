@@ -26,6 +26,7 @@ import { forwardRef, useEffect, useReducer, useRef, useState } from 'react';
 import { Icon } from './Icon.jsx';
 
 export { Icon };
+export { GlideList } from './GlideList.jsx';
 export { Hint } from './Hint.jsx';
 export { Select } from './Select.jsx';
 
@@ -59,8 +60,8 @@ export function Field({ label, className, children }) {
 }
 
 /** Icon-only button; the label is its accessible name and tooltip. */
-export function IconButton({ label, ...rest }) {
-  return <Button variant="ghost" className="icon" aria-label={label} title={label} {...rest} />;
+export function IconButton({ label, className, ...rest }) {
+  return <Button variant="ghost" className={cx('icon', className)} aria-label={label} title={label} {...rest} />;
 }
 
 /** Title row shared by all sections. `meta` sits beside the title, children are the page actions. */
@@ -108,6 +109,11 @@ export function Banner({ tone = 'warn', role = 'status', action, children, onClo
     <span className="banner-main"><span className="dot banner-dot" /><span>{children}</span></span>
     {action}{onClose && <IconButton icon="close" size="sm" label="关闭提示" onClick={onClose} />}
   </div>;
+}
+
+/** A finished action, with at most one way back. Floats, so it never moves what the owner is reading. */
+export function Toast({ label, onAction, children }) {
+  return <div className="jw-toast" role="status"><span>{children}</span>{label && <button type="button" onClick={onAction}>{label}</button>}</div>;
 }
 
 /** Search text commits on every edit except while an IME is composing. */

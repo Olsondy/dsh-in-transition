@@ -28,14 +28,14 @@ async function fixture(t,generate){
 }
 
 test('batch sync grounds sequential AI drafts in parsed highlights and scoped facts, snapshotting the model once',async t=>{
-  let s;s=await fixture(t,async(basis)=>{s.model({provider:'changed',model:'changed'});return outputFor(basis);});const job=await s.batch();assert.equal(job.state,'finished');assert.equal(s.calls.length,2);assert.ok(s.calls.every(call=>JSON.stringify(call.snapshot)===JSON.stringify(model)));assert.equal(s.effects(),0);
-  const drafts=s.store.list().drafts;assert.equal(drafts.filter(item=>item.state==='prepared').length,2);assert.equal(drafts.filter(item=>item.state==='decision').length,2);
+  let s;s=await fixture(t,async(basis)=>{s.model({provider:'changed',model:'changed'});return outputFor(basis);});const job=await s.batch();assert.equal(job.state,'finished');assert.equal(s.calls.length,4);assert.ok(s.calls.every(call=>JSON.stringify(call.snapshot)===JSON.stringify(model)));assert.equal(s.effects(),0);
+  const drafts=s.store.list().drafts;assert.ok(drafts.every(item=>item.state==='prepared'&&item.text));
   const call=s.calls.find(call=>call.basis.facts.length);assert.equal(call.basis.resumeHighlights[0].source.kind,'attachment');assert.ok(call.basis.resumeHighlights[0].text.includes(s.fact.value));assert.match(call.basis.job.description,/合成前端/);assert.equal(call.basis.messages[0].direction,'incoming');
   const rewritten=await s.store.generate({id:randomUUID(),conversationId:s.record(0).id});assert.equal(rewritten.state,'finished');assert.equal(s.calls.at(-1).snapshot.model,'changed');
 });
-test('inline edited direct send and human decision persistence do not call a model; retaining facts is opt-in',async t=>{
-  const s=await fixture(t);await s.batch();let draft=s.store.list().drafts.find(item=>item.conversationId===s.record(0).id),count=s.calls.length;const sent=await s.store.send({id:draft.id,expectedRevision:draft.revision,text:draft.text+' 谢谢。',confirmed:true});assert.equal(sent.state,'success');assert.equal(s.calls.length,count);assert.equal(s.effects(),1);assert.match(sent.text,/谢谢/);
-  draft=s.store.list().drafts.find(item=>item.conversationId===s.record(1).id);assert.equal(draft.state,'decision');const before=s.materials.list().reusable.length,decided=await s.store.decide({id:draft.id,expectedRevision:draft.revision,answer:'本次安排待双方确认',retain:false,confirmed:true});assert.equal(decided.state,'prepared');assert.equal(decided.retention,null);assert.equal(s.materials.list().reusable.length,before);assert.equal(s.calls.length,count);assert.equal(s.effects(),1);
+test('sending an edited draft calls no model, and the owner\'s own wording is never bounced',async t=>{
+  const s=await fixture(t);await s.batch();const draft=s.store.list().drafts.find(item=>item.conversationId===s.record(0).id),count=s.calls.length;
+  const sent=await s.store.send({id:draft.id,expectedRevision:draft.revision,text:'我可以周五面试，期望 30K，谢谢。',confirmed:true});assert.equal(sent.state,'success');assert.equal(sent.text,'我可以周五面试，期望 30K，谢谢。');assert.equal(s.calls.length,count);assert.equal(s.effects(),1);
 });
 test('stale messages stop direct sends; lost acknowledgement blocks skip/regeneration and reconciles without resend',async t=>{
   const s=await fixture(t);await s.batch();let draft=s.store.list().drafts.find(item=>item.conversationId===s.record(0).id);s.rows[0].messages.push({direction:'incoming',text:'新的技术问题',time:'new',failed:false});assert.equal((await s.store.send({id:draft.id,expectedRevision:draft.revision,confirmed:true})).state,'stale');assert.equal(s.effects(),0);
@@ -66,19 +66,38 @@ test('an unread skipped row stays skipped until its preview/time changes, includ
   const s=await fixture(t),record=s.record(0);await s.store.skip({id:record.id,expectedRevision:record.revision,skipped:true});await s.batch();assert.equal(s.calls.filter(call=>call.basis.facts.some(fact=>fact.id===s.fact.id)).length,0);
   s.rows[0].messages.push({...s.rows[0].messages[0],time:'11:00'});await s.batch();assert.equal(s.calls.filter(call=>call.basis.facts.some(fact=>fact.id===s.fact.id)).length,1);
 });
-test('direct send stores sending before dispatch and a newly edited commitment returns to human decision',async t=>{
-  const s=await fixture(t);await s.batch();const record=s.record(0),draft=s.store.list().drafts.find(item=>item.conversationId===record.id),original=s.browser.send;let observedSending=false;s.browser.send=async(...args)=>{observedSending=s.store.list().drafts.find(item=>item.id===draft.id).state==='sending';return original(...args);};
-  const decision=await s.store.send({id:draft.id,expectedRevision:draft.revision,text:'我可以周五面试',confirmed:true});assert.equal(decision.state,'decision');assert.equal(s.effects(),0);const decided=await s.store.decide({id:draft.id,expectedRevision:decision.revision,answer:'本次面试时间待双方确认',retain:false,confirmed:true});assert.equal((await s.store.send({id:draft.id,expectedRevision:decided.revision,confirmed:true})).state,'success');assert.equal(observedSending,true);
+test('direct send stores sending before dispatch',async t=>{
+  const s=await fixture(t);await s.batch();const draft=s.store.list().drafts.find(item=>item.conversationId===s.record(0).id),original=s.browser.send;let observedSending=false;s.browser.send=async(...args)=>{observedSending=s.store.list().drafts.find(item=>item.id===draft.id).state==='sending';return original(...args);};
+  assert.equal((await s.store.send({id:draft.id,expectedRevision:draft.revision,confirmed:true})).state,'success');assert.equal(observedSending,true);
 });
 test('an in-flight generation id is idempotent and cannot be reused for a different thread',async t=>{
   let entered,release;const started=new Promise(resolve=>{entered=resolve;}),gate=new Promise(resolve=>{release=resolve;});const s=await fixture(t,async basis=>{entered();await gate;return outputFor(basis);}),input={id:randomUUID(),conversationId:s.record(0).id},first=s.store.generate(input);await started;const repeat=s.store.generate(input);await assert.rejects(s.store.generate({...input,conversationId:s.record(1).id}),{code:'conversations/conflict'});release();assert.deepEqual(await first,await repeat);assert.equal(s.calls.length,1);
 });
-test('finite batches progress past unchanged ready/decision rows without repeatedly consuming the limit',async t=>{
-  const s=await fixture(t);s.rules.maxBatch=1;for(let index=0;index<5;index++){const job=await s.batch();assert.ok(job.rows.length<=1);}assert.equal(new Set(s.store.list().drafts.map(draft=>draft.conversationId)).size,4);assert.equal(s.calls.length,2);assert.equal(s.effects(),0);
+test('finite batches progress past unchanged ready rows without repeatedly consuming the limit',async t=>{
+  const s=await fixture(t);s.rules.maxBatch=1;for(let index=0;index<5;index++){const job=await s.batch();assert.ok(job.rows.length<=1);}assert.equal(new Set(s.store.list().drafts.map(draft=>draft.conversationId)).size,4);assert.equal(s.calls.length,4);assert.equal(s.effects(),0);
 });
 test('a concurrent inline edit during fresh-message verification prevents dispatch and preserves the newer text',async t=>{
   const s=await fixture(t);await s.batch();const draft=s.store.list().drafts.find(item=>item.conversationId===s.record(0).id),original=s.browser.conversation;let entered,release;const started=new Promise(resolve=>{entered=resolve;}),gate=new Promise(resolve=>{release=resolve;});s.browser.conversation=async(...args)=>{entered();await gate;return original(...args);};const sending=s.store.send({id:draft.id,expectedRevision:draft.revision,confirmed:true});await started;await s.store.edit({id:draft.id,expectedRevision:draft.revision,text:'本人在另一个页面修正的回复'});release();await assert.rejects(sending,{code:'conversations/conflict'});assert.equal(s.effects(),0);assert.equal(s.store.list().drafts.find(item=>item.id===draft.id).text,'本人在另一个页面修正的回复');
 });
-test('ordinary interview conversation is not a time commitment, while a concrete schedule remains a human decision',async t=>{
-  const s=await fixture(t,async basis=>({...outputFor(basis),text:'您好，我'+basis.facts[0].value+'，期待进一步面试交流。'}));const result=await s.store.generate({id:randomUUID(),conversationId:s.record(0).id});assert.equal(result.rows[0].state,'prepared');const draft=s.store.list().drafts[0];const updated=await s.store.edit({id:draft.id,expectedRevision:draft.revision,text:'我可以周五面试'});assert.equal(updated.state,'decision');assert.deepEqual(updated.required,['面试时间']);
+test('job wording that merely resembles a commitment keeps the draft, and an unsupported sentence is rewritten once then shown',async t=>{
+  const plain='您好，方便的。看到岗位也负责内部工具，入职后主要负责哪块业务？',claim='我目前已经离职，可以随时沟通。';let output={text:plain,questions:[],citations:[]};
+  const s=await fixture(t,async()=>output),id=s.record(1).id,draft=()=>s.store.list().drafts.find(item=>item.conversationId===id),run=()=>s.store.generate({id:randomUUID(),conversationId:id});
+  await run();assert.deepEqual([draft().state,draft().text,draft().claims],['prepared',plain,[]]);assert.equal(s.calls.length,1);
+  output={text:'您好，还在看机会。'+claim+'方便介绍一下业务吗？',questions:[],citations:[]};await run();
+  assert.equal(s.calls.length,3);assert.deepEqual(s.calls[2].basis.unsupported.sentences,[claim]);assert.deepEqual([draft().state,draft().text,draft().claims],['decision',output.text,[claim]]);
+  await assert.rejects(s.store.send({id:draft().id,expectedRevision:draft().revision,confirmed:true}),{code:'conversations/consent'});await assert.rejects(s.store.send({id:draft().id,expectedRevision:draft().revision,text:output.text,confirmed:true}),{code:'conversations/claims'});assert.equal(s.effects(),0);
+  const latest=draft();const dropped=await s.store.resolve({id:latest.id,expectedRevision:latest.revision,sentence:claim,keep:false});assert.deepEqual([dropped.state,dropped.text],['prepared','您好，还在看机会。方便介绍一下业务吗？']);
+  await run();const again=draft(),kept=await s.store.resolve({id:again.id,expectedRevision:again.revision,sentence:claim,keep:true});assert.deepEqual([kept.state,kept.claims],['prepared',[]]);
+  const count=s.calls.length;await run();assert.equal(s.calls.length,count+1);assert.equal(draft().state,'prepared');
+  assert.equal((await s.store.send({id:draft().id,expectedRevision:draft().revision,confirmed:true})).state,'success');
+});
+test('opening a conversation drafts only what still waits; a legacy empty decision is drafted again',async t=>{
+  const s=await fixture(t),id=s.record(0).id,auto=async()=>(await s.store.generate({id:randomUUID(),conversationId:id,auto:true})).rows[0].state;
+  assert.equal(await auto(),'prepared');assert.equal(await auto(),'unchanged');assert.equal(s.calls.length,1);
+  const draft=s.store.list().drafts[0];await s.store.send({id:draft.id,expectedRevision:draft.revision,confirmed:true});assert.equal(await auto(),'unchanged');assert.equal(s.calls.length,1);
+});
+test('sending waits for another conversation being read instead of failing',async t=>{
+  const s=await fixture(t);await s.batch();const draft=s.store.list().drafts.find(item=>item.conversationId===s.record(0).id),original=s.browser.conversation;let entered,release;const started=new Promise(resolve=>{entered=resolve;}),gate=new Promise(resolve=>{release=resolve;});
+  s.browser.conversation=async(...args)=>{entered();await gate;return original(...args);};
+  const drafting=s.store.generate({id:randomUUID(),conversationId:s.record(1).id});await started;const sending=s.store.send({id:draft.id,expectedRevision:draft.revision,confirmed:true});release();assert.equal((await sending).state,'success');assert.equal((await drafting).state,'finished');
 });

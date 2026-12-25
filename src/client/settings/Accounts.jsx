@@ -35,7 +35,7 @@ function Identity({ accounts, observation, confirmed }) {
       <dt>求职意向</dt><dd>{saved ? intentText(saved) : '尚未选择'}</dd>
       <dt>平台附件</dt><dd>{attachments}</dd>
     </dl>
-    {confirmed && saved ? <Disclosure className="content-disclosure" summary="更换求职意向">{form}</Disclosure> : <div className="panel-part">{form}</div>}
+    {confirmed && saved ? <Disclosure className="content-disclosure" summary="更换求职意向">{form}</Disclosure> : form}
   </>;
 }
 
@@ -61,6 +61,6 @@ export function Accounts({ workbench: { accounts } }) {
   return <>
     <Browser accounts={accounts} />
     <div id="sec-accounts"><Boss accounts={accounts} /></div>
-    <Panel title="智联招聘" className="panel-single" aside={<Tag>尚未接入</Tag>} />
+    <Panel title="智联招聘" aside={<Tag>尚未接入</Tag>} />
   </>;
 }
