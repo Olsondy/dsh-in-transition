@@ -117,3 +117,26 @@ test('an answered question waits for its rewrite instead of returning as an owne
   const open = await show(false); assert.match(open, /需要你补充/); assert.doesNotMatch(open, /按此写回复/);
   const answered = await show(true); assert.match(answered, /重写/); assert.doesNotMatch(answered, /按此写回复|需要你补充/);
 });
+
+test('a quiet list read never blocks the page, pauses when the owner is needed and resumes after a manual read', async () => {
+  let failure = null, account = null;
+  const { page, sent } = harness(createInboxController, endpoint => { if (endpoint === 'conversations/collect' && failure) throw failure; return { records: [], drafts: [] }; }, { latestBoss: () => account, browserReady: () => true });
+  await page.autoSync(60000); assert.equal(sent('conversations/collect').length, 0);
+  account = { id: 'boss', observation: { login: 'observed' } };
+  const running = page.autoSync(60000); assert.equal(page.state.busy, false); await running;
+  assert.deepEqual(sent('conversations/collect'), [{ accountRecordId: 'boss', environment: 'live', maxAge: 60000 }]);
+  failure = new Error('没有加载完成'); await page.autoSync(60000); assert.equal(page.state.paused, ''); assert.equal(page.state.error, '');
+  failure = Object.assign(new Error('需要验证'), { code: 'conversations/attention' }); await page.autoSync(60000); await page.autoSync(60000);
+  assert.equal(page.state.paused, '需要验证'); assert.equal(sent('conversations/collect').length, 3);
+  failure = null; await page.refresh(); assert.equal(page.state.paused, ''); assert.deepEqual(sent('conversations/collect').at(-1), { accountRecordId: 'boss', environment: 'live' });
+});
+
+test('the inbox shows new text, answers sent on BOSS and withdrawn positions as what they are, and drops test data on leaving', async () => {
+  const thread = { messages: [message('incoming', '旧消息')] };
+  const { page } = harness(createInboxController, () => ({ records: [record('new', { thread, messageAt: 'x', preview: '最新的话', previewChanged: true }), record('mine', { thread: null, messageAt: 'x', preview: '我先发的', previewOutgoing: true }), record('gone', { messageAt: 'x', jobWithdrawn: 'c' })], drafts: [] }));
+  await page.load(); assert.equal(page.pendingCount(), 1);
+  assert.deepEqual(page.state.records.map(page.statusOf), ['pending', 'waiting', 'withdrawn']);
+  const render = await component('src/client/inbox/InboxPage.jsx', 'InboxPage'); page.setFilter('all');
+  const html = render({ inbox: page, goTab() {} }); assert.match(html, /新消息/); assert.match(html, /最新的话/); assert.doesNotMatch(html, /旧消息/); assert.match(html, /我先发的/); assert.match(html, /仍要回复/);
+  page.setEnvironment('controlled'); assert.match(render({ inbox: page, goTab() {} }), /同步测试数据/); page.leave(); assert.equal(page.state.environment, 'live');
+});

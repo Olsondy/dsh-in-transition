@@ -5,11 +5,15 @@ import { conversationStatus, findDraft, inFilter } from './model.js';
  * Conversations, reply drafts and sending. Text the owner types lives in `edits`,
  * `notes` and `answers`, so a background reload never replaces it.
  */
-export function createInboxController({ callHost, render, latestBoss, loadToday, loadMaterials }) {
+export function createInboxController({ callHost, render, latestBoss, browserReady = () => false, loadToday, loadMaterials }) {
   const state = {
     loaded: false, busy: false, error: '', environment: 'live', records: [], drafts: [], generations: [], filter: 'todo',
     open: new Set(), edits: new Map(), notes: new Map(), answers: new Map(), runningId: null, mode: 'none',
+    syncedAt: null, syncing: false, paused: '',
   };
+
+  /** Reading on a timer cannot fix these; it waits until the owner has. */
+  const NEEDS_OWNER = ['conversations/attention', 'conversations/identity', 'conversations/account'];
 
   const draftOf = conversationId => findDraft(state.drafts, conversationId);
   const statusOf = record => conversationStatus(record, draftOf(record.id));
@@ -32,15 +36,18 @@ export function createInboxController({ callHost, render, latestBoss, loadToday,
     change({ busy: true, error: '' });
     try {
       const environment = payload.environment || findRecord(payload.conversationId)?.environment || state.environment;
-      if (['syncDrafts', 'generate'].includes(operation)) {
+      if (['collect', 'syncDrafts', 'generate'].includes(operation)) {
         if (environment === 'controlled') await callHost('applications/controlled', { mode: state.mode });
         const account = latestBoss();
         if (environment === 'live' && !account) throw Error('请先核对 BOSS 账号。');
-        if (operation === 'syncDrafts') payload = { id: crypto.randomUUID(), accountRecordId: environment === 'controlled' ? controlledAccountId : account.id, environment, ...(payload.jobId ? { jobId: payload.jobId } : {}) };
-        change({ runningId: payload.id });
+        const accountRecordId = environment === 'controlled' ? controlledAccountId : account.id;
+        if (operation === 'collect') payload = { accountRecordId, environment };
+        if (operation === 'syncDrafts') payload = { id: crypto.randomUUID(), accountRecordId, environment, ...(payload.jobId ? { jobId: payload.jobId } : {}) };
+        if (operation !== 'collect') change({ runningId: payload.id });
       }
       const value = await callHost('conversations/' + operation, payload);
       if (['generate', 'syncDrafts'].includes(operation)) state.error = (value.rows || []).find(row => row.state === 'failed')?.reason || value.reason || (value.state === 'finished' ? '' : '本次起草未完成。');
+      if (environment === 'live' && ['collect', 'syncDrafts', 'generate'].includes(operation) && !state.error) state.paused = '';
       if (['send', 'decide'].includes(operation)) state.edits.delete(value.id);
       if (operation === 'decide') state.notes.delete(value.conversationId);
       if (operation === 'supplement') for (const { index } of payload.answers) state.answers.delete(payload.id + ':' + index);
@@ -51,11 +58,22 @@ export function createInboxController({ callHost, render, latestBoss, loadToday,
     finally { change({ busy: false, runningId: null }); }
   }
 
+  /** Quiet list read: no drafting, no opened chats, and typing or other operations are never blocked. */
+  async function autoSync(maxAge) {
+    const account = latestBoss();
+    if (state.syncing || state.busy || state.paused || !browserReady() || account?.observation?.login !== 'observed') return;
+    change({ syncing: true });
+    try { Object.assign(state, await callHost('conversations/collect', { accountRecordId: account.id, environment: 'live', maxAge })); }
+    // Anything else is left to the next round.
+    catch (error) { if (NEEDS_OWNER.includes(error.code)) state.paused = error.message; }
+    change({ syncing: false });
+  }
+
   const accountReady = record => record.environment !== 'live' || !!latestBoss()?.prerequisite?.ready;
   const generate = conversationId => operate('generate', { id: crypto.randomUUID(), conversationId });
 
   return {
-    state, load, draftOf, statusOf, noteOf, generate, accountReady,
+    state, load, autoSync, draftOf, statusOf, noteOf, generate, accountReady,
     visible: () => state.records.filter(record => record.environment === state.environment),
     pendingCount: () => state.records.filter(record => record.environment === 'live' && inFilter(statusOf(record), 'todo')).length,
     /** The conversation of one position, for the position detail. */
@@ -71,6 +89,10 @@ export function createInboxController({ callHost, render, latestBoss, loadToday,
     /** Make one conversation visible whatever the current filter hides. */
     reveal(id, environment) { Object.assign(state, { environment, filter: 'all' }); state.open.add(id); },
 
+    /** Test data never stays selected behind the owner's back. */
+    leave() { if (state.environment !== 'live') change({ environment: 'live', error: '' }); },
+
+    refresh: () => operate('collect'),
     sync: () => operate('syncDrafts'),
     syncJob: job => operate('syncDrafts', { environment: job.environment, jobId: job.id }),
     cancel() { if (state.runningId) callHost('conversations/cancelDrafting', { id: state.runningId }).catch(error => change({ error: error.message })); },

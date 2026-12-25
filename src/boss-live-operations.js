@@ -96,13 +96,19 @@ export async function performBossOperation(input, helpers) {
     }
   }
   if (input.operation === 'attachments') { await navigate('https://www.zhipin.com/web/geek/resume'); await page.waitForSelector('loc=css:.resume-attachment', { timeout: 8000 }); return page.evaluate(readBossJobsDOM, 'attachments'); }
-  if (input.operation === 'detail') { validJob(input.job); await navigate(input.job.url); await page.waitForSelector('loc=css:.job-primary', { timeout: 7000 }); return page.evaluate(readBossJobsDOM, 'detail'); }
+  if (input.operation === 'detail') { validJob(input.job); await navigate(input.job.url);
+    // A withdrawn position shows this notice for a few seconds, then leaves for the home page.
+    const withdrawn = () => document.title.includes('您访问的页面不存在') || !!document.querySelector('.error-content')?.innerText.includes('您访问的页面不存在');
+    await page.waitForFunction(() => !!document.querySelector('.job-primary') || document.title.includes('您访问的页面不存在'), undefined, { timeout: 7000 });
+    if (await page.evaluate(withdrawn)) throw Error('job-withdrawn');
+    return page.evaluate(readBossJobsDOM, 'detail');
+  }
   if (input.operation === 'action-before') {
     validJob(input.job); await navigate(input.job.url); await enterChat(input.job); const value = await readChat();
     return { foreground: value.foreground, identity: value.identity, platformId: input.job.platformId, messageTokens: tokens(value.selected?.messages || []) };
   }
   if (input.operation === 'conversations' || input.operation === 'conversation') {
-    await navigate('https://www.zhipin.com/web/geek/chat'); await page.waitForFunction(() => !!document.querySelector('.friend-content-warp'), undefined, { timeout: 8000 });
+    await navigate('https://www.zhipin.com/web/geek/chat'); await page.waitForFunction(() => !!document.querySelector('.friend-content-warp'), undefined, { timeout: 8000 }).catch(async () => { throw Error(await page.evaluate(() => location.pathname.startsWith('/web/geek/chat')) ? 'list-not-loaded' : 'signed-out'); });
     let value = await readChat();
     if (input.operation === 'conversation') {
       const selector = await page.evaluate(expected => {

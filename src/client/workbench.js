@@ -8,6 +8,9 @@ import { createMaterialsController } from './settings/materials.js';
 import { createOnlineController } from './settings/online.js';
 import { createTodayController } from './today/controller.js';
 
+/** How often an open workbench reads the BOSS chat list, and how fresh it must be when the inbox opens. */
+const SYNC_EVERY = 600_000, SYNC_ON_OPEN = 60_000;
+
 /** Where a Today item leads inside 平台与规则. */
 const SECTION_OF = { 'sec-accounts': 'accounts', 'sec-resumes': 'materials', 'sec-sync': 'sync' };
 
@@ -27,7 +30,7 @@ export function mountWorkbench(root, ctx, publish) {
     try {
       const result = await ctx.connection.rpc.call('/api', 'jobWorkbench/' + endpoint, payload, request.signal);
       if (disposed) return new Promise(() => {});
-      if (!result.ok) throw new Error(result.error.message);
+      if (!result.ok) throw Object.assign(new Error(result.error.message), { code: result.error.code });
       return result.value;
     } catch (error) { if (disposed) return new Promise(() => {}); throw error; }
     finally { requests.delete(request); }
@@ -41,6 +44,7 @@ export function mountWorkbench(root, ctx, publish) {
   function goTab(tab, section) {
     Object.assign(view, { tab, toast: null }, section && { section }); render();
     const scroll = root.querySelector('#main-scroll'); if (scroll) scroll.scrollTop = 0;
+    if (tab === 'inbox') inbox.autoSync(SYNC_ON_OPEN); else inbox.leave();
   }
 
   const base = { callHost, render, loadToday: () => today.load() };
@@ -50,7 +54,7 @@ export function mountWorkbench(root, ctx, publish) {
   const plans = createPlansController(base);
   const tasks = createTasksController(base);
   const interviews = createInterviewsController(base);
-  const inbox = createInboxController({ ...base, latestBoss: accounts.latest, loadMaterials: materials.load });
+  const inbox = createInboxController({ ...base, latestBoss: accounts.latest, browserReady: accounts.browserReady, loadMaterials: materials.load });
   const online = createOnlineController({ ...base, latestBoss: accounts.latest, loadResumes: materials.loadResumes });
   const jobs = createJobsController({
     ...base, isDisposed: () => disposed, latestBoss: accounts.latest, plansState: plans.state, resumesState: materials.resumes,
@@ -67,7 +71,9 @@ export function mountWorkbench(root, ctx, publish) {
   }
 
   const stopReset = ctx.on('connection/reset', () => { online.resetConnection(); load(); });
-  load(); accounts.probe();
+  load(); accounts.probe().then(() => { if (view.tab === 'inbox') inbox.autoSync(SYNC_ON_OPEN); });
+  // Slightly under the interval, so a second open workbench does not double the reads.
+  const timer = setInterval(() => inbox.autoSync(SYNC_EVERY - 10_000), SYNC_EVERY);
 
   return {
     view, today, accounts, materials, plans, tasks, interviews, inbox, online, jobs, goTab,
@@ -84,6 +90,6 @@ export function mountWorkbench(root, ctx, publish) {
       goTab(item.tab, SECTION_OF[item.anchor]);
       scrollTo(root.querySelector('#' + CSS.escape(item.anchor)));
     },
-    dispose() { disposed = true; stopReset(); for (const request of requests) request.abort(); },
+    dispose() { disposed = true; clearInterval(timer); stopReset(); for (const request of requests) request.abort(); },
   };
 }

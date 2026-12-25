@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import { z } from 'zod';
-import { browserLocks } from './browser-coordinator.js';
+import { browserLocks, freeBrowser } from './browser-coordinator.js';
 
 const statuses = z.enum(['pending','running','user-paused','waiting-for-user','prerequisite-blocked','unknown','success','failure','cancelled']);
 const event = z.object({ phase: z.enum(['before','dispatch','after','reconcile']), at: z.string().datetime(), observation: z.record(z.string(), z.unknown()).optional() });
@@ -72,7 +72,7 @@ export async function openControlledTasks(facility,profile,plans,driver) {
       const id=validate(payload);
       origin=localOrigin(origin);
       if(closing||signal?.aborted)fail('cancelled','本次执行已取消。');
-      if(browserLocks.has('default'))fail('browser-busy','共享 Ego 会话仍有在途动作；等待其停止或核对完成后再主动继续。');
+      if(!freeBrowser())fail('browser-busy','共享 Ego 会话仍有在途动作；等待其停止或核对完成后再主动继续。');
       const record=find(id);
       if(record.status==='cancelled')fail('cancelled','任务已取消；已发生的动作并未撤回。');
       if(record.targets.every(target=>target.status==='success'))return record;
@@ -125,7 +125,7 @@ export async function openControlledTasks(facility,profile,plans,driver) {
     async reconcile(payload,origin,signal){
       const id=validate(payload);
       origin=localOrigin(origin);
-      if(browserLocks.has('default'))fail('browser-busy','共享浏览器仍有在途动作，暂不能核对。');
+      if(!freeBrowser())fail('browser-busy','共享浏览器仍有在途动作，暂不能核对。');
       const record=find(id);if(!record.session)fail('session-missing','尚未建立受控页面会话，请在线主动继续。');
       browserLocks.add('default');
       try{
