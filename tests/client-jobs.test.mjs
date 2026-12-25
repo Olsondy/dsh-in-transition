@@ -91,3 +91,9 @@ test('page text from BOSS is escaped', () => {
   const { jobs } = harness(); jobs.application.jobs[0].title = '<img src=x onerror=alert(1)>';
   assert.doesNotMatch(page(jobs), /<img/);
 });
+
+test('a failed batch is reported even when the shown position has no greeting to edit', () => {
+  const { jobs } = harness(); jobs.opening.error = '合成失败原因';
+  assert.equal(page(jobs).split('合成失败原因').length, 2);
+  jobs.opening.drafts = [draft({ state: 'sent' })]; assert.equal(page(jobs).split('合成失败原因').length, 2);
+});

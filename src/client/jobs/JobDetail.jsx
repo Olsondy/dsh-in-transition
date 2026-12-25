@@ -118,17 +118,19 @@ function DraftEditor({ jobs, job, draft, records }) {
 
 function Opening({ jobs, job, chatted, replyBlock }) {
   const sent = jobs.openingDispatched(job.id);
-  if (sent) return <><SentOpening jobs={jobs} draft={sent} />{replyBlock}</>;
+  // A failed batch must be visible even when this position has no greeting to edit.
+  const error = jobs.opening.error && <p className="field-error" role="alert">{jobs.opening.error}</p>, notice = error && <div className="job-block">{error}</div>;
+  if (sent) return <><SentOpening jobs={jobs} draft={sent} />{notice}{replyBlock}</>;
   const records = jobs.opening.drafts.filter(item => item.jobId === job.id), draft = records[0];
   // Once both sides have a chat, a first greeting no longer applies.
-  if (chatted || !draft && jobs.fitChoice(job) !== 'contact' || job.ended) return replyBlock;
+  if (chatted || !draft && jobs.fitChoice(job) !== 'contact' || job.ended) return <>{notice}{replyBlock}</>;
   const greetings = jobs.plans.rules?.greetings || [];
   return <div className="job-block stack-sm">
     <div className="between row-wrap">
       <div className="row-wrap"><h4>招呼语</h4>{DRAFT_STATE[draft?.state] && <Tag tone={draft.state === 'generating' ? 'neutral' : 'warning'}>{DRAFT_STATE[draft.state]}</Tag>}</div>
       {greetings.length > 1 && draft && draft.state !== 'generating' && <Select className="job-greeting-select" aria-label="换用招呼语" placeholder="换一条" onChange={id => jobs.applyGreeting(draft.id, id)} options={greetings.map(item => [item.id, item.fit])} />}
     </div>
-    {jobs.opening.error && <p className="field-error" role="alert">{jobs.opening.error}</p>}
+    {error}
     {draft ? <DraftEditor key={draft.id} jobs={jobs} job={job} draft={draft} records={records} />
       : <Button variant="primary" disabled={jobs.isWorking()} onClick={() => jobs.generateOpenings([job.id])}>准备招呼语</Button>}
   </div>;

@@ -107,3 +107,13 @@ test('online sync runs only after approval, which any mapping edit withdraws', a
   page.confirm(true); await page.run('t'); assert.deepEqual(sent('online/run'), [{ id: 't', expectedRevision: 9, confirmed: true }]);
   assert.equal(page.state.confirmed, false);
 });
+
+test('an answered question waits for its rewrite instead of returning as an owner decision', async () => {
+  const ask = { question: '合成问题', quote: '', blocking: true };
+  const show = async answered => {
+    const { page } = harness(createInboxController, () => ({ records: [record('a')], drafts: [draft('a', 'decision', { text: '', required: [ask.question], basis: { messages: [], asks: [{ ...ask, answered }] } })] }));
+    await page.load(); return (await component('src/client/inbox/InboxPage.jsx', 'InboxPage'))({ inbox: page, goTab() {} });
+  };
+  const open = await show(false); assert.match(open, /需要你补充/); assert.doesNotMatch(open, /按此写回复/);
+  const answered = await show(true); assert.match(answered, /重写/); assert.doesNotMatch(answered, /按此写回复|需要你补充/);
+});
