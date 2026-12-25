@@ -61,7 +61,7 @@ export async function apply(ctx) {
         ...Object.fromEntries(['list','assess','cancel','decide'].map(name => ['fit/' + name, fitHandler(fit)])),
         ...Object.fromEntries(['list','generate','edit','cancel','send','resolve'].map(name => ['openings/' + name, openingsHandler(openings)])),
         ...Object.fromEntries(['list','configure','inspect','catalog','savePreferences','source','mapping','prepare','decide','run','reconcile','resolveUnknown','recompare','stop'].map(name => ['online/' + name, handleOnline])),
-        ...Object.fromEntries(['list','collect','read','draft','resolve','remember','say','send','reconcile','generate','syncDrafts','cancelDrafting','edit','skip'].map(name => ['conversations/' + name, handleConversations])),
+        ...Object.fromEntries(['list','collect','read','draft','resolve','remember','say','send','reconcile','generate','progress','trace','models','chooseModel','syncDrafts','cancelDrafting','edit','skip'].map(name => ['conversations/' + name, handleConversations])),
         ...Object.fromEntries(['list','collect','attachments','detail','prepare','run','reconcile','stop','end','controlled'].map(name => ['applications/' + name, handleApplications])),
         'materials/list': handleMaterials,
         'materials/parse': handleMaterials,

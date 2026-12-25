@@ -18,11 +18,11 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 Icons derived from Feather are Copyright (c) 2013-present Cole Bemis, under
 the MIT License (same terms as the DeepSeek notice in this file). */
-import { BriefcaseBusiness, Check, ChevronDown, ChevronLeft, ExternalLink, Inbox, Info, NotebookText, Package, Plus, RefreshCw, Send, SlidersHorizontal, Square, SquareCheckBig, X, Zap } from 'lucide-react';
+import { BriefcaseBusiness, Check, ChevronDown, ChevronLeft, ExternalLink, Inbox, Info, LoaderCircle, NotebookText, Package, Plus, RefreshCw, Send, SlidersHorizontal, Square, SquareCheckBig, X, Zap } from 'lucide-react';
 
 /** Every page draws from this set, so one concept keeps one icon. */
 export const ICONS = {
   bag: Package, today: SquareCheckBig, jobs: BriefcaseBusiness, inbox: Inbox, interview: NotebookText, tasks: Zap, settings: SlidersHorizontal,
   chevron: ChevronDown, back: ChevronLeft, check: Check, close: X, plus: Plus, refresh: RefreshCw, external: ExternalLink, info: Info,
-  send: Send, stop: Square,
+  send: Send, stop: Square, running: LoaderCircle,
 };

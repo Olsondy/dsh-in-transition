@@ -68,6 +68,32 @@ test('words to the assistant go only to the assistant, with the wording on scree
   fails = true; await page.say('a', '再短一点'); assert.equal(page.sayOf('a'), '再短一点'); assert.equal(page.state.error, '起草超时'); assert.ok(calls.every(([endpoint]) => endpoint !== 'conversations/send'));
 });
 
+test('a run is followed above the draft while it writes, then folds into one line that opens on request', async () => {
+  let release, prepared = false;
+  const steps = [{ kind: 'read', ms: 2000, done: true, text: '' }, { kind: 'think', ms: 65000, done: false, text: '对方在问**经历**' }];
+  const { page, sent } = harness(createInboxController, endpoint => ({
+    'conversations/list': () => ({ records: [record('a', prepared ? { trace: { draftId: 'draft-a', ms: 14200, at: '2026-12-26T01:32:00.000Z', plan: '先回答经历' } } : {})], drafts: prepared ? [draft('a', 'prepared')] : [] }),
+    'conversations/generate': () => new Promise(resolve => { release = () => { prepared = true; resolve({ state: 'finished', rows: [] }); }; }),
+    'conversations/progress': () => ({ run: { conversationId: 'a', ms: 67000, steps } }),
+    'conversations/trace': () => ({ trace: { conversationId: 'a', draftId: 'draft-a', steps: steps.map(step => ({ ...step, done: true })) } }),
+  })[endpoint]?.() ?? {}, { latestBoss: () => ({ id: 'boss', prerequisite: { ready: true } }) });
+  const render = await component('src/client/inbox/InboxPage.jsx', 'InboxPage');
+  await page.load(); const run = page.select('a'); while (!release || !page.state.live) await new Promise(setImmediate);
+  const running = render({ inbox: page }); assert.match(running, /读取对话<\/span><span class="num">2 秒/); assert.match(running, /正在思考<\/span><span class="num">1 分 5 秒/); assert.match(running, /对方在问经历/); assert.match(running, /skeleton/);
+  release(); await run; const done = render({ inbox: page }); assert.match(done, /思考过程/); assert.match(done, /用时 14 秒/); assert.match(done, /先回答经历/); assert.doesNotMatch(done, /对方在问经历|skeleton/);
+  await page.toggleTrace('a'); assert.match(render({ inbox: page }), /对方在问经历/); await page.toggleTrace('a'); assert.doesNotMatch(render({ inbox: page }), /对方在问经历/); assert.equal(sent('conversations/trace').length, 1);
+});
+
+test('the composer names the model in use and keeps an effort only where the new model has it', async () => {
+  const efforts = ids => ids.map(id => ({ id, name: id })), groups = [{ id: 'p', name: 'P', models: [{ id: 'one', name: 'One', efforts: efforts(['low', 'high']), defaultEffort: 'high' }, { id: 'two', name: 'Two', efforts: efforts(['high']), defaultEffort: 'high' }, { id: 'plain', name: 'Plain', efforts: [], defaultEffort: null }] }];
+  const { page, sent } = harness(createInboxController, endpoint => endpoint === 'conversations/models' ? { groups } : { records: [], drafts: [], model: { chosen: {}, inherited: { provider: 'p', model: 'one', reasoningEffort: 'low' } } });
+  await page.load(); await page.loadModels();
+  let menu = page.modelMenu(); assert.deepEqual([menu.name, menu.effortName, menu.value, menu.effort], ['One', '低', '', '']); assert.equal(menu.options[0][1], '跟随工作台设置（One）');
+  await page.chooseEffort('high'); await page.chooseModel(menu.options[2][0]); menu = page.modelMenu(); assert.deepEqual([menu.name, menu.effort], ['Two', 'high']);
+  await page.chooseEffort('low'); await page.chooseModel(menu.options[3][0]); menu = page.modelMenu(); assert.deepEqual([menu.name, menu.effort, menu.efforts], ['Plain', '', []]);
+  await page.chooseModel(''); assert.deepEqual(sent('conversations/chooseModel').at(-1), {});
+});
+
 test('a sentence without a source blocks sending until it is kept, removed or edited away', async () => {
   const flagged = draft('a', 'decision', { text: '还在看机会。我已离职。', claims: ['我已离职。'] });
   const { page, sent } = harness(createInboxController, endpoint => endpoint === 'conversations/list' ? { records: [record('a')], drafts: [flagged] } : { id: 'draft-a', state: 'success' }, { latestBoss: () => ({ id: 'boss', prerequisite: { ready: true } }) });

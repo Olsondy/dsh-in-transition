@@ -62,9 +62,10 @@
 | `src/boss-conversations.js`、`src/boss-messages-dom.js` | 近期对话、助手起草与对话内交谈、本人决定、发送与回执 |
 | `src/boss-chat-list.js` | 对话列表的消息时间与新消息判断 |
 | `src/reply-agent.js` | 固定默认模型快照的隔离起草 Agent、提示词与工具门禁 |
+| `src/reply-trace.js` | 一次起草的步骤、用时与思考文字 |
 | `src/reply-sources.js` | 草稿中本人信息的来源检查与逐句处理 |
 | `src/prompts/workbench-principles.md`、`src/workbench-principles.js` | 内置原则正文、场景章节加载与用户表达偏好快照 |
-| `src/workbench-model.js` | DSH 默认模型快照、工作台思考强度覆盖与可选档位查询 |
+| `src/workbench-model.js` | DSH 默认模型快照、工作台与收件箱的覆盖、模型目录与可选档位查询 |
 | `src/boss-session.js` | 账号核对窗口关闭后复用或重开工作台自己的 BOSS 页面 |
 | `src/boss-greeting.js` | 本人确认后向单个岗位发送一条招呼语：发送前核对、逐步停止与回执 |
 | `src/boss-salary.js`、`src/job-openings.js` | 混淆薪资识别、详情明文展示与独立的逐岗位首句草稿及历史 |

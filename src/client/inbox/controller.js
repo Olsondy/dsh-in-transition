@@ -1,7 +1,8 @@
 import { controlledAccountId } from '../jobs/model.js';
+import { effortLabel } from '../plans/controller.js';
 import { conversationStatus, findDraft, hasDraft, isTodo, needsDraft } from './model.js';
 
-const POLL = 1500, NOTICE = 5000, ADVANCE = 900;
+const POLL = 1500, FOLLOW = 500, NOTICE = 5000, ADVANCE = 900;
 
 /**
  * Conversations, talking to the drafting assistant, and sending. One conversation is drafted at a time;
@@ -11,7 +12,7 @@ const POLL = 1500, NOTICE = 5000, ADVANCE = 900;
 export function createInboxController({ callHost, render, latestBoss, browserReady = () => false, loadToday, loadMaterials }) {
   const state = {
     loaded: false, busy: false, error: '', environment: 'live', records: [], drafts: [], generations: [], filter: 'todo', selected: null,
-    edits: new Map(), says: new Map(), basis: new Set(), drafting: null, queued: null, notice: null, mode: 'none',
+    edits: new Map(), says: new Map(), basis: new Set(), drafting: null, queued: null, live: null, trace: null, model: null, models: null, notice: null, mode: 'none',
     syncedAt: null, syncing: false, paused: '',
   };
   let noticeTimer, reloading = null;
@@ -21,7 +22,7 @@ export function createInboxController({ callHost, render, latestBoss, browserRea
 
   const draftOf = conversationId => findDraft(state.drafts, conversationId);
   const findRecord = id => state.records.find(item => item.id === id);
-  const working = id => state.drafting?.id === id ? state.drafting : state.queued?.id === id ? state.queued : null;
+  const working = id => state.drafting?.id === id ? state.drafting : state.queued?.id === id ? state.queued : state.drafting && state.live?.conversationId === id ? state.drafting : null;
   const statusOf = record => working(record.id) ? 'generating' : conversationStatus(record, draftOf(record.id));
   const change = values => { Object.assign(state, values); render(); };
   const draftText = draft => state.edits.get(draft.id) ?? draft.text;
@@ -49,6 +50,31 @@ export function createInboxController({ callHost, render, latestBoss, browserRea
     return account.id;
   }
 
+  /** Shows what the assistant is doing. Losing a round only delays the picture, so it is not reported. */
+  async function follow(run) {
+    while (state.drafting === run) {
+      try {
+        const { run: live = null } = await callHost('conversations/progress', {});
+        if (state.drafting !== run) return;
+        if (state.live && live?.conversationId !== state.live.conversationId) load();
+        change({ live });
+      } catch { /* the next round asks again */ }
+      await new Promise(resolve => { setTimeout(resolve, FOLLOW).unref?.(); });
+    }
+  }
+
+  async function loadModels() {
+    try { change({ models: (await callHost('conversations/models', {})).groups || [] }); }
+    catch { change({ models: [] }); }
+  }
+  const modelKey = item => item?.model ? JSON.stringify([item.provider, item.model]) : '';
+  const listed = () => (state.models || []).flatMap(group => group.models.map(item => ({ ...item, provider: group.id, group: group.name, key: modelKey({ provider: group.id, model: item.id }) })));
+  /** Applies from the next run on; a run in progress keeps its model. */
+  async function saveModel(chosen) {
+    const before = state.model; change({ model: { ...before, chosen }, error: '' });
+    try { await callHost('conversations/chooseModel', chosen); } catch (error) { change({ model: before, error: error.message }); }
+  }
+
   /** @returns the Host's value, or null when it did not confirm the operation. */
   async function operate(operation, payload = {}) {
     if (state.busy) return null;
@@ -72,7 +98,7 @@ export function createInboxController({ callHost, render, latestBoss, browserRea
     }
     const runId = crypto.randomUUID(), environment = task.payload?.environment || findRecord(task.id)?.environment || state.environment;
     change({ drafting: { ...task, runId }, error: '' });
-    const poll = setInterval(load, POLL);
+    const poll = setInterval(load, POLL); follow(state.drafting);
     let done = false, reason = '';
     try {
       const accountRecordId = await accountFor(environment);
@@ -83,7 +109,7 @@ export function createInboxController({ callHost, render, latestBoss, browserRea
     } catch (error) { reason = error.message; }
     clearInterval(poll); await reloading; await load(); await loadToday();
     const queued = state.queued;
-    Object.assign(state, { drafting: null, queued: null });
+    Object.assign(state, { drafting: null, queued: null, live: null });
     if (task.said && !done && !state.says.get(task.id)) state.says.set(task.id, task.said);
     // A failed draft explains itself in its conversation.
     const record = task.id && findRecord(task.id);
@@ -139,6 +165,30 @@ export function createInboxController({ callHost, render, latestBoss, browserRea
     setFilter(filter) { change({ filter }); },
     setEnvironment(environment) { change({ environment, selected: null, error: '' }); },
     setMode(mode) { change({ mode }); },
+    /** The finished run behind a draft, read when the owner opens it. */
+    async toggleTrace(id) {
+      if (state.trace?.conversationId === id && state.trace.draftId === draftOf(id)?.id) return change({ trace: null });
+      try { change({ trace: (await callHost('conversations/trace', { conversationId: id })).trace }); } catch (error) { change({ error: error.message }); }
+    },
+    /** What drafting will use next, with the choices for the composer. */
+    modelMenu() {
+      const { chosen = {}, inherited = null } = state.model || {}, models = listed(), used = chosen.model ? chosen : inherited;
+      const entry = models.find(item => item.key === modelKey(used)), usual = models.find(item => item.key === modelKey(inherited)), many = new Set(models.map(item => item.group)).size > 1;
+      const effort = id => id ? effortLabel(entry?.efforts.find(item => item.id === id) || { id }) : '', standard = (chosen.model ? null : inherited?.reasoningEffort) || entry?.defaultEffort;
+      const options = [['', '跟随工作台设置' + (inherited ? `（${usual?.name || inherited.model}）` : '')], ...models.map(item => [item.key, item.name, many ? item.group : undefined])];
+      if (chosen.model && !entry) options.push([modelKey(chosen), chosen.model + '（不可用）']);
+      return {
+        value: modelKey(chosen), name: used ? entry?.name || used.model : '选择模型', options,
+        effort: chosen.reasoningEffort || '', effortName: effort(chosen.reasoningEffort || standard) || '默认',
+        efforts: entry?.efforts.length ? [['', '默认' + (standard ? `（${effort(standard)}）` : '')], ...entry.efforts.map(item => [item.id, effortLabel(item)])] : [],
+      };
+    },
+    chooseModel(key) {
+      const item = listed().find(model => model.key === key), effort = state.model?.chosen?.reasoningEffort, target = item || listed().find(model => model.key === modelKey(state.model?.inherited));
+      return saveModel({ ...(item ? { provider: item.provider, model: item.id } : {}), ...(target?.efforts.some(option => option.id === effort) ? { reasoningEffort: effort } : {}) });
+    },
+    chooseEffort(reasoningEffort) { const { provider, model } = state.model?.chosen || {}; return saveModel({ ...(model ? { provider, model } : {}), ...(reasoningEffort ? { reasoningEffort } : {}) }); },
+    loadModels,
     toggleBasis(id) { if (!state.basis.delete(id)) state.basis.add(id); render(); },
     /** Show one conversation from another page. */
     reveal(id, environment) { state.environment = environment; return select(id); },

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { Fragment, useEffect, useId, useRef, useState } from 'react';
 import { Icon } from './Icon.jsx';
 
 const GAP = 4, MARGIN = 12;
@@ -6,10 +6,11 @@ const GAP = 4, MARGIN = 12;
 /**
  * Single choice from a short list, drawn like the DSH menu. The list opens in the
  * browser's top layer, so scrolling panes never clip it; focus stays on the trigger.
- * @param props.options - [value, label][]
+ * @param props.options - [value, label, group?][]; a heading is drawn where the group changes
+ * @param props.text - trigger text, when it should be shorter than the chosen option
  * @param props.placeholder - trigger text while no option matches the value.
  */
-export function Select({ options, value, onChange, placeholder, disabled, className, 'aria-label': label }) {
+export function Select({ options, value, onChange, placeholder, text, disabled, className, 'aria-label': label }) {
   const id = useId(), trigger = useRef(null), list = useRef(null);
   const [open, setOpen] = useState(false), [active, setActive] = useState(-1);
   const selected = options.findIndex(option => option[0] === value);
@@ -34,7 +35,7 @@ export function Select({ options, value, onChange, placeholder, disabled, classN
     return () => { root.removeEventListener('scroll', close, true); window.removeEventListener('resize', close); };
   }, [open]);
 
-  useEffect(() => { if (open) list.current.children[active]?.scrollIntoView({ block: 'nearest' }); }, [open, active]);
+  useEffect(() => { if (open) list.current.querySelectorAll('[role="option"]')[active]?.scrollIntoView({ block: 'nearest' }); }, [open, active]);
 
   // A control disabled by a running operation must not keep an open list.
   useEffect(() => { if (disabled && list.current.matches(':popover-open')) list.current.hidePopover(); }, [disabled]);
@@ -73,14 +74,14 @@ export function Select({ options, value, onChange, placeholder, disabled, classN
   return <>
     <button ref={trigger} type="button" role="combobox" className={['jw-control jw-select', className].filter(Boolean).join(' ')} disabled={disabled}
       aria-label={label} aria-haspopup="listbox" aria-expanded={open} aria-controls={id} aria-activedescendant={open ? id + active : undefined} onKeyDown={onKeyDown}>
-      <span>{options[selected]?.[1] ?? placeholder}</span><Icon name="chevron" size={14} />
+      <span>{text ?? options[selected]?.[1] ?? placeholder}</span><Icon name="chevron" size={14} />
     </button>
     {/* preventDefault keeps an enclosing <label> from passing the click on to the trigger. */}
     <div ref={list} id={id} className="jw-menu" role="listbox" aria-label={label} popover="auto" onClick={event => event.preventDefault()}>
-      {options.map(([key, text], index) => <div key={key} id={id + index} role="option" aria-selected={index === selected} className={index === active ? 'active' : undefined}
+      {options.map(([key, name, group], index) => <Fragment key={key}>{group && group !== options[index - 1]?.[2] && <div className="jw-menu-group" role="presentation">{group}</div>}<div id={id + index} role="option" aria-selected={index === selected} className={index === active ? 'active' : undefined}
         onPointerMove={() => setActive(index)} onPointerDown={event => event.preventDefault()} onClick={() => choose(index)}>
-        <span>{text}</span>{index === selected && <Icon name="check" size={14} />}
-      </div>)}
+        <span>{name}</span>{index === selected && <Icon name="check" size={14} />}
+      </div></Fragment>)}
     </div>
   </>;
 }
