@@ -26,6 +26,13 @@ const scope=(fact,key)=>fact.scope.purpose==='reply'&&['all','boss'].includes(fa
 const schema=z.object({id,revision,accountRecordId:id,environment:z.enum(['live','controlled']),identityDigest:z.string(),descriptor:z.object({name:z.string().min(1).max(2000),company:z.string().max(2000),title:z.string().max(2000),avatar:z.string().max(1000)}).strict(),preview:z.string(),previewTime:z.string().optional(),previewChanged:z.boolean().optional(),observedAt:z.string(),thread:z.unknown().nullable(),jobUrl:z.string().nullable(),contextDigest:z.string().nullable(),ended:z.boolean()}).strict();
 const draftSchema=z.object({id,revision,conversationId:id,conversationRevision:revision,contextDigest:z.string(),text:z.string().max(8000),facts:z.array(z.unknown()),required:z.array(z.string()),answer:z.string(),retention:z.unknown().nullable(),state:z.enum(['generating','failed','decision','prepared','sending','success','unknown','blocked','stale']),at:z.string(),basis:z.unknown(),receipt:z.string()}).strict();
 
+const unreadable={
+  'foreground-lost':'Ego 窗口不在前台，请切到 Ego 的「BOSS 工作台」后重试。',
+  'verification-required':'BOSS 要求安全验证，请在 Ego 中完成后重试。',
+  'origin-changed':'BOSS 页面已跳转，请在「平台与规则」重新登录后重试。',
+  'recipient-changed':'近期聊天列表中没有唯一找到这位联系人，请先重新同步。',
+};
+
 /** Private profile records; model drafting and browser effects are separate explicit actions. */
 export async function openBossConversations(facility,profile,boss,materials,plans,applications,browser,controlled,ctx,generateReply=runReplyAgent,latestResume=()=>null){
   const domain=await facility.open({name:'job_workbench_conversations_'+digest(resolve(profile.dir)).slice(0,24),version:1,tables:{threads:{valueSchema:schema},drafts:{valueSchema:draftSchema},history:{valueSchema:z.unknown()},jobs:{valueSchema:z.unknown()},queue:{valueSchema:z.unknown()}}});
@@ -43,7 +50,7 @@ export async function openBossConversations(facility,profile,boss,materials,plan
   const saveDraft=(record,expectedRevision)=>queue(async()=>{if(expectedRevision!==undefined&&drafts.get(record.id)?.revision!==expectedRevision)fail('conflict','草稿已在其他页面修改，请核对最新版本。');await history.put(record.id+':'+record.revision,structuredClone(record));await drafts.put(record.id,record);return structuredClone(record);});
   const locked=async(signal,operation)=>{if(closing||signal?.aborted)fail('cancelled','本次前台操作已停止。');const release=acquireBrowser(),controller=new AbortController(),abort=()=>controller.abort();signal?.addEventListener('abort',abort,{once:true});controllers.add(controller);try{return await operation(controller.signal);}finally{controllers.delete(controller);signal?.removeEventListener('abort',abort);release();}};
   const read=async(record,signal)=>{
-    const current=account(record),observed=await driver(record.environment).conversation(current.session,record.descriptor,signal).catch(error=>{if(signal?.aborted)throw error;fail('unreadable','没有在 BOSS 聊天页读到这个对话，请确认 Ego 可见后重试。');});check(observed,current);
+    const current=account(record),observed=await driver(record.environment).conversation(current.session,record.descriptor,signal).catch(error=>{if(signal?.aborted)throw error;fail('unreadable',unreadable[error.reason]||'BOSS 聊天页没有加载完成，请稍后重试。');});check(observed,current);
     if(!observed.selected||digest(observed.selected.descriptor)!==digest(record.descriptor))fail('recipient','没有唯一核对到原对话对象，未采用其他同名联系人。');
     let jobUrl=null;try{const url=new URL(observed.jobUrl);if(url.origin==='https://www.zhipin.com'&&/^\/job_detail\/[A-Za-z0-9_-]+\.html$/.test(url.pathname)&&!url.search&&!url.hash)jobUrl=url.href;}catch{}
     record.thread=observed.selected;record.preview=observed.selected.messages.at(-1)?.text||record.preview;record.previewChanged=false;record.jobUrl=jobUrl;record.contextDigest=digest({descriptor:record.descriptor,messages:observed.selected.messages,jobUrl});record.ended=!!observed.selected.ended;record.observedAt=stamp();record.revision++;await queue(()=>threads.put(record.id,record));return record;

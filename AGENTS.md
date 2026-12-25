@@ -55,6 +55,7 @@
 | `src/interview-review.js` | 专用 Agent、原文依据快照、复盘存储及逐项采纳 |
 | `src/controlled-tasks.js` | 受控任务、逐动作证据、持久化、前台门禁与恢复协调 |
 | `src/ego-task-driver.js` | 用户明确启动的可见 Ego 受控页面操作，不接受真实平台目标 |
+| `src/ego-foreground.js` | 还原最小化的 Ego 窗口并把目标页置前 |
 | `src/browser-coordinator.js` | 受控任务与 BOSS 只读核对共用的 Host 进程内浏览器锁 |
 | `src/boss-account.js`、`src/boss-browser.js`、`src/boss-dom.js` | BOSS 只读会话、官方登录交接、可见 DOM 观察与明确选择 |
 | `src/boss-applications.js`、`src/boss-jobs-dom.js` | 岗位读取、明确批次、双来源引用、独立回执与恢复 |

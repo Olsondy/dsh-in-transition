@@ -3,15 +3,16 @@ import { readBossMessagesDOM } from './boss-messages-dom.js';
 import { readBossDOM } from './boss-dom.js';
 import { createHash } from 'node:crypto';
 import { bossPage } from './boss-session.js';
+import { bringForward } from './ego-foreground.js';
 import { jobQuerySchema, readBossJobQueryDOM } from './boss-job-query.js';
 
 export async function performBossOperation(input, helpers) {
   let { page } = await bossPage(input.session, helpers);
   const guard = async identity => {
-    const valid = await page.evaluate(expected => location.origin === 'https://www.zhipin.com' && document.visibilityState === 'visible' && document.hasFocus() && !/安全验证|请完成验证|访问异常|行为异常/.test(document.body.innerText) && (!expected || document.querySelector('.nav-figure .label-text')?.innerText.trim() === expected), identity || null);
-    if (!valid) throw Error('identity-origin-or-foreground-changed');
+    const problem = await page.evaluate(expected => location.origin !== 'https://www.zhipin.com' ? 'origin-changed' : /安全验证|请完成验证|访问异常|行为异常/.test(document.body.innerText) ? 'verification-required' : document.visibilityState !== 'visible' || !document.hasFocus() ? 'foreground-lost' : expected && document.querySelector('.nav-figure .label-text')?.innerText.trim() !== expected ? 'identity-changed' : '', identity || null);
+    if (problem) throw Error(problem);
   };
-  const navigate = async url => { const parsed = new URL(url); if (parsed.origin !== 'https://www.zhipin.com') throw Error('invalid-origin'); await page.goto(url, { timeout: 10000 }); await page.cdp('Page.bringToFront'); await guard(); };
+  const navigate = async url => { const parsed = new URL(url); if (parsed.origin !== 'https://www.zhipin.com') throw Error('invalid-origin'); await page.goto(url, { timeout: 10000 }); await bringForward(page); await guard(); };
   const validJob = job => { const url = new URL(job.url); if (url.origin !== 'https://www.zhipin.com' || url.pathname !== '/job_detail/' + job.platformId + '.html') throw Error('invalid-position'); };
   const readChat = () => page.evaluate(readBossMessagesDOM);
   const tokens = messages => messages.map(item => createHash('sha256').update(JSON.stringify(item)).digest('hex'));
@@ -22,7 +23,7 @@ export async function performBossOperation(input, helpers) {
     const popup = await pending; if (!popup) return null;
     const url = new URL(await popup.url()), result = url.origin === 'https://www.zhipin.com' && /^\/job_detail\/[A-Za-z0-9_-]+\.html$/.test(url.pathname) ? url.origin + url.pathname : null;
     if (popup.openedBy === 'agent') await popup.close();
-    await page.cdp('Page.bringToFront'); return result;
+    await bringForward(page); return result;
   };
   const enterChat = async job => {
     await guard(job.expectedIdentity);

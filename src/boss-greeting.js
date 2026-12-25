@@ -1,5 +1,6 @@
 import { readBossJobsDOM } from './boss-jobs-dom.js';
 import { readBossMessagesDOM } from './boss-messages-dom.js';
+import { bringForward } from './ego-foreground.js';
 
 const origin = 'https://www.zhipin.com';
 const compact = text => (text || '').replace(/\s+/g, '');
@@ -25,7 +26,7 @@ export async function sendBossGreeting(input, { taskSpace, settleMs = 1500, rece
     if (!seen.foreground) stop('Ego 页面不在前台，请保持可见。');
   };
   const go = async (url, selector) => {
-    await page.goto(url, { timeout: 12000 }); await page.cdp('Page.bringToFront');
+    await page.goto(url, { timeout: 12000 }); await bringForward(page);
     await page.waitForFunction(value => !!document.querySelector(value) && !!document.querySelector('.nav-figure .label-text'), selector, { timeout: 8000 }).catch(() => {});
     await guard();
   };
@@ -35,7 +36,7 @@ export async function sendBossGreeting(input, { taskSpace, settleMs = 1500, rece
     const pending = page.waitForEvent('popup', { timeout: 5000 }).catch(() => null);
     await page.click('loc=css:.chat-position-content .right-content span');
     const popup = await pending; if (!popup) return '';
-    const url = new URL(await popup.url()); await popup.close(); await page.cdp('Page.bringToFront');
+    const url = new URL(await popup.url()); await popup.close(); await bringForward(page);
     return url.origin + url.pathname;
   };
   const enterExisting = async () => {
@@ -68,7 +69,7 @@ export async function sendBossGreeting(input, { taskSpace, settleMs = 1500, rece
       }
       stage = 'connected';
     } else { stage = 'connected'; await enterExisting(); }
-    await page.waitForSelector('loc=css:#chat-input', { timeout: 10000 }); await page.cdp('Page.bringToFront');
+    await page.waitForSelector('loc=css:#chat-input', { timeout: 10000 }); await bringForward(page);
     await page.waitForFunction(() => document.querySelector('.chat-position-content .right-content span')?.innerText.trim() === '查看职位', undefined, { timeout: 8000 });
     await guard();
     if (await linkedJob() !== target.origin + target.pathname) stop('聊天对应的岗位不符。');

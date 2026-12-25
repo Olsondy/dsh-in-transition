@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { importBringForward } from './ego-foreground.js';
 
 export function runEgoScript(source, signal, timeoutMs = 20000) {
   return new Promise((resolve, reject) => {
@@ -15,7 +16,8 @@ export function runEgoScript(source, signal, timeoutMs = 20000) {
       clearTimeout(timer); signal?.removeEventListener('abort', stop);
       if (stopped || signal?.aborted) return reject(new Error('tasks/interrupted'));
       const line = output.split(/\r?\n/).findLast(value => value.startsWith('JOB_TASK_RESULT:'));
-      if (code !== 0 || !line) return reject(new Error('tasks/browser-unavailable'));
+      // Page checks throw a kebab-case code; keep it so callers can name the actual cause.
+      if (code !== 0 || !line) return reject(Object.assign(new Error('tasks/browser-unavailable'), { reason: output.match(/^Error: ([a-z]+(?:-[a-z]+)+)(?=\s)/m)?.[1] || '' }));
       try { resolve(JSON.parse(line.slice('JOB_TASK_RESULT:'.length))); } catch { reject(new Error('tasks/browser-invalid')); }
     });
   });
@@ -28,11 +30,11 @@ export function createEgoTaskDriver(run = runEgoScript) {
   const foreground = `const foreground=await page.evaluate(()=>document.visibilityState==='visible'&&document.hasFocus());`;
   return {
     async open(task, url, signal) {
-      const source = `const version=await ego.getBrowserVersion();const task=await taskSpace(${JSON.stringify('受控页面任务 ' + task.id)});const page=await task.newPage();await page.goto(${JSON.stringify(url)});await page.cdp('Page.bringToFront');${foreground}${observe}${print('{session:{spaceId:task.spaceId,page:page.label},version,foreground,observation}')}`;
+      const source = `const version=await ego.getBrowserVersion();const task=await taskSpace(${JSON.stringify('受控页面任务 ' + task.id)});const page=await task.newPage();await page.goto(${JSON.stringify(url)});${importBringForward}await bringForward(page);${foreground}${observe}${print('{session:{spaceId:task.spaceId,page:page.label},version,foreground,observation}')}`;
       return run(source, signal);
     },
     async begin(session,signal){
-      return run(`const task=await taskSpace(${JSON.stringify(session.spaceId)});const page=task.page(${JSON.stringify(session.page)});await page.cdp('Page.bringToFront');${print('{activated:true}')}`,signal);
+      return run(`const task=await taskSpace(${JSON.stringify(session.spaceId)});const page=task.page(${JSON.stringify(session.page)});${importBringForward}await bringForward(page);${print('{activated:true}')}`,signal);
     },
     async observe(session, url, signal) {
       return run(`${select(session)}await page.goto(${JSON.stringify(url)});${foreground}${observe}${print('{foreground,observation}')}`, signal);

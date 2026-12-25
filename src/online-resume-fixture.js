@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { z } from 'zod';
 import { digest } from './boss-applications.js';
 import { runEgoScript } from './ego-task-driver.js';
+import { importBringForward } from './ego-foreground.js';
 
 const initial=()=>({fields:{name:'Controlled candidate',advantage:'合成平台原有优势',platformOnly:'只对本人可见的合成平台字段'},work:[{id:'work-a',organization:'合成公司',title:'前端工程师',start:'2020-01',end:'2022-01',description:'合成平台原有工作内容',achievements:'平台单独保存的合成业绩'},{id:'work-only',organization:'平台保留公司',title:'研发',start:'2018-01',end:'2019-01',description:'来源未涉及，保留此经历'}],projects:[{id:'project-a',organization:'合成公司',title:'合成项目',start:'2021-01',end:'2021-12',description:'合成平台原有项目内容'}],required:[],attachments:[{name:'synthetic.pdf',description:'受控版本 A / 10 KiB / 2026-01-01'}]});
 export const CONTROLLED_ONLINE_TEXT='姓名：Controlled candidate\n个人优势：合成来源的 JavaScript 前端开发经历\n工作经历\n合成公司 | 前端工程师 | 2020-01 | 2022-01 | 合成来源的工作内容\n项目经历\n合成公司 | 合成项目 | 2021-01 | 2021-12 | 合成来源的项目内容';
@@ -21,7 +22,7 @@ export async function openOnlineResumeFixture(facility,profile,bossFixture,run=r
       if(closing||signal?.aborted)throw Error('controlled operation stopped');if(!origin)throw Error('controlled origin missing');let session=state.get('session');if(session){const result=await run(`console.log('JOB_TASK_RESULT:'+JSON.stringify({exists:(await listTaskSpaces()).some(item=>item.id===${session.spaceId})}));`,signal);if(!result.exists)session=null;}
       if(!session){session=await run(`const task=await taskSpace('在线简历同步受控验收');const page=await task.newPage();console.log('JOB_TASK_RESULT:'+JSON.stringify({spaceId:task.spaceId,page:page.label}));`,signal);await state.put('session',session);}
       const url=origin+'/api/jobWorkbench/online-fixture'+(lease?'?lease='+lease.token:'');
-      const source=`const entry=(await listTaskSpaces()).find(item=>item.id===${session.spaceId});const task=entry?.ownership==='agentDelegatedToUser'?await takeOverTaskSpace(${session.spaceId}):await taskSpace(${session.spaceId});const page=task.page(${JSON.stringify(session.page)});await page.goto(${JSON.stringify(url)});await page.cdp('Page.bringToFront');if(!await page.evaluate(()=>document.visibilityState==='visible'&&document.hasFocus()))throw Error('foreground-lost');`;
+      const source=`const entry=(await listTaskSpaces()).find(item=>item.id===${session.spaceId});const task=entry?.ownership==='agentDelegatedToUser'?await takeOverTaskSpace(${session.spaceId}):await taskSpace(${session.spaceId});const page=task.page(${JSON.stringify(session.page)});await page.goto(${JSON.stringify(url)});${importBringForward}await bringForward(page);if(!await page.evaluate(()=>document.visibilityState==='visible'&&document.hasFocus()))throw Error('foreground-lost');`;
       return run(source+operation,signal);
     },
     read(_session,signal){return store.browse(`await page.click('loc=css:summary:text-is("合成平台附件正文")');console.log('JOB_TASK_RESULT:'+JSON.stringify(await page.evaluate(()=>JSON.parse(document.querySelector('#online-evidence').textContent))));`,signal);},

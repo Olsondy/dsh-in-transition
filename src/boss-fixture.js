@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { z } from 'zod';
 import { digest } from './boss-applications.js';
 import { runEgoScript } from './ego-task-driver.js';
+import { importBringForward } from './ego-foreground.js';
 
 export const CONTROLLED_ACCOUNT = 'c0000000-0000-4000-8000-000000000001';
 const identity = 'Controlled candidate';
@@ -32,10 +33,10 @@ export async function openBossFixture(facility, profile, run = runEgoScript) {
       if(!status.exists)session=null;
     }
     if (!session) {
-      const opened = await run(`const task=await taskSpace('BOSS 受控业务验收');const page=await task.newPage();await page.goto(${JSON.stringify(url)});await page.cdp('Page.bringToFront');${print('{spaceId:task.spaceId,page:page.label}')}`, signal);
+      const opened = await run(`const task=await taskSpace('BOSS 受控业务验收');const page=await task.newPage();await page.goto(${JSON.stringify(url)});${importBringForward}await bringForward(page);${print('{spaceId:task.spaceId,page:page.label}')}`, signal);
       await state.put('session', opened); session = opened;
     }
-    return `const entry=(await listTaskSpaces()).find(item=>item.id===${session.spaceId});if(!entry)throw Error('controlled-session-missing');const task=entry.ownership==='agentDelegatedToUser'?await takeOverTaskSpace(entry.id):await taskSpace(entry.id);const page=task.page(${JSON.stringify(session.page)});await page.goto(${JSON.stringify(url)});await page.cdp('Page.bringToFront');if(!await page.evaluate(()=>document.visibilityState==='visible'&&document.hasFocus()))throw Error('foreground-lost');`;
+    return `const entry=(await listTaskSpaces()).find(item=>item.id===${session.spaceId});if(!entry)throw Error('controlled-session-missing');const task=entry.ownership==='agentDelegatedToUser'?await takeOverTaskSpace(entry.id):await taskSpace(entry.id);const page=task.page(${JSON.stringify(session.page)});await page.goto(${JSON.stringify(url)});${importBringForward}await bringForward(page);if(!await page.evaluate(()=>document.visibilityState==='visible'&&document.hasFocus()))throw Error('foreground-lost');`;
   }
   async function observe(job, kind, signal) { return run(await pageSource(address(job, kind), signal) + `const value=await page.evaluate(()=>JSON.parse(document.querySelector('#business-evidence').textContent));${print('value')}`, signal); }
   const store = {
