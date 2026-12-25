@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { z } from 'zod';
 import { digest } from './boss-applications.js';
-import { acquireBrowser } from './browser-coordinator.js';
+import { acquireBrowser, freeBrowser } from './browser-coordinator.js';
+import { messageTime, rowChanged } from './boss-chat-list.js';
 import { bossApplicationPrerequisite } from './boss-account.js';
 import { runReplyAgent, validateReplyOutput } from './reply-agent.js';
 import { onlineResumeText, redactContact } from './job-fit.js';
@@ -23,15 +24,19 @@ const decisions=text=>{
 const ownerOnly=text=>decisions(text).length>0||/微信|手机|电话|邮箱|联系方式|身份证|住址/.test(text);
 const plain=text=>text.replace(/\s+/g,'');
 const scope=(fact,key)=>fact.scope.purpose==='reply'&&['all','boss'].includes(fact.scope.platform)&&['*','conversation:'+key].includes(fact.scope.context);
-const schema=z.object({id,revision,accountRecordId:id,environment:z.enum(['live','controlled']),identityDigest:z.string(),descriptor:z.object({name:z.string().min(1).max(2000),company:z.string().max(2000),title:z.string().max(2000),avatar:z.string().max(1000)}).strict(),preview:z.string(),previewTime:z.string().optional(),previewChanged:z.boolean().optional(),observedAt:z.string(),thread:z.unknown().nullable(),jobUrl:z.string().nullable(),contextDigest:z.string().nullable(),ended:z.boolean()}).strict();
+const schema=z.object({id,revision,accountRecordId:id,environment:z.enum(['live','controlled']),identityDigest:z.string(),descriptor:z.object({name:z.string().min(1).max(2000),company:z.string().max(2000),title:z.string().max(2000),avatar:z.string().max(1000)}).strict(),preview:z.string(),previewTime:z.string().optional(),previewChanged:z.boolean().optional(),rowPreview:z.string().optional(),previewOutgoing:z.boolean().optional(),messageAt:z.string().optional(),jobWithdrawn:z.string().optional(),observedAt:z.string(),thread:z.unknown().nullable(),jobUrl:z.string().nullable(),contextDigest:z.string().nullable(),ended:z.boolean()}).strict();
 const draftSchema=z.object({id,revision,conversationId:id,conversationRevision:revision,contextDigest:z.string(),text:z.string().max(8000),facts:z.array(z.unknown()),required:z.array(z.string()),answer:z.string(),retention:z.unknown().nullable(),state:z.enum(['generating','failed','decision','prepared','sending','success','unknown','blocked','stale']),at:z.string(),basis:z.unknown(),receipt:z.string()}).strict();
 
 const unreadable={
   'foreground-lost':'BOSS 页面未显示，请在 Ego 打开「BOSS 工作台」后重试。',
   'verification-required':'BOSS 要求安全验证，请在 Ego 中完成后重试。',
   'origin-changed':'BOSS 页面已跳转，请在「平台与规则」重新登录后重试。',
+  'signed-out':'BOSS 登录已失效，请在「平台与规则」重新登录后重试。',
   'recipient-changed':'近期聊天列表中没有唯一找到这位联系人，请先重新同步。',
 };
+// These need the owner; retrying on a timer cannot fix them.
+const needsOwner=['verification-required','origin-changed','signed-out'];
+const unread=(error,signal)=>{if(signal?.aborted)throw error;fail(needsOwner.includes(error.reason)?'attention':'unreadable',unreadable[error.reason]||'BOSS 聊天页没有加载完成，请稍后重试。');};
 
 /** Private profile records; model drafting and browser effects are separate explicit actions. */
 export async function openBossConversations(facility,profile,boss,materials,plans,applications,browser,controlled,ctx,generateReply=runReplyAgent,latestResume=()=>null){
@@ -39,21 +44,21 @@ export async function openBossConversations(facility,profile,boss,materials,plan
   const threads=domain.table('threads'),drafts=domain.table('drafts'),history=domain.table('history');
   const jobs=domain.table('jobs'),dispositions=domain.table('queue'),generating=new Set(),activeRuns=new Map();
   const entries=table=>[...table.entries()].map(([,value])=>structuredClone(value));
-  let writes=Promise.resolve(),closing=false;const controllers=new Set();
+  let writes=Promise.resolve(),closing=false,syncedAt=null,attemptedAt=0;const controllers=new Set();
   const queue=operation=>{const pending=writes.then(operation);writes=pending.catch(()=>{});return pending;};
   const driver=environment=>environment==='controlled'?controlled:browser;
   const account=record=>{const current=record.environment==='controlled'?controlled.account():boss.list().find(item=>item.id===record.accountRecordId);if(!current||current.id!==record.accountRecordId||current.observation?.login!=='observed')fail('account','请先读取当前 BOSS 账号。');return current;};
-  const check=(observed,current)=>{if(!observed?.foreground||observed.verification||observed.identity!==current.observation.displayName)fail('identity','页面失去前台条件、触发验证或账号变化，未继续发送。');};
+  const check=(observed,current)=>{if(!observed?.foreground||observed.verification||observed.identity!==current.observation.displayName)fail('identity','BOSS 页面未显示、需要验证或账号已变化，操作已停止。');};
   const find=key=>{const record=threads.get(key);if(!record)fail('missing','对话记录不存在，请先读取列表。');return structuredClone(record);};
   const getDraft=key=>{const record=drafts.get(key);if(!record)fail('draft-missing','草稿不存在。');return structuredClone(record);};
   const ended=record=>record.ended||applications.list().jobs.some(item=>item.environment===record.environment&&item.accountRecordId===record.accountRecordId&&item.url===record.jobUrl&&!!item.ended);
   const saveDraft=(record,expectedRevision)=>queue(async()=>{if(expectedRevision!==undefined&&drafts.get(record.id)?.revision!==expectedRevision)fail('conflict','草稿已在其他页面修改，请核对最新版本。');await history.put(record.id+':'+record.revision,structuredClone(record));await drafts.put(record.id,record);return structuredClone(record);});
-  const locked=async(signal,operation)=>{if(closing||signal?.aborted)fail('cancelled','本次前台操作已停止。');const release=acquireBrowser(),controller=new AbortController(),abort=()=>controller.abort();signal?.addEventListener('abort',abort,{once:true});controllers.add(controller);try{return await operation(controller.signal);}finally{controllers.delete(controller);signal?.removeEventListener('abort',abort);release();}};
+  const locked=async(signal,operation,quiet=false)=>{if(closing||signal?.aborted)fail('cancelled','本次前台操作已停止。');const controller=new AbortController(),abort=()=>controller.abort(),release=acquireBrowser(quiet?abort:null);signal?.addEventListener('abort',abort,{once:true});controllers.add(controller);try{return await operation(controller.signal);}finally{controllers.delete(controller);signal?.removeEventListener('abort',abort);release();}};
   const read=async(record,signal)=>{
-    const current=account(record),observed=await driver(record.environment).conversation(current.session,record.descriptor,signal).catch(error=>{if(signal?.aborted)throw error;fail('unreadable',unreadable[error.reason]||'BOSS 聊天页没有加载完成，请稍后重试。');});check(observed,current);
+    const current=account(record),observed=await driver(record.environment).conversation(current.session,record.descriptor,signal).catch(error=>unread(error,signal));check(observed,current);
     if(!observed.selected||digest(observed.selected.descriptor)!==digest(record.descriptor))fail('recipient','没有唯一核对到原对话对象，未采用其他同名联系人。');
     let jobUrl=null;try{const url=new URL(observed.jobUrl);if(url.origin==='https://www.zhipin.com'&&/^\/job_detail\/[A-Za-z0-9_-]+\.html$/.test(url.pathname)&&!url.search&&!url.hash)jobUrl=url.href;}catch{}
-    record.thread=observed.selected;record.preview=observed.selected.messages.at(-1)?.text||record.preview;record.previewChanged=false;record.jobUrl=jobUrl;record.contextDigest=digest({descriptor:record.descriptor,messages:observed.selected.messages,jobUrl});record.ended=!!observed.selected.ended;record.observedAt=stamp();record.revision++;await queue(()=>threads.put(record.id,record));return record;
+    record.thread=observed.selected;record.preview=observed.selected.messages.at(-1)?.text||record.preview;record.previewChanged=false;record.previewOutgoing=observed.selected.messages.at(-1)?.direction==='outgoing';record.jobUrl=jobUrl;record.contextDigest=digest({descriptor:record.descriptor,messages:observed.selected.messages,jobUrl});record.ended=!!observed.selected.ended;record.observedAt=stamp();record.revision++;await queue(()=>threads.put(record.id,record));return record;
   };
   const latestDraft=key=>entries(drafts).filter(item=>item.conversationId===key).sort((a,b)=>b.at.localeCompare(a.at)||b.revision-a.revision)[0];
   const canUseFact=(fact,key)=>scope(fact,key)&&!decisions(fact.label).length;
@@ -77,7 +82,7 @@ export async function openBossConversations(facility,profile,boss,materials,plan
   for(const value of entries(drafts))if(['sending','generating'].includes(value.state)){value.receipt=value.state==='sending'?'上次发送会话中断，先只读核对，不自动重发。':'上次起草已中断；不会自动调用模型。';value.state=value.state==='sending'?'unknown':'failed';value.revision++;await drafts.put(value.id,value);}
   for(const job of entries(jobs))if(job.state==='running'){job.state='interrupted';job.reason='上次批次已中断，请主动重新发起。';await jobs.put(job.id,job);}
   async function generateRow(key,job,signal,rewrite){
-    const original=find(key),previous=latestDraft(key);
+    const original=find(key),previous=latestDraft(key),withdrawnBefore=original.jobWithdrawn;
     if(generating.has(key))fail('busy','此对话正在起草。');
     if(entries(drafts).some(item=>item.conversationId===key&&['sending','unknown'].includes(item.state)))fail('unknown','先核对该对话的未知发送结果。');
     if(ended(original))return{conversationId:key,state:'ended'};
@@ -87,6 +92,7 @@ export async function openBossConversations(facility,profile,boss,materials,plan
       const messages=record.thread.messages,incoming=messages.filter(item=>item.direction==='incoming').at(-1)?.text||'';
       if(!rewrite&&(messages.at(-1)?.direction!=='incoming'||dispositions.get(key)?.contextDigest===record.contextDigest||previous?.state==='prepared'&&previous.contextDigest===record.contextDigest))return{conversationId:key,state:'unchanged'};
       if(!record.jobUrl||ended(record))return{conversationId:key,state:'blocked'};
+      if(!rewrite&&withdrawnBefore===record.contextDigest)return{conversationId:key,state:'withdrawn'};
       const approved=previous?.answer&&previous.contextDigest===record.contextDigest&&['prepared','failed'].includes(previous.state)?previous:null,approvedTopics=approved?[...new Set([...approved.required,...(approved.basis.approvedTopics||[])])]:[];
       const facts=knownFacts(record,current).map(item=>structuredClone(item));
       if(approved)facts.push({id:approved.id,version:approved.revision,label:'本人本次决定',value:approved.answer,ephemeral:true,source:{kind:'decision',draftId:approved.id},scope:{purpose:'reply',platform:'boss',context:'conversation:'+key}});
@@ -94,16 +100,20 @@ export async function openBossConversations(facility,profile,boss,materials,plan
       const required=decisions(incoming).filter(topic=>!approvedTopics.includes(topic));
       const factual=[];
       if(!facts.length&&/经验|经历|项目|技术|熟悉|掌握|学历|毕业|证书|资格|认证|几年|年限|React|Java|Python|Node|TypeScript/i.test(incoming)){factual.push({question:'对方问：'+incoming.trim().slice(0,110),quote:'',blocking:true});required.push(factual[0].question);}
-      let jobUnread=false,linkedJob=applications.list().jobs.find(item=>item.environment===record.environment&&item.accountRecordId===record.accountRecordId&&item.url===record.jobUrl);
+      let jobUnread=false,withdrawn=false,linkedJob=applications.list().jobs.find(item=>item.environment===record.environment&&item.accountRecordId===record.accountRecordId&&item.url===record.jobUrl);
       if(!linkedJob?.detail?.description&&driver(record.environment).detail){
-        // A withdrawn position redirects away while its chat stays usable: draft without the JD and say so.
-        const observed=await locked(signal,active=>driver(record.environment).detail(current.session,{url:record.jobUrl,platformId:new URL(record.jobUrl).pathname.split('/').at(-1).slice(0,-5)},active).catch(error=>{if(active.aborted)throw error;return null;}));jobUnread=!observed;
-        if(observed){check(observed,current);if(observed.detail?.url!==record.jobUrl||observed.detail.closed)fail('target','岗位已变化或结束，未起草。');linkedJob=observed.detail;}}
-      const basis={accountRevision:current.revision,identityDigest:record.identityDigest,messages:structuredClone(messages),jobUrl:record.jobUrl,rules:structuredClone(plans.list().rules),author:'AI 草稿',model:job.model,generationId:job.id,job:{title:linkedJob?.title||record.thread.positionTitle,salary:linkedJob?.salary||record.thread.salary,company:linkedJob?.company||record.descriptor.company,description:(linkedJob?.detail?.description||linkedJob?.description||'').slice(0,6000)},resumeHighlights,citations:[],asks:factual,approvedTopics,jobUnread};
+        // The chat stays usable after its position is gone: a slow page drafts without the JD, a withdrawn one is left to the owner.
+        const observed=await locked(signal,active=>driver(record.environment).detail(current.session,{url:record.jobUrl,platformId:new URL(record.jobUrl).pathname.split('/').at(-1).slice(0,-5)},active).catch(error=>{if(active.aborted)throw error;withdrawn=error.reason==='job-withdrawn';return null;}));
+        if(observed){check(observed,current);if(observed.detail?.url!==record.jobUrl)fail('target','岗位已变化，未起草。');if(observed.detail.closed)withdrawn=true;else linkedJob=observed.detail;}
+        jobUnread=!observed&&!withdrawn;
+        if(!jobUnread&&(withdrawn||record.jobWithdrawn)){if(withdrawn)record.jobWithdrawn=record.contextDigest;else delete record.jobWithdrawn;record.revision++;await queue(()=>threads.put(record.id,record));}
+        // Only a message that arrived after the position was known to be gone is worth a draft nobody asked for.
+        if(withdrawn&&!rewrite&&!withdrawnBefore)return{conversationId:key,state:'withdrawn'};}
+      const basis={accountRevision:current.revision,identityDigest:record.identityDigest,messages:structuredClone(messages),jobUrl:record.jobUrl,rules:structuredClone(plans.list().rules),author:'AI 草稿',model:job.model,generationId:job.id,job:{title:linkedJob?.title||record.thread.positionTitle,salary:linkedJob?.salary||record.thread.salary,company:linkedJob?.company||record.descriptor.company,description:(linkedJob?.detail?.description||linkedJob?.description||'').slice(0,6000)},resumeHighlights,citations:[],asks:factual,approvedTopics,jobUnread,jobWithdrawn:withdrawn};
       basis.principles=snapshotPrinciples('reply',basis.rules);
       draft=draftSchema.parse({id:randomUUID(),revision:1,conversationId:key,conversationRevision:record.revision,contextDigest:record.contextDigest,text:'',facts,required,answer:approved?.answer||'',retention:null,state:required.length?'decision':'generating',at:stamp(),basis,receipt:required.length?'需要本人决定。':'正在起草。'});await saveDraft(draft);
       if(required.length)return{conversationId:key,draftId:draft.id,state:draft.state};
-      const modelBasis={principles:basis.principles,recipient:record.descriptor,job:basis.job,messages:basis.messages,resumeHighlights,facts,replyRules:basis.rules.replyRules,humanAnswer:approved?.answer||null,rewriteText:rewrite?previous?.text||'':null};
+      const modelBasis={principles:basis.principles,recipient:record.descriptor,job:basis.job,messages:basis.messages,resumeHighlights,facts,replyRules:basis.rules.replyRules,humanAnswer:approved?.answer||null,rewriteText:rewrite&&!withdrawn?previous?.text||'':null,...(withdrawn?{jobWithdrawn:true}:{})};
       const output=validateReplyOutput(await generateReply(ctx,structuredClone(modelBasis),Object.freeze({...job.model}),signal),modelBasis);
       signal.throwIfAborted();
       const unsupported=decisions(output.text).filter(topic=>!approvedTopics.includes(topic)),pending=[...new Set([...output.questions,...unsupported])];
@@ -135,10 +145,11 @@ export async function openBossConversations(facility,profile,boss,materials,plan
       const candidates=target?store.list().records.filter(record=>record.accountRecordId===input.accountRecordId&&record.environment===input.environment&&!['unknown','sending','generating'].includes(latestDraft(record.id)?.state)&&(record.jobUrl?record.jobUrl===target.url:record.descriptor.name===target.recruiter?.name&&sameCompany(record.descriptor.company,target.company))):batch?store.list().records.filter(record=>{
         if(record.accountRecordId!==input.accountRecordId||record.environment!==input.environment||record.ended)return false;
         const previous=latestDraft(record.id),last=record.thread?.messages.at(-1)?.text||'';
-        if(['unknown','sending','generating'].includes(previous?.state))return false;
+        if(['unknown','sending','generating'].includes(previous?.state)||record.previewOutgoing)return false;
         const contextual=previous&&(previous.state==='success'?record.thread?.messages.at(-1)?.direction==='incoming'&&digest(record.thread.messages.filter(item=>item.direction==='incoming').at(-1))!==digest(previous.basis.messages.filter(item=>item.direction==='incoming').at(-1)):previous.contextDigest!==record.contextDigest);
-        const changed=record.previewChanged||contextual||record.preview&&last&&!record.preview.startsWith(last)&&!last.startsWith(record.preview);
-        const skipped=record.disposition?.skipped&&!changed&&(record.thread?record.disposition.contextDigest===record.contextDigest:record.disposition.preview===record.preview&&record.disposition.previewTime===record.previewTime);
+        const changed=record.previewChanged||contextual||!record.messageAt&&record.preview&&last&&!record.preview.startsWith(last)&&!last.startsWith(record.preview);
+        if(!changed&&record.jobWithdrawn&&record.jobWithdrawn===record.contextDigest)return false;
+        const skipped=record.disposition?.skipped&&!changed&&record.disposition.contextDigest===record.contextDigest;
         return !skipped&&(changed||!record.thread||!previous||!['prepared','success','decision'].includes(previous.state));
       }):[find(input.conversationId)];
       if(target&&!candidates.length)job.reason='BOSS 近期聊天中没有找到这个岗位的对话。';
@@ -148,19 +159,42 @@ export async function openBossConversations(facility,profile,boss,materials,plan
     }catch{job.state=controller.signal.aborted?'cancelled':'failed';job.reason=controller.signal.aborted?'本批起草已停止。':'同步或起草未完成，请核对各行状态。';}await queue(()=>jobs.put(job.id,job));return structuredClone(job);})();
     activeRuns.set(job.id,{controller,promise:operation,input:structuredClone(input),batch});try{return await operation;}finally{activeRuns.delete(job.id);signal?.removeEventListener('abort',abort);}
   }
+  async function readRows(input,signal){
+    const current=account(input),observed=await driver(input.environment).conversations(current.session,signal).catch(error=>unread(error,signal));check(observed,current);
+    if(!observed.rows?.length)fail('unreadable','当前页面没有读出受支持的对话列表，未填充演示联系人。');
+    const seenAt=stamp(),counts=new Map(),known=entries(threads).some(item=>item.environment===input.environment&&item.accountRecordId===current.id);
+    for(const row of observed.rows)counts.set(digest(row.descriptor),(counts.get(digest(row.descriptor))||0)+1);
+    for(const [index,row] of observed.rows.slice(0,30).entries()){
+      if(counts.get(digest(row.descriptor))!==1)continue;
+      const key=stableId([input.environment,current.id,digest(current.observation.displayName),row.descriptor]);
+      await queue(async()=>{
+        const previous=threads.get(key),time=messageTime(row.time,seenAt),outgoing=!!row.outgoing,preview=row.preview||'';
+        const previewChanged=!outgoing&&(previous?!!previous.previewChanged||rowChanged(previous,{...row,preview},seenAt):known);
+        const same=previous&&previous.rowPreview===preview&&!!previous.previewChanged===previewChanged&&!!previous.previewOutgoing===outgoing;
+        const record=schema.parse({...(previous||{thread:null,jobUrl:null,contextDigest:null,ended:false}),id:key,revision:same?previous.revision:(previous?.revision||0)+1,accountRecordId:current.id,environment:input.environment,identityDigest:digest(current.observation.displayName),descriptor:row.descriptor,preview,rowPreview:preview,previewTime:row.time||'',previewChanged,previewOutgoing:outgoing,observedAt:seenAt});
+        // Rows of the same minute or day keep the order BOSS shows them in.
+        if(time===null)delete record.messageAt;else record.messageAt=new Date(time+999-index).toISOString();
+        await threads.put(key,record);
+      });
+    }
+    if(input.environment==='live')syncedAt=seenAt;
+    return store.list();
+  }
   const store={
-    list(){return {records:entries(threads).map(item=>({...item,ended:ended(item),disposition:dispositions.get(item.id)||null})).sort((a,b)=>b.observedAt.localeCompare(a.observedAt)),drafts:entries(drafts).sort((a,b)=>b.at.localeCompare(a.at)||b.revision-a.revision),generations:entries(jobs).sort((a,b)=>b.at.localeCompare(a.at))};},
+    list(){return {syncedAt,records:entries(threads).map(item=>({...item,ended:ended(item),disposition:dispositions.get(item.id)||null})).sort((a,b)=>(b.messageAt||'').localeCompare(a.messageAt||'')||b.observedAt.localeCompare(a.observedAt)),drafts:entries(drafts).sort((a,b)=>b.at.localeCompare(a.at)||b.revision-a.revision),generations:entries(jobs).sort((a,b)=>b.at.localeCompare(a.at))};},
     generate(payload,signal){const input=validate(z.object({id,conversationId:id}).strict(),payload);return startDrafting(input,signal,false);},
     syncDrafts(payload,signal){const input=validate(z.object({id,accountRecordId:id,environment:z.enum(['live','controlled']),jobId:id.optional()}).strict(),payload);return startDrafting(input,signal,true);},
     cancelDrafting(payload){const input=validate(z.object({id}).strict(),payload);activeRuns.get(input.id)?.controller.abort();return{stopped:true};},
-    skip(payload){const input=validate(z.object({id,expectedRevision:revision,skipped:z.boolean()}).strict(),payload);return queue(async()=>{const record=find(input.id);if(record.revision!==input.expectedRevision||generating.has(record.id))fail('conflict','对话已变化，请载入后重试。');if(entries(drafts).some(item=>item.conversationId===record.id&&['sending','unknown'].includes(item.state)))fail('unknown','未知发送不能通过跳过隐藏，请先核对。');await dispositions.put(record.id,{skipped:input.skipped,contextDigest:input.skipped?record.contextDigest:null,preview:record.preview,previewTime:record.previewTime,at:stamp()});return store.list();});},
+    skip(payload){const input=validate(z.object({id,expectedRevision:revision,skipped:z.boolean()}).strict(),payload);return queue(async()=>{const record=find(input.id);if(record.revision!==input.expectedRevision||generating.has(record.id))fail('conflict','对话已变化，请载入后重试。');if(entries(drafts).some(item=>item.conversationId===record.id&&['sending','unknown'].includes(item.state)))fail('unknown','未知发送不能通过跳过隐藏，请先核对。');if(input.skipped&&record.previewChanged)await threads.put(record.id,{...record,previewChanged:false,revision:record.revision+1});await dispositions.put(record.id,{skipped:input.skipped,contextDigest:input.skipped?record.contextDigest:null,preview:record.preview,previewTime:record.previewTime,at:stamp()});return store.list();});},
     edit(payload){const input=validate(z.object({id,expectedRevision:revision,text:z.string().trim().min(1).max(5000)}).strict(),payload);const draft=getDraft(input.id);if(draft.revision!==input.expectedRevision||draft.state!=='prepared'||generating.has(draft.conversationId))fail('conflict','草稿已变化，请载入后重试。');return editDraft(draft,input.text);},
-    collect(payload,signal){const input=validate(z.object({accountRecordId:id,environment:z.enum(['live','controlled'])}).strict(),payload);return locked(signal,async active=>{
-      const current=account(input),observed=await driver(input.environment).conversations(current.session,active);check(observed,current);
-      if(!observed.rows?.length)fail('unreadable','当前页面没有读出受支持的对话列表，未填充演示联系人。');
-      const counts=new Map();for(const row of observed.rows)counts.set(digest(row.descriptor),(counts.get(digest(row.descriptor))||0)+1);
-      for(const row of observed.rows.slice(0,30)){if(counts.get(digest(row.descriptor))!==1)continue;const key=stableId([input.environment,current.id,digest(current.observation.displayName),row.descriptor]),previous=threads.get(key);const record=schema.parse({id:key,revision:(previous?.revision||0)+1,accountRecordId:current.id,environment:input.environment,identityDigest:digest(current.observation.displayName),descriptor:row.descriptor,preview:row.preview||'',previewTime:row.time||'',previewChanged:!!previous?.previewTime&&!!row.time&&previous.previewTime!==row.time,observedAt:stamp(),thread:previous?.thread||null,jobUrl:previous?.jobUrl||null,contextDigest:previous?.contextDigest||null,ended:previous?.ended||false});await queue(()=>threads.put(key,record));}return store.list();
-    });},
+    /** @param payload.maxAge - set by the timer and on opening the inbox: skips a recent list and never interrupts or blocks the owner. */
+    async collect(payload,signal){
+      const input=validate(z.object({accountRecordId:id,environment:z.enum(['live','controlled']),maxAge:z.number().int().min(60000).max(3600000).optional()}).strict(),payload),quiet=input.maxAge!==undefined,live=input.environment==='live';
+      if(quiet&&(Date.now()-attemptedAt<input.maxAge||activeRuns.size||!freeBrowser()))return store.list();
+      let active;const attempt=attemptedAt;if(live)attemptedAt=Date.now();
+      try{return await locked(signal,async current=>{active=current;return readRows(input,current);},quiet);}
+      catch(error){if(quiet&&active?.aborted&&!signal?.aborted&&!closing){attemptedAt=attempt;return store.list();}throw error;}
+    },
     read(payload,signal){const input=validate(z.object({id}).strict(),payload);return locked(signal,active=>read(find(input.id),active));},
     draft(payload){const input=validate(z.object({id,conversationId:id,expectedRevision:revision,factIds:z.array(id).max(30),text:z.string().trim().max(8000).optional()}).strict(),payload);return queue(async()=>{
       if(drafts.get(input.id))fail('exists','此草稿标识已经使用，请重新载入。');

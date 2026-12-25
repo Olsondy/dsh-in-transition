@@ -14,7 +14,7 @@ export function readBossMessagesDOM() {
     let avatar = ''; try { const url = new URL(image?.src, location.href); if (/^https?:$/.test(url.protocol)) avatar = (url.origin + url.pathname).slice(0, 1000); } catch {}
     return { name: text(row.querySelector('.name-text')), company: text(spans[1]), title: text(spans[2]), avatar };
   };
-  result.rows = nodes('.friend-content-warp').slice(0, 30).map(row => ({ descriptor: descriptor(row), preview: text(row.querySelector('.last-msg-text')), time: text(row.querySelector('.time')) })).filter(item => item.descriptor.name && item.descriptor.avatar);
+  result.rows = nodes('.friend-content-warp').slice(0, 30).map(row => ({ descriptor: descriptor(row), preview: text(row.querySelector('.last-msg-text')), time: text(row.querySelector('.time')), outgoing: !!row.querySelector('.message-status') })).filter(item => item.descriptor.name && item.descriptor.avatar);
   const header = nodes('.top-info-content .base-info')[0];
   if (!header) return result;
   const name = text(header.querySelector('.name-text')), company = text(nodes(':scope > span:not(.base-title)', header)[0]), title = text(header.querySelector('.base-title'));

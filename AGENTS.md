@@ -13,7 +13,7 @@
 - 原型只作布局与交互参考，不得把原型代码搬进 `src/`；正式界面一律用 React 组件实现，控件优先复用 `src/client/ui/`，不 `require` DSH 的 Client 包，见 [ADR 0009](docs/decisions/0009-build-the-client-with-react-components.md)。
 - 修改 `src/client/` 后执行 `npm run build`，并将 `lib/client.js` 一并提交；不手改产物。
 - 当前不创建第二个应用壳、独立服务器、monorepo 或预留空模块；新增模块须有真实代码和职责。
-- 招聘平台业务只在用户在线发起的前台执行会话中，通过已登录的 Ego 有界面浏览器操作；不建设后台定时执行、离线补跑、无头浏览器或直接请求平台接口的替代通道。任务保存与人工恢复不构成继续执行授权，见 [ADR 0008](docs/decisions/0008-run-foreground-tasks-with-persistent-recovery.md)。
+- 招聘平台业务只在用户在线发起的前台执行会话中，通过已登录的 Ego 有界面浏览器操作；唯一例外是工作台页面打开期间定时读取 BOSS 对话列表，它不打开对话、不调用模型、不发送；不建设其他后台定时执行、离线补跑、无头浏览器或直接请求平台接口的替代通道。任务保存与人工恢复不构成继续执行授权，见 [ADR 0008](docs/decisions/0008-run-foreground-tasks-with-persistent-recovery.md)。
 - 求职意向优先读取各平台账号的已有设置，在岗位与投递中展示；目标平台缺少投递必需内容时，引导到平台补齐。工作台自身的数量、动作范围、排除和跟进规则单独维护，不能覆盖平台前提，见 [ADR 0002](docs/decisions/0002-drive-execution-from-explicit-job-search-plans.md)。
 - 未经用户明确要求不推送远程仓库或改写远程历史；提交与分支操作遵循当前工单与评审流程。
 - 不把招聘平台 Cookie、验证码、简历原件、私人对话、浏览器资料目录或账号凭证纳入版本控制。
@@ -60,6 +60,7 @@
 | `src/boss-account.js`、`src/boss-browser.js`、`src/boss-dom.js` | BOSS 只读会话、官方登录交接、可见 DOM 观察与明确选择 |
 | `src/boss-applications.js`、`src/boss-jobs-dom.js` | 岗位读取、明确批次、双来源引用、独立回执与恢复 |
 | `src/boss-conversations.js`、`src/boss-messages-dom.js` | 近期对话、审核队列、有限批次起草、事实版本、本人决策与发送回执 |
+| `src/boss-chat-list.js` | 对话列表的消息时间与新消息判断 |
 | `src/reply-agent.js` | 固定默认模型快照的隔离起草 Agent、工具门禁与输出引用校验 |
 | `src/prompts/workbench-principles.md`、`src/workbench-principles.js` | 内置原则正文、场景章节加载与用户表达偏好快照 |
 | `src/workbench-model.js` | DSH 默认模型快照、工作台思考强度覆盖与可选档位查询 |

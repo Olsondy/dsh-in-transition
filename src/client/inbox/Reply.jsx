@@ -50,13 +50,17 @@ export function ReplyBody({ inbox, record, onAccount }) {
   const draft = inbox.draftOf(record.id), status = inbox.statusOf(record), ready = status === 'prepared', deciding = status === 'decision';
   if (status === 'skipped') return <Button disabled={inbox.state.busy} onClick={() => inbox.skip(record.id, false)}>恢复到待处理</Button>;
   if (isDone(status)) return null;
+  if (status === 'withdrawn') return <div className="row-wrap">
+    <Button disabled={inbox.state.busy} onClick={() => inbox.skip(record.id, true)}>跳过</Button>
+    <Button variant="ghost" title="草稿会问对方是否还招、有没有类似岗位" disabled={inbox.state.busy} onClick={() => inbox.generate(record.id)}>仍要回复</Button>
+  </div>;
   const every = (draft?.basis.asks || []).map((ask, index) => ({ ...ask, index })), asks = every.filter(ask => !ask.answered);
   // An answered question waits for its rewrite; it must not come back as an owner decision.
   const owner = deciding && draft.required.some(item => !every.some(ask => item.startsWith(ask.question)));
   return <>
     {owner ? <Decision inbox={inbox} record={record} draft={draft} /> : (!deciding || !asks.length) && <Composer key={draft?.id} inbox={inbox} record={record} draft={draft} status={status} />}
     {(ready || deciding) && !owner && asks.length > 0 && <Questions key={'asks' + draft.id} inbox={inbox} record={record} draft={draft} asks={asks} ready={ready} />}
-    {(ready || deciding) && draft.basis.jobUnread && <p className="field-error" role="status">岗位页已打不开，本次没有参考 JD</p>}
+    {(ready || deciding) && draft.basis.jobUnread && <p className="sub" role="status">岗位页没有加载出来，草稿未参考岗位描述</p>}
     {ready && !inbox.accountReady(record) && <Button variant="link" onClick={onAccount}>核对账号与意向后发送</Button>}
     {['unknown', 'stale', 'failed', 'blocked'].includes(status) && draft && <p className="field-error" role="status">{draft.receipt}</p>}
   </>;

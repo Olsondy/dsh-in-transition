@@ -97,6 +97,7 @@ export async function runReplyAgent(ctx, basis, selection, signal) {
       + '先回答对方这条消息，再从 job.description 的职责、要求和加分项里挑一两点，用 facts 中有依据的内容自然带出；对方只是客套或在推进流程时，简短回应即可。全文不超过 150 字，除逐字引用外不写数字。'
       + 'asks 用来问本人还不知道、补充后能让这条回复更有说服力的内容，最多 3 条：JD 或对方消息提到（例如加分项、指定的工具、希望携带作品），而 facts 没有写明。每条只问一件事，直接问本人（用“你”），quote 逐字截取对应原文；facts 已回答过的不再问，不问薪资、到岗、面试时间和联系方式。有 asks 时仍要写出 text，text 里不提尚未确认的内容，也不说自己缺什么。'
       + '只有对方直接问到、没有答案就无法回复的内容才放 questions；对方索要联系方式时也放 questions。')+'rewriteText 仅用于改写语气，不能当作新事实来源。只答当前问题。\n'
+    + (basis.jobWithdrawn?'这个岗位已在 BOSS 下架（jobWithdrawn）：只简短回应对方，问该岗位是否还在招、有没有类似岗位，不围绕这个岗位介绍个人经历，asks 留空。\n':'')
     + '不要主动提出薪资、到岗或面试安排；普通友好收尾以了解岗位或进一步交流为主。\n'
     + JSON.stringify(basis);
   return validateReplyOutput(await runIsolatedAgent(ctx, { sessionPrefix: opening ? 'job-opening-' : 'job-reply-', prompt }, selection, signal), basis);

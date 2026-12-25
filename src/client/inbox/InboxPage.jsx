@@ -3,6 +3,7 @@ import { FILTERS, inFilter, isDone, lastIncoming, statusLabel, statusTone } from
 import { ReplyBody } from './Reply.jsx';
 
 const SITUATIONS = [['none', '正常'], ['fresh-questions', '新一轮问题'], ['lost-ack', '回执丢失'], ['stale-message', '新消息'], ['failure', '发送失败']];
+const clock = value => new Date(value).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
 const SPEAKER = { incoming: '对方', outgoing: '本人' };
 
 function Basis({ record, draft, onMaterials }) {
@@ -25,13 +26,16 @@ function Basis({ record, draft, onMaterials }) {
 
 function Conversation({ inbox, record, goTab }) {
   const draft = inbox.draftOf(record.id), status = inbox.statusOf(record), done = isDone(status), expanded = inbox.state.open.has(record.id);
-  const { descriptor, thread } = record, message = status === 'waiting' ? thread.messages.at(-1).text : lastIncoming(thread?.messages)?.text;
+  const { descriptor, thread } = record, last = thread?.messages.at(-1), news = status === 'pending' && record.previewChanged;
+  // The saved thread is older than the list while a new message, or an answer sent on BOSS, has not been opened.
+  const message = news || status === 'waiting' && last?.direction !== 'outgoing' ? record.preview : status === 'waiting' ? last.text : lastIncoming(thread?.messages)?.text;
   return <article className={'conversation' + (done ? ' done' : '')} id={'conversation-' + record.id} aria-label={descriptor.company + ' ' + descriptor.name}>
     <header>
       <strong>{descriptor.company}</strong>
       <span className="sub">{thread?.positionTitle || '岗位待同步'}</span>
       <span className="sub">{[descriptor.name, descriptor.title].filter(Boolean).join(' · ')}</span>
-      <Tag tone={statusTone(status)}>{statusLabel(status)}</Tag>
+      <Tag tone={news ? 'info' : statusTone(status)}>{news ? '新消息' : statusLabel(status)}</Tag>
+      {record.jobWithdrawn && status !== 'withdrawn' && <Tag>岗位已下架</Tag>}
     </header>
     <div className="stack-sm">
       {!done && <p className="reply-incoming"><span className="sr-only">最新消息：</span>{message || record.preview || '暂无消息'}</p>}
@@ -47,16 +51,17 @@ function Conversation({ inbox, record, goTab }) {
 }
 
 export function InboxPage({ workbench: { inbox, goTab } }) {
-  const { state } = inbox, records = inbox.visible(), matching = filter => records.filter(record => inFilter(inbox.statusOf(record), filter)), list = matching(state.filter);
+  const { state } = inbox, controlled = state.environment === 'controlled', records = inbox.visible(), matching = filter => records.filter(record => inFilter(inbox.statusOf(record), filter)), list = matching(state.filter);
   return <>
-    <PageHead title="沟通收件箱" meta={state.environment === 'controlled' && <Tag tone="warning">合成环境</Tag>}>
-      <IconButton icon="refresh" label="刷新已保存队列" onClick={inbox.load} />
+    <PageHead title="沟通收件箱" meta={controlled ? <Tag tone="warning">合成环境</Tag> : (state.syncing || state.syncedAt) && <span className="muted">{state.syncing ? '正在读取…' : clock(state.syncedAt) + ' 已同步'}</span>}>
+      <IconButton icon="refresh" label={controlled ? '读取测试消息' : '读取 BOSS 最新消息'} disabled={state.busy || state.syncing} onClick={inbox.refresh} />
       {state.runningId && <Button onClick={inbox.cancel}>停止起草</Button>}
-      <Button variant="primary" disabled={state.busy} onClick={inbox.sync}>{state.runningId ? '正在批量起草…' : '同步并批量起草'}</Button>
+      <Button variant="primary" disabled={state.busy} onClick={inbox.sync}>{state.runningId ? '正在批量起草…' : controlled ? '同步测试数据' : '同步并批量起草'}</Button>
     </PageHead>
     {state.error && <Banner role="alert">{state.error}</Banner>}
+    {state.paused && !state.error && <Banner role="alert" action={<Button size="sm" disabled={state.busy} onClick={inbox.refresh}>重新读取</Button>}>自动同步已暂停：{state.paused}</Banner>}
     <div className="surface">
-      <div className="panel-tools"><SegmentedFilter label="按回复状态筛选" value={state.filter} onChange={inbox.setFilter} items={FILTERS.map(([value, label]) => ({ value, label, count: matching(value).length }))} /></div>
+      <div className="panel-tools"><SegmentedFilter label="按回复状态筛选" value={state.filter} onChange={inbox.setFilter} items={FILTERS.map(([value, label]) => ({ value, label, count: matching(value).length })).filter(item => item.value !== 'withdrawn' || item.count || state.filter === 'withdrawn')} /></div>
       {list.map(record => <Conversation key={record.id} inbox={inbox} record={record} goTab={goTab} />)}
       {!list.length && <Empty title={!state.loaded ? '正在载入…' : records.length ? '此分类下没有对话' : '还没有对话，先同步 BOSS 消息'}>{records.length > 0 && state.filter !== 'all' && <Button onClick={() => inbox.setFilter('all')}>查看全部</Button>}</Empty>}
     </div>
