@@ -53,7 +53,7 @@ function BatchApply({ jobs, view, onImport }) {
     <div className="stack-sm">
       <h3>本次投递 · {s.selected.length} 个岗位</h3>
       <div className="row-wrap">{['contact', 'online', 'attachment'].map(kind => <Checkbox key={kind} checked={s.actions.includes(kind)} onChange={on => jobs.toggleAction(kind, on)}>{actionLabel(kind)}</Checkbox>)}</div>
-      <Field label="附件版本" className="field-compact"><Select value={s.attachment} onChange={jobs.setAttachment} options={[['', '请选择，不自动替换'], ...view.sources.map(item => [item.id + ':' + item.version, resumeLabel(item) + (item.selection ? ' · ' + item.selection.description : '')])]} /></Field>
+      <Field label="附件版本" className="field-compact"><Select aria-label="附件版本" value={s.attachment} onChange={jobs.setAttachment} options={[['', '请选择，不自动替换'], ...view.sources.map(item => [item.id + ':' + item.version, resumeLabel(item) + (item.selection ? ' · ' + item.selection.description : '')])]} /></Field>
       <div className="row-wrap">
         <Button disabled={resumes.importing || !resumes.loaded} onClick={onImport}>{resumes.importing ? '正在导入…' : '导入本地简历'}</Button>
         <Button disabled={s.busy} onClick={() => jobs.operate('attachments')}>读取 BOSS 附件</Button>
@@ -69,8 +69,8 @@ function BatchApply({ jobs, view, onImport }) {
 function TestEnvironment({ jobs }) {
   const s = jobs.application;
   return <Disclosure summary="测试环境" reveal={s.environment === 'controlled'}><div className="surface surface-pad row-wrap">
-    <Field label="数据环境"><Select value={s.environment} onChange={jobs.setEnvironment} options={[['live', '真实 BOSS'], ['controlled', '受控合成页面']]} /></Field>
-    <Field label="受控故障"><Select value={s.mode} onChange={jobs.setMode} options={FAULTS} /></Field>
+    <Field label="数据环境"><Select aria-label="数据环境" value={s.environment} onChange={jobs.setEnvironment} options={[['live', '真实 BOSS'], ['controlled', '受控合成页面']]} /></Field>
+    <Field label="受控故障"><Select aria-label="受控故障" value={s.mode} onChange={jobs.setMode} options={FAULTS} /></Field>
   </div></Disclosure>;
 }
 

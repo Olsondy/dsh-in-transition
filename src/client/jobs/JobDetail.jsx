@@ -134,7 +134,7 @@ function Opening({ jobs, job, reply }) {
   return <div className="job-block stack-sm">
     <div className="between row-wrap">
       <div className="row-wrap"><h4>招呼语</h4>{DRAFT_STATE[draft?.state] && <Tag tone={draft.state === 'generating' ? 'neutral' : 'warning'}>{DRAFT_STATE[draft.state]}</Tag>}</div>
-      {greetings.length > 1 && draft && draft.state !== 'generating' && <Select className="job-greeting-select" aria-label="换用招呼语" value="" onChange={id => jobs.applyGreeting(draft.id, id)} options={[['', '换一条'], ...greetings.map(item => [item.id, item.fit])]} />}
+      {greetings.length > 1 && draft && draft.state !== 'generating' && <Select className="job-greeting-select" aria-label="换用招呼语" placeholder="换一条" onChange={id => jobs.applyGreeting(draft.id, id)} options={greetings.map(item => [item.id, item.fit])} />}
     </div>
     {jobs.opening.error && <p className="field-error" role="alert">{jobs.opening.error}</p>}
     {draft ? <DraftEditor key={draft.id} jobs={jobs} job={job} draft={draft} records={records} />

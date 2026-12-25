@@ -37,8 +37,8 @@ function FilterFields({ jobs, view }) {
   const { filters } = jobs.application;
   const options = key => [...new Set([...view.allJobs.map(item => item[key]), filters[key]].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'zh-CN')).map(value => [value, value]);
   return <div className="job-filter-fields">
-    {[['education', '学历'], ['experience', '经验']].map(([key, label]) => <Field key={key} label={label}><Select value={filters[key]} onChange={value => jobs.setFilter(key, value)} options={[['', '全部' + label], ...options(key)]} /></Field>)}
-    <Field label="范围"><Select value={jobs.application.view} onChange={jobs.setView} options={[['current', '当前意向 · ' + view.currentCount], ['history', '历史 · ' + view.historyCount]]} /></Field>
+    {[['education', '学历'], ['experience', '经验']].map(([key, label]) => <Field key={key} label={label}><Select aria-label={label} value={filters[key]} onChange={value => jobs.setFilter(key, value)} options={[['', '全部' + label], ...options(key)]} /></Field>)}
+    <Field label="范围"><Select aria-label="范围" value={jobs.application.view} onChange={jobs.setView} options={[['current', '当前意向 · ' + view.currentCount], ['history', '历史 · ' + view.historyCount]]} /></Field>
   </div>;
 }
 

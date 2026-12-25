@@ -10,6 +10,7 @@ export const ICONS = {
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   play: '<polygon points="6 4 20 12 6 20 6 4"/>',
   pause: '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>',
+  chevron: '<path d="M6 9l6 6 6-6"/>',
   check: '<path d="M5 12l4 4L19 6"/>',
   alert: '<path d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',

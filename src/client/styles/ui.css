@@ -52,3 +52,17 @@
 .jw-segmented .num { margin-left: 4px; font-size: 12px; font-weight: 400; }
 @media (pointer: coarse) { .jw-control { font-size: 16px; } }
 .stack > .jw-button, .stack-sm > .jw-button { align-self: flex-start; }
+
+.jw-select { display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; cursor: pointer; }
+.jw-select > span, .jw-menu [role="option"] > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jw-select > svg { color: var(--dsw-alias-label-tertiary); }
+.jw-select:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); }
+.jw-select[aria-expanded="true"] { border-color: var(--dsw-alias-state-business-primary); }
+.jw-menu {
+  position: fixed; inset: auto; box-sizing: border-box; max-width: min(420px, calc(100vw - 24px)); margin: 0; padding: 4px; overflow-y: auto;
+  border: 1px solid var(--dsw-alias-border-l3); border-radius: 10px; background: var(--dsw-alias-bg-layer-3); color: var(--dsw-alias-label-primary);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 12%); scrollbar-color: var(--dsw-alias-border-l3) transparent;
+}
+.jw-menu [role="option"] { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; padding: 4px 8px; border-radius: var(--jw-r-control); font-size: 13px; line-height: 20px; cursor: pointer; }
+.jw-menu [role="option"].active { background: var(--dsw-alias-interactive-bg-hover); }
+.jw-menu [role="option"][aria-selected="true"] { font-weight: 600; }

@@ -1,4 +1,4 @@
-/*! Button, Input, Checkbox, Tag and SegmentedFilter are adapted from deepseek-ai/deepseek-harness
+/*! Button, Input, Checkbox, Tag, SegmentedFilter and the Select list are adapted from deepseek-ai/deepseek-harness
 packages/client/ui-primitives (dsh-v0.2.1-rc.5).
 
 MIT License
@@ -23,13 +23,12 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE. */
 import { forwardRef, useEffect, useRef, useState } from 'react';
-import { ICONS } from '../icons.js';
+import { Icon } from './Icon.jsx';
+
+export { Icon };
+export { Select } from './Select.jsx';
 
 const cx = (...names) => names.filter(Boolean).join(' ');
-
-export function Icon({ name, size = 16 }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONS[name] }} />;
-}
 
 /** variant: primary | outline | ghost | link; size: md 32px | sm 28px. */
 export const Button = forwardRef(function Button({ variant = 'outline', size = 'md', icon, className, children, ...rest }, ref) {
@@ -53,13 +52,6 @@ export const Input = forwardRef(function Input({ className, ...rest }, ref) {
 export const TextArea = forwardRef(function TextArea({ className, ...rest }, ref) {
   return <textarea ref={ref} className={cx('jw-control jw-textarea', className)} {...rest} />;
 });
-
-/** options: [value, label][] */
-export function Select({ options, onChange, className, ...rest }) {
-  return <select className={cx('jw-control', className)} onChange={event => onChange(event.target.value)} {...rest}>
-    {options.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-  </select>;
-}
 
 export function Field({ label, className, children }) {
   return <label className={cx('jw-field', className)}><span>{label}</span>{children}</label>;
