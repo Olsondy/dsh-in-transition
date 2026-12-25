@@ -1,0 +1,89 @@
+import { createInboxController } from './inbox/controller.js';
+import { createInterviewsController } from './interviews/controller.js';
+import { createJobsController } from './jobs/controller.js';
+import { createPlansController } from './plans/controller.js';
+import { createTasksController } from './plans/tasks.js';
+import { createAccountsController } from './settings/accounts.js';
+import { createMaterialsController } from './settings/materials.js';
+import { createOnlineController } from './settings/online.js';
+import { createTodayController } from './today/controller.js';
+
+/** Where a Today item leads inside 平台与规则. */
+const SECTION_OF = { 'sec-accounts': 'accounts', 'sec-resumes': 'materials', 'sec-sync': 'sync' };
+
+/**
+ * Connects the page controllers to each other, to the Host and to navigation.
+ * @param root - element the shell renders into.
+ * @param publish - re-renders the shell and returns once the DOM is updated.
+ */
+export function mountWorkbench(root, ctx, publish) {
+  const requests = new Set(), view = { tab: 'today', section: 'accounts', toast: null };
+  let disposed = false;
+  const render = () => { if (!disposed) publish(); };
+
+  /** Host call. After the workbench is closed it never settles, so nothing continues on a dead page. */
+  async function callHost(endpoint, payload) {
+    const request = new AbortController(); requests.add(request);
+    try {
+      const result = await ctx.connection.rpc.call('/api', 'jobWorkbench/' + endpoint, payload, request.signal);
+      if (disposed) return new Promise(() => {});
+      if (!result.ok) throw new Error(result.error.message);
+      return result.value;
+    } catch (error) { if (disposed) return new Promise(() => {}); throw error; }
+    finally { requests.delete(request); }
+  }
+
+  function scrollTo(target) {
+    const scroll = root.querySelector('#main-scroll');
+    // scrollIntoView also scrolls hidden flex ancestors and can displace the header.
+    if (target && scroll) scroll.scrollTop += target.getBoundingClientRect().top - scroll.getBoundingClientRect().top - 16;
+  }
+  function goTab(tab, section) {
+    Object.assign(view, { tab, toast: null }, section && { section }); render();
+    const scroll = root.querySelector('#main-scroll'); if (scroll) scroll.scrollTop = 0;
+  }
+
+  const base = { callHost, render, loadToday: () => today.load() };
+  const today = createTodayController(base);
+  const accounts = createAccountsController(base);
+  const materials = createMaterialsController(base);
+  const plans = createPlansController(base);
+  const tasks = createTasksController(base);
+  const interviews = createInterviewsController(base);
+  const inbox = createInboxController({ ...base, latestBoss: accounts.latest, loadMaterials: materials.load });
+  const online = createOnlineController({ ...base, latestBoss: accounts.latest, loadResumes: materials.loadResumes });
+  const jobs = createJobsController({
+    ...base, isDisposed: () => disposed, latestBoss: accounts.latest, plansState: plans.state, resumesState: materials.resumes,
+    loadConversations: inbox.load, loadResumes: materials.loadResumes,
+    showToast(text, tone = 'info') { view.toast = { text, tone }; },
+    // In the single-column layout the detail sits below the list.
+    revealDetail() { const detail = root.querySelector('.job-detail'), list = root.querySelector('.jobs-pane'); if (detail && detail.offsetTop > list.offsetTop) scrollTo(detail); },
+    revealConfirmation() { scrollTo(root.querySelector('#application-confirm')); },
+  });
+
+  function load() {
+    for (const page of [interviews, plans, tasks, materials, accounts, today, jobs, inbox, online]) page.load();
+    materials.loadResumes();
+  }
+
+  const stopReset = ctx.on('connection/reset', () => { online.resetConnection(); load(); });
+  load(); accounts.probe();
+
+  return {
+    view, today, accounts, materials, plans, tasks, interviews, inbox, online, jobs, goTab,
+    closeToast() { view.toast = null; render(); },
+    async importForJobs(file) { const record = await materials.importFile(file); if (record) { jobs.adoptResume(record); render(); } },
+    openConversation(record) { inbox.reveal(record.id, record.environment); goTab('inbox'); scrollTo(root.querySelector('#conversation-' + record.id)); },
+    /** Open the original record behind a Today item. */
+    openItem(item) {
+      if (item.onlineId) online.openTask(item.onlineId, item.environment);
+      if (item.runId) jobs.openRun(item.runId, item.environment);
+      if (item.conversationId) inbox.reveal(item.conversationId, item.environment);
+      if (item.materialId) materials.selectLatest(item.materialId);
+      if (item.tab === 'tasks') tasks.edit({ focus: item.anchor });
+      goTab(item.tab, SECTION_OF[item.anchor]);
+      scrollTo(root.querySelector('#' + CSS.escape(item.anchor)));
+    },
+    dispose() { disposed = true; stopReset(); for (const request of requests) request.abort(); },
+  };
+}

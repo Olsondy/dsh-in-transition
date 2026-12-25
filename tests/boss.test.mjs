@@ -61,7 +61,12 @@ test('reopen and isolated profiles do not restart reads or inherit account confi
 test('browser driver emits only fixed official navigation and DOM reads, never network APIs or write clicks', async () => {
   const sources = [], browser = createBossBrowser(async source => { sources.push(source); return {}; });
   await browser.open(randomUUID()); await browser.read({ spaceId: 7, page: 'p1' });
-  assert.ok(sources[0].includes('await task.handOff()')); assert.ok(sources[1].includes('document.hasFocus()'));
+  assert.ok(sources[0].includes('await task.handOff()')); assert.ok(sources[0].includes('bringForward(page)')); assert.ok(sources[1].includes("document.visibilityState==='visible'")); assert.ok(!sources[1].includes('bringForward'));
   assert.ok(sources[1].includes("url.origin!=='https://www.zhipin.com'"));
   assert.ok(!/page\.(click|fill|fetch)|fetch\(|\.cookie|localStorage|selectModel/.test(sources.join('\n')));
+});
+
+test('opening BOSS never drives the default tab, which a new-tab extension may own',async()=>{
+  let source='';const browser=createBossBrowser(async script=>{source=script;return{spaceId:1,page:'p2'};});
+  assert.equal((await browser.open(randomUUID())).page,'p2');assert.match(source,/await task\.newPage\(\)/);assert.doesNotMatch(source,/task\.page\('p1'\)/);
 });

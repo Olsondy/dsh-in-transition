@@ -1,0 +1,69 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import test from 'node:test';
+import { runtime } from './helpers/runtime.mjs';
+import { openResumeStore } from '../src/resume-store.js';
+import { openPersonalMaterials } from '../src/personal-materials.js';
+import { openBossConversations } from '../src/boss-conversations.js';
+import { validateReplyOutput } from '../src/reply-agent.js';
+import { bossPage } from '../src/boss-session.js';
+
+const jd='负责合成业务的智能体落地。加分项：熟悉合成工具甲。欢迎携带作品沟通。',greeting='您好，我做过合成智能体项目。';
+const ask={question:'你用过合成工具甲吗？',quote:'熟悉合成工具甲'};
+async function fixture(t,generate){
+  const state=await runtime(t),account={id:randomUUID(),revision:1,state:'observed',session:{spaceId:1,page:'p1'},identityConfirmedAt:new Date().toISOString(),selectedIntent:'one',observation:{login:'observed',displayName:'合成本人',intentState:'read',intents:[{key:'one',role:'合成职位',city:'合成城市',salary:'面议'}]}};
+  const rows=[0,1].map(index=>({descriptor:{name:'合成招聘者'+index,company:'合成公司'+index,title:'HR',avatar:'https://example.invalid/'+index+'.png'},messages:[{direction:'outgoing',text:greeting,time:'10:00',failed:false},{direction:'incoming',text:'方便介绍一下吗？',time:'10:05',failed:false}],jobUrl:'https://www.zhipin.com/job_detail/s'+index+'.html'}));
+  const jobs=rows.map(row=>({id:randomUUID(),environment:'live',accountRecordId:account.id,url:row.jobUrl,title:'合成职位',company:row.descriptor.company+'有限公司',recruiter:{name:row.descriptor.name},detail:{description:jd}}));
+  const rules={actionScope:'confirm',maxBatch:4,maxFollowUps:1,exclusions:[],replyRules:[],greetings:[{id:randomUUID(),fit:'智能体',text:greeting}]},resume={id:randomUUID(),observedAt:new Date().toISOString(),snapshot:{fields:{advantage:'独立交付合成平台，电话 13800138000'},work:[],projects:[]}};
+  const base=()=>({foreground:true,identity:account.observation.displayName}),reads=[],bases=[];
+  const find=target=>rows.find(row=>row.descriptor.name===target.name),view=row=>({...base(),selected:{descriptor:row.descriptor,positionTitle:'合成职位',messages:structuredClone(row.messages),ended:false},jobUrl:row.jobUrl});
+  const browser={conversations:async()=>({...base(),rows:rows.map(row=>({descriptor:row.descriptor,preview:row.messages.at(-1).text,time:row.messages.at(-1).time}))}),conversation:async(_s,target)=>{reads.push(target.name);return view(find(target));},intent:async()=>({...base(),intentState:'read',intents:account.observation.intents}),send:async(_s,target,_e,text)=>{const row=find(target);row.messages.push({direction:'outgoing',text,time:'now',failed:false});return view(row);}};
+  const materials=state.keep(await openPersonalMaterials(state.facility,state.profile,state.keep(await openResumeStore(state.facility,state.profile,state.attachments))));
+  const ctx={get:name=>name==='agentDefaultModel'?{currentSelection:()=>({provider:'p',model:'m'})}:undefined};
+  const store=state.keep(await openBossConversations(state.facility,state.profile,{list:()=>[account]},materials,{list:()=>({rules:structuredClone(rules)})},{list:()=>({jobs})},browser,{account:()=>null},ctx,async(_c,basis)=>{bases.push(basis);return generate(basis);},()=>resume));
+  const check=index=>store.syncDrafts({id:randomUUID(),accountRecordId:account.id,environment:'live',jobId:jobs[index].id}),draft=index=>store.list().drafts.find(item=>store.list().records.find(record=>record.id===item.conversationId).jobUrl===rows[index].jobUrl);
+  return{browser,store,rows,jobs,rules,resume,materials,reads,bases,check,draft};
+}
+const reply=basis=>{const answered=basis.facts.find(fact=>fact.label===ask.question),source=answered||basis.facts.find(fact=>fact.label==='BOSS 在线简历');return{text:'您好，'+(answered?answered.value:'独立交付合成平台')+'。',questions:[],citations:[{factId:source.id,quote:answered?answered.value:'独立交付合成平台'}],asks:[ask,{question:'期望薪资多少？',quote:'方便介绍一下吗'},{question:'做过合成工具乙吗？',quote:'熟悉合成工具乙'}]};};
+
+test('a reply is drafted for one position from the JD, published resume and greetings, asking only grounded questions',async t=>{
+  const s=await fixture(t,reply),job=await s.check(0);assert.equal(job.rows[0].state,'prepared');assert.deepEqual(s.reads,['合成招聘者0']);
+  const basis=s.bases[0],resume=basis.facts.find(fact=>fact.label==='BOSS 在线简历');assert.equal(basis.job.description,jd);assert.ok(basis.facts.some(fact=>fact.value===greeting));assert.ok(!resume.value.includes('13800138000'));
+  assert.deepEqual(s.draft(0).basis.asks,[{...ask,blocking:false}]);
+});
+test('one answer rewrites this reply, becomes a reusable fact and is not asked again elsewhere',async t=>{
+  const s=await fixture(t,reply);await s.check(0);let draft=s.draft(0);
+  await assert.rejects(s.store.supplement({id:draft.id,expectedRevision:draft.revision,answers:[{index:5,answer:'x'}],confirmed:true}),{code:'conversations/conflict'});
+  draft=await s.store.supplement({id:draft.id,expectedRevision:draft.revision,answers:[{index:0,answer:'用合成工具甲搭过客服流程'}],confirmed:true});assert.equal(draft.basis.asks[0].answered,true);
+  assert.deepEqual(s.materials.list().reusable.map(fact=>[fact.label,fact.value,fact.scope]),[[ask.question,'用合成工具甲搭过客服流程',{purpose:'reply',platform:'all',context:'*'}]]);
+  await s.store.generate({id:randomUUID(),conversationId:draft.conversationId});draft=s.draft(0);assert.match(draft.text,/搭过客服流程/);assert.deepEqual(draft.basis.asks,[]);
+  await s.check(1);assert.match(s.draft(1).text,/搭过客服流程/);assert.deepEqual(s.draft(1).basis.asks,[]);
+  assert.equal((await s.store.send({id:draft.id,expectedRevision:draft.revision,confirmed:true})).state,'success');
+});
+test('a reply that needs an answer first waits for it, and a changed resume blocks sending',async t=>{
+  let blocked=true;const s=await fixture(t,basis=>blocked?{text:'',questions:['有可以展示的作品吗？'],citations:[]}:reply(basis));await s.check(0);
+  assert.equal(s.draft(0).state,'decision');assert.deepEqual(s.draft(0).basis.asks,[{question:'有可以展示的作品吗？',quote:'',blocking:true}]);
+  blocked=false;await s.store.generate({id:randomUUID(),conversationId:s.draft(0).conversationId});const draft=s.draft(0);assert.equal(draft.state,'prepared');
+  s.resume.snapshot.fields.advantage='已修改';await assert.rejects(s.store.send({id:draft.id,expectedRevision:draft.revision,confirmed:true}),{code:'conversations/facts'});
+});
+test('an owner-approved commitment survives a rewrite instead of being asked twice',async t=>{
+  const s=await fixture(t,basis=>({text:'您好，'+basis.humanAnswer,questions:[],citations:[{factId:basis.facts.find(fact=>fact.ephemeral).id,quote:basis.humanAnswer}]}));s.rows[0].messages.at(-1).text='什么时候能到岗？';await s.check(0);let draft=s.draft(0);assert.deepEqual(draft.required,['到岗']);
+  await s.store.decide({id:draft.id,expectedRevision:draft.revision,answer:'下月可到岗',retain:false,confirmed:true});
+  for(let round=0;round<2;round++){await s.store.generate({id:randomUUID(),conversationId:draft.conversationId});draft=s.draft(0);assert.equal(draft.state,'prepared');assert.match(draft.text,/下月可到岗/);}
+});
+test('a withdrawn position page does not block the reply; the draft simply has no JD',async t=>{
+  const s=await fixture(t,reply);delete s.jobs[0].detail;s.browser.detail=async()=>{throw Error('redirected');};await s.check(0);const draft=s.draft(0);assert.equal(draft.state,'prepared');assert.equal(draft.basis.job.description,'');assert.equal(draft.basis.jobUnread,true);assert.deepEqual(draft.basis.asks,[]);
+});
+test('no reply yet and no matching chat are reported without drafting',async t=>{
+  const s=await fixture(t,reply);s.rows[0].messages.pop();assert.equal((await s.check(0)).rows[0].state,'unchanged');s.jobs[1].recruiter.name='其他人';const missing=await s.check(1);assert.match(missing.reason,/没有找到/);assert.equal(s.bases.length,0);
+});
+test('a plain courtesy needs no citation, a personal claim still does',()=>{
+  const facts=[{id:randomUUID(),value:'事实'}];assert.equal(validateReplyOutput({text:'好的，谢谢您。',questions:[],citations:[]},{facts}).text,'好的，谢谢您。');
+  assert.throws(()=>validateReplyOutput({text:'我用过合成工具甲。',questions:[],citations:[]},{facts}),{code:'conversations/invalid-output'});
+});
+test('a closed account window falls back to one reusable workbench page, never a user-owned space',async()=>{
+  const spaces=[{id:0,ownership:'user'}],made=[];const task=(id,labels)=>({pages:async()=>labels.map(label=>({label})),page:label=>id+':'+label,newPage:async()=>{labels.push('p2');return id+':p2';}}),tasks={};
+  const helpers={listTaskSpaces:async()=>spaces,takeOverTaskSpace:async id=>tasks[id],taskSpace:async key=>{if(typeof key==='number')return tasks[key];made.push(key);const id=spaces.length+10;spaces.push({id,name:key,ownership:'agent'});return tasks[id]=task(id,['p1']);}};
+  const first=await bossPage({spaceId:9,page:'p2'},helpers),again=await bossPage({spaceId:9,page:'p2'},helpers);assert.equal(first.page,again.page);assert.equal(made.length,1);
+  spaces.at(-1).ownership='user';await bossPage({spaceId:9,page:'p2'},helpers);assert.equal(made.length,2);assert.notEqual(made[0],made[1]);
+});

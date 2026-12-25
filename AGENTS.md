@@ -10,6 +10,8 @@
 
 - 修改前先读目标文件、关联入口及[任务阅读地图](docs/agents/reading-map.md)要求的文档。保留用户已有修改。
 - 原型默认通过 `.tgz` 快照安装，运行文件不链接源码目录；修改代码后需重新打包并经 DSH 插件管理器安装。保留安装归档以便重装，不要手写 DSH profile 的包元数据或 Loader patch。
+- 原型只作布局与交互参考，不得把原型代码搬进 `src/`；正式界面一律用 React 组件实现，控件优先复用 `src/client/ui/`，不 `require` DSH 的 Client 包，见 [ADR 0009](docs/decisions/0009-build-the-client-with-react-components.md)。
+- 修改 `src/client/` 后执行 `npm run build`，并将 `lib/client.js` 一并提交；不手改产物。
 - 当前不创建第二个应用壳、独立服务器、monorepo 或预留空模块；新增模块须有真实代码和职责。
 - 招聘平台业务只在用户在线发起的前台执行会话中，通过已登录的 Ego 有界面浏览器操作；不建设后台定时执行、离线补跑、无头浏览器或直接请求平台接口的替代通道。任务保存与人工恢复不构成继续执行授权，见 [ADR 0008](docs/decisions/0008-run-foreground-tasks-with-persistent-recovery.md)。
 - 求职意向优先读取各平台账号的已有设置，在岗位与投递中展示；目标平台缺少投递必需内容时，引导到平台补齐。工作台自身的数量、动作范围、排除和跟进规则单独维护，不能覆盖平台前提，见 [ADR 0002](docs/decisions/0002-drive-execution-from-explicit-job-search-plans.md)。
@@ -53,15 +55,28 @@
 | `src/interview-review.js` | 专用 Agent、原文依据快照、复盘存储及逐项采纳 |
 | `src/controlled-tasks.js` | 受控任务、逐动作证据、持久化、前台门禁与恢复协调 |
 | `src/ego-task-driver.js` | 用户明确启动的可见 Ego 受控页面操作，不接受真实平台目标 |
+| `src/ego-foreground.js` | 还原最小化的 Ego 窗口并把目标页置前 |
 | `src/browser-coordinator.js` | 受控任务与 BOSS 只读核对共用的 Host 进程内浏览器锁 |
 | `src/boss-account.js`、`src/boss-browser.js`、`src/boss-dom.js` | BOSS 只读会话、官方登录交接、可见 DOM 观察与明确选择 |
 | `src/boss-applications.js`、`src/boss-jobs-dom.js` | 岗位读取、明确批次、双来源引用、独立回执与恢复 |
 | `src/boss-conversations.js`、`src/boss-messages-dom.js` | 近期对话、审核队列、有限批次起草、事实版本、本人决策与发送回执 |
 | `src/reply-agent.js` | 固定默认模型快照的隔离起草 Agent、工具门禁与输出引用校验 |
+| `src/prompts/workbench-principles.md`、`src/workbench-principles.js` | 内置原则正文、场景章节加载与用户表达偏好快照 |
+| `src/workbench-model.js` | DSH 默认模型快照、工作台思考强度覆盖与可选档位查询 |
+| `src/boss-session.js` | 账号核对窗口关闭后复用或重开工作台自己的 BOSS 页面 |
+| `src/boss-greeting.js` | 本人确认后向单个岗位发送一条招呼语：发送前核对、逐步停止与回执 |
+| `src/boss-salary.js`、`src/job-openings.js` | 混淆薪资识别、详情明文展示与独立的逐岗位首句草稿及历史 |
+| `src/job-fit.js` | 岗位合适度判断、疑似外包线索、收藏比较与本人决定；只读，不联系招聘方 |
+| `src/online-resume.js` | 在线同步来源、映射、比较、本人决定、持久任务与逐项核对 |
+| `src/online-resume-browser.js`、`online-resume-dom.js`、`online-resume-fixture.js` | 官方页面只读观察与有界合成同步验收，不猜测未核实保存入口 |
 | `src/boss-live-browser.js`、`src/boss-live-operations.js`、`src/boss-fixture.js` | 可见 Ego 平台操作与隔离的合成受控页面；未核实简历入口保持阻断 |
 | `src/personal-materials.js`、`src/resume-parser.js`、`src/resume-parser-worker.js` | 本地正文草稿、不可变资料版本、显式事实确认与有界解析 |
 | `src/today-items.js` | 原记录投影与独立提醒偏好，不复制任务完成状态 |
-| `src/client.js` | Client 界面、交互与状态流转 |
+| `src/client/index.jsx`、`App.jsx`、`Shell.jsx` | Client 入口、Shadow DOM 挂载、顶栏与分区导航 |
+| `src/client/workbench.js` | 连接各页 controller、Host 调用与页面跳转 |
+| `src/client/ui/`、`src/client/styles/` | 共用控件与样式 |
+| `src/client/{today,jobs,inbox,interviews,plans,settings}/` | 六个分区：纯规则、controller（状态与操作）和 React 界面 |
+| `scripts/build-client.mjs`、`lib/client.js` | Client 构建脚本与随仓库提交的产物 |
 | `locale/`、`icon.svg` | 插件显示资源 |
 | `docs/prototypes/README.md` | 页面约定、交互预览说明与本地打包路径 |
 | `docs/prototypes/proposal-v2.html` | 对齐已接受 ADR 的 v2 单文件交互方案预览 |
@@ -74,6 +89,6 @@
 ## 验证
 
 - 文档改动：检查相对链接、ADR 连续编号、术语、状态与当前代码是否一致；检查本次差异的空白问题。
-- 插件 JavaScript 改动：对受影响文件执行 `node --check`，再按行为验证；安装变化还需核对 DSH 返回的生效状态和 live Client 注册。
-- 本仓库使用 Node 内置测试运行器验证面试手记，准备与运行命令见[开发说明](docs/development/feedback-persistence.md)；没有外部测试框架、构建脚本和独立开发服务器，不得编造 `pnpm test`、类型检查或构建通过。
+- 插件 JavaScript 改动：对受影响文件执行 `node --check`，Client 改动先执行 `npm run build`，再按行为验证；安装变化还需核对 DSH 返回的生效状态和 live Client 注册。
+- 本仓库使用 Node 内置测试运行器验证面试手记，准备与运行命令见[开发说明](docs/development/feedback-persistence.md)；唯一的构建脚本是 `npm run build`；没有外部测试框架、类型检查和独立开发服务器，不得编造其通过。
 - 没有有效浏览器截图和操作证据时，明确记录视觉及实际点击验证未完成。

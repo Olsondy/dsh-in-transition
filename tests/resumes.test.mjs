@@ -8,6 +8,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import test from 'node:test';
 import { openResumeStore, resumesHandler, MAX_RESUME_BYTES } from '../src/resume-store.js';
 import { apply } from '../src/index.js';
+import { createMaterialsController } from '../src/client/settings/materials.js';
 
 assert.ok(process.env.DSH_PACKAGE_ROOT, 'Set DSH_PACKAGE_ROOT to the installed @deepseek-ai/dsh directory.');
 const requireHost = createRequire(join(resolve(process.env.DSH_PACKAGE_ROOT), 'package.json'));
@@ -390,4 +391,13 @@ test('cancellation and closed lifecycle do not publish fake imports or change pi
   await store.close();
   assert.throws(() => store.list(), { code: 'resumes/unavailable' });
   assert.throws(() => store.import(upload()), { code: 'resumes/unavailable' });
+});
+
+test('Client import parses the saved original, selects it on the jobs tab and keeps it when parsing fails',async()=>{
+  for(const [parse,expected] of [[async()=>({state:'draft'}),/读出正文/],[async()=>({state:'unreadable',error:'扫描图片'}),/未读出：扫描图片/],[async()=>{throw Error('忙');},/未读出：忙/]]){
+    const calls=[],materials=createMaterialsController({render(){},loadToday(){},callHost:async(endpoint,payload)=>{calls.push(endpoint);return endpoint==='resumes/import'?{id:'saved',version:1,name:payload.name}:endpoint==='materials/parse'?parse():{};}}),{resumes}=materials;
+    resumes.loaded=true;
+    const record=await materials.importFile({name:'a.pdf',size:4,arrayBuffer:async()=>new Uint8Array([1,2,3,4]).buffer});
+    assert.deepEqual(calls,['resumes/import','materials/parse','materials/list']);assert.equal(resumes.error,'');assert.match(resumes.message,expected);assert.equal(resumes.records.length,1);assert.equal(record.id+':'+record.version,'saved:1');assert.equal(resumes.importing,false);
+  }
 });

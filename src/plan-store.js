@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import { z } from 'zod';
+import { aiPreferencesSchema, defaultAiPreferences, loadWorkbenchPrinciples } from './workbench-principles.js';
 
 const text = z.string().max(160);
 const nonEmptyText = text.refine(value => value.trim().length > 0);
@@ -14,6 +15,11 @@ const rulesFields = {
   maxFollowUps: z.number().int().min(0).max(10),
   exclusions: z.array(nonEmptyText).max(100),
   replyRules: z.array(nonEmptyText).max(100),
+  aiPreferences: aiPreferencesSchema.optional(),
+  // The owner's own words, sent as written; `fit` says which positions each one suits.
+  greetings: z.array(z.object({ id: z.string().uuid(), fit: z.string().trim().min(1).max(80), text: z.string().trim().min(1).max(500) }).strict()).max(10).optional(),
+  // Absent means DSH's own effort; ids are adapter-owned, so they are not enumerated here.
+  reasoningEffort: nonEmptyText.max(80).optional(),
 };
 const rulesValue = z.object(rulesFields).strict();
 const savedRules = z.object({
@@ -123,9 +129,10 @@ export async function openPlanStore(facility, profile) {
     const rules = rulesTable.get('global');
     return {
       scope: structuredClone(scope.value),
+      principles: loadWorkbenchPrinciples(),
       rules: rules ? structuredClone(rules) : {
         id: 'global', ...structuredClone(DEFAULT_RULES),
-        revision: 0, updatedAt: null, scopeConfirmedAt: null,
+        aiPreferences: defaultAiPreferences(), revision: 0, updatedAt: null, scopeConfirmedAt: null,
       },
       plans: [...plansTable.entries()]
         .map(([, plan]) => planView(plan))
@@ -205,7 +212,7 @@ export async function openPlanStore(facility, profile) {
 }
 
 /** Authenticated DSH Connection RPC seam; plans remain configuration only. */
-export function plansHandler(store) {
+export function plansHandler(store, describeModel) {
   return async (endpoint, payload, signal, peer) => {
     const failure = (code, message) => ({ ok: false, error: { code, message, details: {} } });
     if (peer?.principal?.kind !== 'owner') {
@@ -215,6 +222,7 @@ export function plansHandler(store) {
     try {
       if (endpoint === 'plans/list') return { ok: true, value: store.list() };
       if (endpoint === 'plans/save') return { ok: true, value: await store.savePlan(payload, signal) };
+      if (endpoint === 'rules/model') return { ok: true, value: await describeModel(signal) };
       if (endpoint === 'rules/save') return { ok: true, value: await store.saveRules(payload, signal) };
       return failure('plans/not-found', '求职计划操作不存在。');
     } catch (error) {

@@ -1,21 +1,26 @@
 {
   "name": "dsh-in-transition",
-  "version": "0.4.0",
+  "version": "0.7.2",
   "private": true,
   "type": "module",
   "description": "DSH 求职工作台插件：在 DeepSeek Harness 中串联简历、岗位、沟通起草与面试复盘。",
   "exports": {
     ".": "./src/index.js",
-    "./client": "./src/client.js",
+    "./client": "./lib/client.js",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg"
   },
   "files": [
     "src/*.js",
+    "lib/client.js",
+    "src/prompts/",
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg"
   ],
+  "scripts": {
+    "build": "node scripts/build-client.mjs"
+  },
   "dependencies": {
     "mammoth": "1.13.0",
     "pdfjs-dist": "6.5.438",
@@ -34,6 +39,9 @@
     }
   },
   "devDependencies": {
-    "linkedom": "0.18.15"
+    "esbuild": "0.28.2",
+    "linkedom": "0.18.15",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
   }
 }

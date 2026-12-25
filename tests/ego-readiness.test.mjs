@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
-import { probeEgoReadiness } from '../src/ego-readiness.js';
+import { probeEgoReadiness, createEgoHealthProbe } from '../src/ego-readiness.js';
 
 const version = 'ego-browser 0.6.3.17\n  chromium 156.0.8078.96\n  node v24.22.1\n';
 const health = () => ({ apiAvailable: true, connected: true, browserVersion: '0.6.3.17' });
@@ -211,4 +211,18 @@ test('module has no import-time processes, credential/filesystem reads or browse
   await probeEgoReadiness({ ...f, retries: 2, readOnlyHealth: () => ({ connected: false }) });
   assert.equal(f.calls.length, 3);
   assert.ok(f.calls.every(call => JSON.stringify(call.args) === '["--version"]'));
+});
+
+test('production metadata adapter verifies the browser bridge without creating tasks or leaking extra fields', async () => {
+  const f=fixture([{}, {stdout:'EGO_READINESS:'+JSON.stringify({...health(),privateAccount:'private'})}]);
+  const result=await probeEgoReadiness({...f,retries:0,readOnlyHealth:createEgoHealthProbe({spawnImpl:f.spawnImpl})});
+  assert.equal(result.status,'ready');assert.equal(f.calls.length,2);assert.deepEqual(f.calls[1].args.slice(0,2),['nodejs','-e']);assert.match(f.calls[1].args[2],/ego\.getBrowserVersion\(\)/);assert.doesNotMatch(f.calls[1].args[2],/taskSpace|createTab|listTabs|listProfiles|goto|upgrade|exec|spawn/);assert.equal(f.calls[1].options.shell,false);assert.ok(!JSON.stringify(result).includes('private'));
+});
+test('metadata disconnection, missing API, mismatched versions and malformed replies never claim ready',async()=>{
+  for(const [value,status]of [[{errorCode:'EGO_BROWSER_UNAVAILABLE'},'disconnected'],[{apiAvailable:false},'incompatible'],[{...health(),browserVersion:'0.0.0'},'incompatible'],[null,'error']]){
+    const f=fixture([{}, {stdout:'EGO_READINESS:'+JSON.stringify(value)}]);const result=await probeEgoReadiness({...f,retries:0,readOnlyHealth:createEgoHealthProbe({spawnImpl:f.spawnImpl})});assert.equal(result.status,status);
+  }
+});
+test('an unavailable metadata service is bounded and cancellation kills only its diagnostic child',async()=>{
+  const f=fixture([{}, {hang:true}]);const result=await probeEgoReadiness({...f,retries:0,timeoutMs:15,readOnlyHealth:createEgoHealthProbe({spawnImpl:f.spawnImpl})});assert.equal(result.error.code,'EGO_PROBE_TIMEOUT');assert.equal(result.error.phase,'health');assert.deepEqual(f.killed,['SIGKILL']);assert.equal(f.calls.length,2);
 });

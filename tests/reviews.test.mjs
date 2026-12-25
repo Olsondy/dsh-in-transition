@@ -115,10 +115,10 @@ test('dedicated Agent pins request routing, forbids every tool, extracts actual 
   const listeners = new Map(); let disposed = 0, driven = 0;
   const tools = { restrict: filter => assert.deepEqual(filter, { allow: [] }), guard: guard => assert.ok(guard({ name: 'run_code' })) };
   const agents = { async create(options) {
-    assert.deepEqual(options.agentOptions, { ...model, maxTokens: 3500 });
+    assert.deepEqual(options.agentOptions, { ...model, maxTokens: 16000 });
     options.setup({ tools, on: (event, callback) => { listeners.set(event, callback); } });
     const routed = await listeners.get('agent/request')({}, async () => ({ provider: 'unrelated', model: 'other', reasoningEffort: 'low' }));
-    assert.deepEqual(routed, { ...model, maxTokens: 3500 });
+    assert.deepEqual(routed, { ...model, maxTokens: 16000 });
     return { agent: { followup(message) { driven++; assert.equal(message.role, 'user'); }, async whenIdle() { listeners.get('session/event')({}, { type: 'assistant/message', data: { message: { content: [{ type: 'text', text: JSON.stringify(output) }] } } }); }, cancel() {} }, async dispose() { disposed++; } };
   } };
   const content = await runInterviewAgent({ get: name => name === 'agents' ? agents : undefined }, { raw: output.facts[0] + output.feelings[0] }, model);
@@ -135,7 +135,7 @@ test('installed Host entry authenticates the new exact routes and reports unavai
   await apply(ctx);
   const carrier = connection.createSharedFetchHandler('/api');
   const wire = (endpoint, payload = {}) => new Request('http://127.0.0.1/api/jobWorkbench/' + endpoint, { method: 'POST', headers: { 'content-type': 'application/json', origin: 'http://127.0.0.1' }, body: JSON.stringify({ type: 'client-request', rpcId: randomUUID(), method: 'jobWorkbench/' + endpoint, payload }) });
-  for (const endpoint of ['reviews/list','reviews/generate','reviews/adopt','reviews/cancel','tasks/list','tasks/create','tasks/run','tasks/reconcile','tasks/resolve','tasks/pause','tasks/cancel','materials/list','materials/parse','materials/save','materials/confirm','materials/withdraw','boss/list','boss/open','boss/read','boss/select','today/list','today/remind','conversations/generate','conversations/syncDrafts','conversations/edit','conversations/send','conversations/skip','conversations/cancelDrafting']) {
+  for (const endpoint of ['reviews/list','reviews/generate','reviews/adopt','reviews/cancel','tasks/list','tasks/create','tasks/run','tasks/reconcile','tasks/resolve','tasks/pause','tasks/cancel','materials/list','materials/parse','materials/save','materials/confirm','materials/withdraw','boss/list','boss/open','boss/read','boss/select','today/list','today/remind','conversations/generate','conversations/syncDrafts','conversations/edit','conversations/send','conversations/skip','conversations/cancelDrafting','online/list','online/prepare','online/run','online/source','online/mapping','online/savePreferences','online/configure','online/catalog','online/inspect','online/decide','online/recompare','online/reconcile','online/resolveUnknown','online/stop']) {
     assert.equal((await carrier.fetch(wire(endpoint), { principal: { kind: 'api' } })).status, 403);
   }
   for (const endpoint of ['reviews/list','tasks/list','materials/list','boss/list','today/list']) assert.equal((await (await carrier.fetch(wire(endpoint), owner)).json()).result.ok, true);
@@ -143,4 +143,5 @@ test('installed Host entry authenticates the new exact routes and reports unavai
   assert.equal(result.result.value.status, 'failed'); assert.equal(result.result.value.model, null);
   assert.equal(coreDispatches, 0);
   assert.equal((await carrier.fetch(new Request('http://127.0.0.1/api/jobWorkbench/controlled?id=' + randomUUID() + '&index=0'), { principal: { kind: 'api' } })).status, 403);
+  assert.equal((await carrier.fetch(new Request('http://127.0.0.1/api/jobWorkbench/online-fixture'), { principal: { kind: 'api' } })).status,403);
 });

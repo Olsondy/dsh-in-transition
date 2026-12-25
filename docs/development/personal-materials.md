@@ -2,6 +2,8 @@
 
 对应 [#10](https://github.com/Olsondy/dsh-in-transition/issues/10)，遵守 [ADR 0007](../decisions/0007-model-resume-facts-versions-and-platform-mappings.md)。`resume-store.js` 继续保存不可变附件；新增 Host-only `readLocalContent()` 只读取指定版本并重新校验长度与 SHA-256，不暴露路径或原字节 API 给 Client。
 
+页面导入本地简历（「平台与规则」或「岗位与投递」）后自动解析一次正文。解析失败不影响已保存的原件，可点「重新解析正文」重试；解析结果仍是草稿，不会自动成为已确认事实。在「岗位与投递」导入时，同时选中该版本作为本次附件，并清除未执行的确认。
+
 ## 本地解析
 
 `resume-parser.js` 在有界 Worker 中运行 `resume-parser-worker.js`，原件不写临时文件、不调用模型。文字型 PDF 使用 Mozilla `pdfjs-dist@6.5.438`；DOCX 使用 `mammoth@1.13.0` 的纯文本入口，禁用外部文件访问。不将转换内容作为 HTML 渲染。实现依据为 [PDF.js](https://github.com/mozilla/pdf.js) 与 [Mammoth](https://github.com/mwilliamson/mammoth.js) 官方接口。

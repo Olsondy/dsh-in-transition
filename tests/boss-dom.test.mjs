@@ -9,14 +9,14 @@ import { readBossDOM } from '../src/boss-dom.js';
 const requirePlugin = createRequire(new URL('../package.json', import.meta.url));
 const { parseHTML } = await import(pathToFileURL(requirePlugin.resolve('linkedom')).href);
 const fixture = readFileSync(new URL('./fixtures/boss-resume.html', import.meta.url), 'utf8');
-function observe(html = fixture, focused = true) {
+function observe(html = fixture, visible = true) {
   const { document } = parseHTML(html);
   const visibleText = element => [...element.childNodes].map(node => node.nodeType === 3 ? node.textContent : node.nodeType === 1 && !node.closest('[hidden]') ? visibleText(node) : '').join('');
   for (const element of document.querySelectorAll('*')) {
     element.getClientRects = () => element.closest('[hidden]') ? [] : [{ width: 10, height: 10 }];
     Object.defineProperty(element, 'innerText', { get: () => visibleText(element) });
   }
-  document.visibilityState = 'visible'; document.hasFocus = () => focused;
+  document.visibilityState = visible ? 'visible' : 'hidden'; document.hasFocus = () => false;
   return structuredClone(runInNewContext('(' + readBossDOM.toString() + ')()', { document, location: { origin: 'https://www.zhipin.com', pathname: '/web/geek/resume' }, getComputedStyle: () => ({ visibility: 'visible' }) }));
 }
 
@@ -52,7 +52,7 @@ test('unrecognized intent structure never passes as an observed empty requiremen
   assert.equal(unknown.intentState, 'unknown'); assert.equal(unknown.attachmentState, 'unknown');
 });
 
-test('loss of DOM foreground conditions returns no identity, intents or attachments', () => {
+test('a hidden page returns no identity, intents or attachments', () => {
   const value = observe(fixture, false);
   assert.equal(value.foreground, false); assert.equal(value.displayName, ''); assert.deepEqual(value.intents, []); assert.deepEqual(value.attachments, []);
 });

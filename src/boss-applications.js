@@ -3,6 +3,8 @@ import { resolve } from 'node:path';
 import { z } from 'zod';
 import { acquireBrowser } from './browser-coordinator.js';
 import { bossApplicationPrerequisite } from './boss-account.js';
+import { jobQuerySchema, jobQuerySourceSchema } from './boss-job-query.js';
+import { plaintextSalary, salaryLabel } from './boss-salary.js';
 
 export const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 export const selectionFor = (slots, ordinal) => { const item = slots.find(item => item.ordinal === ordinal); if (!item?.name || !item.description) return null; const catalogDigest = digest(slots); return { kind: 'visible-slot', ordinal, description: item.description, catalogDigest, selectionKey: digest({ ...item, catalogDigest }) }; };
@@ -10,12 +12,35 @@ const stableId = value => { const hex = digest(value); return hex.slice(0, 8) + 
 const id = z.string().uuid(), revision = z.number().int().positive(), ref = z.object({ id, version: revision }).strict();
 const action = z.enum(['contact', 'online', 'attachment']);
 const receipt = z.object({ status: z.enum(['not-requested', 'pending', 'existing', 'success', 'unknown', 'blocked']), at: z.string().nullable(), reason: z.string(), evidence: z.array(z.record(z.string(), z.unknown())).max(100) });
-const jobSchema = z.object({ id, accountRecordId: id, identityDigest: z.string(), environment: z.enum(['live', 'controlled']), platformId: z.string().min(1).max(160), url: z.string().url(), title: z.string().min(1).max(2000), company: z.string().max(2000), salary: z.string().max(2000), location: z.string().max(2000), observedAt: z.string(), revision, ended: z.object({ origin: z.enum(['user', 'platform']), reason: z.string(), at: z.string() }).nullable(), detail: z.record(z.string(), z.unknown()).nullable() }).strict();
+const metadataText = z.string().trim().max(160).nullable();
+const metadataFields = {
+  education: metadataText.optional(), experience: metadataText.optional(), tags: z.array(z.string().trim().min(1).max(160)).max(6).optional(),
+  companyMeta: z.object({industry:metadataText.optional(),funding:metadataText.optional(),size:metadataText.optional()}).strict().nullable().optional(),
+  recruiter: z.object({name:metadataText.optional(),title:metadataText.optional()}).strict().nullable().optional(), activity: metadataText.optional(),
+};
+const metadataSchema = z.object(metadataFields);
+// All additions are optional: legacy domain records require no rewrite/migration.
+const jobSchema = z.object({ id, accountRecordId: id, identityDigest: z.string(), environment: z.enum(['live', 'controlled']), platformId: z.string().min(1).max(160), url: z.string().url(), title: z.string().min(1).max(2000), company: z.string().max(2000), salary: z.string().max(2000), location: z.string().max(2000), ...metadataFields, observedAt: z.string(), revision, querySources: z.array(jobQuerySourceSchema).default([]), ended: z.object({ origin: z.enum(['user', 'platform']), reason: z.string(), at: z.string() }).nullable(), detail: z.record(z.string(), z.unknown()).nullable() }).strict();
 const runSchema = z.object({ id, revision, accountRecordId: id, environment: z.enum(['live', 'controlled']), state: z.enum(['prepared', 'running', 'paused', 'unknown', 'finished', 'cancelled']), createdAt: z.string(), expiresAt: z.number(), basis: z.record(z.string(), z.unknown()), targets: z.array(z.object({ jobId: id, receipts: z.object({ contact: receipt, online: receipt, attachment: receipt }) })), reason: z.string() }).strict();
 const fail = (code, message) => { const error = new Error(message); error.code = 'applications/' + code; throw error; };
 const validate = (schema, value) => { const parsed = schema.safeParse(value); if (!parsed.success) fail('invalid', '岗位请求无效，请核对账号、目标、附件和本次动作。'); return parsed.data; };
 const stamp = () => new Date().toISOString();
 const newReceipt = requested => ({ status: requested ? 'pending' : 'not-requested', at: null, reason: '', evidence: [] });
+
+function mergeJobMetadata(previous = {}, observed = {}) {
+  const next = validate(metadataSchema, observed), result = {};
+  for (const key of ['education','experience','activity']) if (key in next || key in previous) result[key] = next[key] || previous[key] || null;
+  if ('tags' in next || 'tags' in previous) result.tags = [...new Set([...(next.tags || []), ...(previous.tags || [])])].slice(0,6);
+  for (const [key, fields] of [['companyMeta',['industry','funding','size']],['recruiter',['name','title']]]) {
+    if (!(key in next) && !(key in previous)) continue;
+    // A changed recruiter must never inherit the former recruiter's title/activity.
+    const changed = key === 'recruiter' && next.recruiter?.name && previous.recruiter?.name && next.recruiter.name !== previous.recruiter.name;
+    const values = Object.fromEntries(fields.map(field => [field,next[key]?.[field] || (!changed && previous[key]?.[field]) || null]));
+    result[key] = Object.values(values).some(Boolean) ? values : null;
+    if (changed) result.activity = next.activity || null;
+  }
+  return result;
+}
 
 export async function openBossApplications(facility, profile, boss, resumes, plans, browser, controlled) {
   const identity = digest(resolve(profile.dir)).slice(0, 24);
@@ -43,20 +68,30 @@ export async function openBossApplications(facility, profile, boss, resumes, pla
   for (const value of entries(runs)) if (value.state === 'running') { value.state = 'paused'; value.reason = '上次前台会话中断；先核对未知回执，不自动恢复。'; for (const target of value.targets) for (const result of Object.values(target.receipts)) if (result.status === 'pending' && result.evidence.some(item => item.phase === 'dispatch')) result.status = 'unknown'; await runs.put(value.id, value); }
   const store = {
     async controlled(payload, origin) { validate(z.object({ mode: z.enum(['none', 'lost-ack', 'failure', 'account-change', 'stale-message', 'fresh-questions']) }).strict(), payload); const value = controlled.configure(origin); await controlled.fault(payload); return value; },
-    list() { return { jobs: entries(jobs).sort((left, right) => right.observedAt.localeCompare(left.observedAt)), runs: entries(runs).sort((left, right) => right.createdAt.localeCompare(left.createdAt)) }; },
+    list() { return { jobs: entries(jobs).map(job=>({...job,salary:salaryLabel(job.detail?.salaryEvidence?.text||job.salary)})).sort((left, right) => right.observedAt.localeCompare(left.observedAt)), runs: entries(runs).sort((left, right) => right.createdAt.localeCompare(left.createdAt)) }; },
     collect(payload, signal) {
       const input = validate(z.object({ accountRecordId: id, environment: z.enum(['live', 'controlled']) }).strict(), payload);
       return locked(async controller => {
-        const current = account(input.accountRecordId, input.environment), observed = await driver(input.environment).jobs(current.session, controller.signal); check(observed, current);
+        const current = account(input.accountRecordId, input.environment);
+        if (!bossApplicationPrerequisite(current).ready) fail('prerequisite', '请先核对当前账号并选择已读取的求职意向，再读取岗位。');
+        const query = jobQuerySchema.parse({ id: randomUUID(), accountRecordId: current.id, accountObservationId: current.accountObservationId || null, accountRevision: current.revision, identityDigest: digest(current.observation.displayName), expectedIdentity: current.observation.displayName, intent: structuredClone(current.observation.intents.find(item => item.key === current.selectedIntent)) });
+        const observed = await driver(input.environment).jobs(current.session, query, controller.signal); check(observed, current);
+        const fresh = account(current.id, input.environment);
+        if (fresh.revision !== query.accountRevision || fresh.selectedIntent !== query.intent.key || digest(fresh.observation) !== digest(current.observation) || fresh.accountObservationId !== current.accountObservationId) fail('account-changed', '读取期间账号或所选意向发生变化，未保存岗位。');
+        const source = jobQuerySourceSchema.safeParse(observed.querySource);
+        if (!source.success || digest(source.data.query) !== digest(query) || source.data.role !== query.intent.role || source.data.city !== query.intent.city || source.data.source !== (input.environment === 'controlled' ? 'controlled' : 'native-expectation') || input.environment === 'live' && source.data.url !== 'https://www.zhipin.com/web/geek/jobs') fail('query-unconfirmed', '岗位与城市筛选未回读确认，未保存岗位；不会使用无条件推荐流。');
         if (!observed.jobs?.length) fail('jobs-unreadable', '当前可见页未读出受支持的职位卡片，未用演示岗位填充。');
-        await queue(async () => { for (const item of observed.jobs.slice(0, 20)) {
-          const address = new URL(item.url);
-          if (address.origin !== 'https://www.zhipin.com' || !/^[A-Za-z0-9_-]+$/.test(item.platformId) || address.pathname !== '/job_detail/' + item.platformId + '.html' || address.search || address.hash) fail('invalid-target', '岗位链接不是已核对的 BOSS 官方职位，未保存。');
-          const key = stableId([input.environment, input.accountRecordId, digest(current.observation.displayName), item.platformId]), previous = jobs.get(key);
-          const { closed, ...fields } = item;
-          const record = jobSchema.parse({ ...fields, id: key, accountRecordId: input.accountRecordId, identityDigest: digest(current.observation.displayName), environment: input.environment, observedAt: stamp(), revision: (previous?.revision || 0) + 1, ended: closed ? { origin: 'platform', reason: '平台页面显示职位结束。', at: stamp() } : previous?.ended || null, detail: previous?.detail || null });
-          await jobs.put(key, record);
-        } }); return store.list();
+        await queue(async () => {
+          if (account(current.id, input.environment).revision !== query.accountRevision || controller.signal.aborted) fail('account-changed', '读取依据已变化或操作停止，未保存岗位。');
+          const records = observed.jobs.slice(0, 20).map(item => {
+            const address = new URL(item.url);
+            if (address.origin !== 'https://www.zhipin.com' || !/^[A-Za-z0-9_-]+$/.test(item.platformId) || address.pathname !== '/job_detail/' + item.platformId + '.html' || address.search || address.hash) fail('invalid-target', '岗位链接不是已核对的 BOSS 官方职位，未保存。');
+            const key = stableId([input.environment, input.accountRecordId, digest(current.observation.displayName), item.platformId]), previous = jobs.get(key);
+            const { closed, ...fields } = item;
+            return jobSchema.parse({ ...fields, ...mergeJobMetadata(previous,fields), salary:plaintextSalary(previous?.detail?.salaryEvidence?.text)||salaryLabel(fields.salary), id: key, accountRecordId: input.accountRecordId, identityDigest: digest(current.observation.displayName), environment: input.environment, observedAt: stamp(), revision: (previous?.revision || 0) + 1, querySources: [...(previous?.querySources || []), source.data], ended: closed ? { origin: 'platform', reason: '平台页面显示职位结束。', at: stamp() } : previous?.ended || null, detail: previous?.detail || null });
+          });
+          for (const record of records) await jobs.put(record.id, record);
+        }); return store.list();
       }, signal);
     },
     attachments(payload, signal) {
@@ -75,10 +110,16 @@ export async function openBossApplications(facility, profile, boss, resumes, pla
       const input = validate(z.object({ jobId: id }).strict(), payload), job = findJob(input.jobId);
       return locked(async controller => {
         const current = account(job.accountRecordId, job.environment), observed = await driver(job.environment).detail(current.session, job, controller.signal); check(observed, current);
-        if (observed.detail?.platformId !== job.platformId || !observed.detail.title) fail('target-changed', '当前页面不是所选岗位，不能继续。');
-        job.detail = observed.detail; job.company = observed.detail.company || job.company;
+        if (observed.detail?.platformId !== job.platformId || observed.detail.url !== job.url || !observed.detail.title) fail('target-changed', '当前页面不是所选岗位，不能继续。');
+        const fresh=account(job.accountRecordId,job.environment);
+        if(fresh.revision!==current.revision||fresh.selectedIntent!==current.selectedIntent)fail('account-changed','读取期间账号或意向已变化。');
+        const salary=plaintextSalary(observed.detail.salary),previousEvidence=job.detail?.salaryEvidence;
+        const metadata = mergeJobMetadata(job,observed.detail);
+        Object.assign(job,metadata);
+        job.detail = {...observed.detail,...metadata,salary:salary||previousEvidence?.text||'薪资待核对',salaryEvidence:salary?{text:salary,url:job.url,observedAt:stamp(),environment:job.environment}:previousEvidence||null}; job.company = observed.detail.company || job.company;
+        job.salary=salary||previousEvidence?.text||salaryLabel(job.salary);
         if (observed.detail.closed) job.ended = { origin: 'platform', reason: '平台页面显示职位已结束。', at: stamp() };
-        job.revision++; job.observedAt = stamp(); await queue(() => jobs.put(job.id, job)); return job;
+        job.revision++; job.observedAt = stamp(); await queue(() => {if(jobs.get(job.id)?.revision!==job.revision-1)fail('conflict','岗位已被其他页面更新，请重新读取。');return jobs.put(job.id, job);}); return job;
       }, signal);
     },
     prepare(payload) {
@@ -94,6 +135,8 @@ export async function openBossApplications(facility, profile, boss, resumes, pla
         const rules = plans.list().rules;
         const collectOnly = input.collectOnly || rules.actionScope === 'collect';
         if (!collectOnly && !bossApplicationPrerequisite(current).ready) fail('prerequisite', '先在平台与规则确认本次身份并明确选择已读取意向；读取岗位本身不要求执行授权。');
+        const selectedIntent = current.observation.intents.find(item => item.key === current.selectedIntent);
+        if (!collectOnly && targets.some(job => !(job.querySources || []).some(source => source.query.accountRecordId === current.id && source.query.accountObservationId === (current.accountObservationId || null) && ['key', 'role', 'city', 'salary'].every(key => source.query.intent[key] === selectedIntent?.[key])))) fail('query-mismatch', '所选岗位不属于当前账号与意向的已核对结果，请按当前意向重新读取。');
         if (targets.length > rules.maxBatch) fail('limit', '本次岗位数量超过已保存的单次上限。');
         if (!collectOnly && input.actions.includes('attachment') && !input.attachment) fail('source-required', '请明确选择一个附件版本，不能自动回退到其他来源。');
         if (targets.some(item => (rules.exclusions || []).some(value => (item.title + ' ' + item.company).includes(value)))) fail('excluded', '所选岗位命中已保存排除规则，未准备对外动作。');

@@ -87,7 +87,7 @@ test('real DSH storage reopens global rules and incomplete plans', async t => {
   const handler = plansHandler(store);
   const before = await handler('plans/list', {}, undefined, owner);
   assert.deepEqual(before.value.rules, {
-    id: 'global', ...defaultRules, revision: 0, updatedAt: null, scopeConfirmedAt: null,
+    id: 'global', ...defaultRules, aiPreferences: {tone:'natural',openingLength:'short',supplements:{screening:'',opening:'',reply:'',review:'',resume:''}}, revision: 0, updatedAt: null, scopeConfirmedAt: null,
   });
   const savedRules = await handler('rules/save', rules({ exclusions: ['已联系岗位'], replyRules: ['只回复明确问题'] }), undefined, owner);
   assert.equal(savedRules.ok, true);

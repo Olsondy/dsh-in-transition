@@ -54,11 +54,11 @@ cd dsh-in-transition
 npm install --ignore-scripts
 ```
 
-检查插件脚本语法并生成本地 `.tgz` 安装包（Windows、macOS、Linux 通用）：
+检查插件脚本语法、构建界面并生成本地 `.tgz` 安装包（Windows、macOS、Linux 通用）：
 
 ```sh
 node --check ./src/index.js
-node --check ./src/client.js
+npm run build
 node -e "require('node:fs').mkdirSync('.local/plugin-packages', { recursive: true })"
 npm pack . --ignore-scripts --pack-destination ./.local/plugin-packages
 ```
@@ -74,6 +74,8 @@ dsh-in-transition/
 ├── icon.svg                   # 插件图标
 ├── locale/                    # 中英文界面资源
 ├── src/                       # Host 服务、Client 界面、存储与平台模块
+├── lib/                       # 构建后的 Client 界面
+├── scripts/                   # Client 构建脚本
 ├── tests/                     # 基于真实 DSH 载体的集成测试
 ├── README.md                  # 产品介绍、安装与快速开始
 ├── PRODUCT.md                 # 产品范围与业务边界
