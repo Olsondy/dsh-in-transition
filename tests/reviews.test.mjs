@@ -115,10 +115,10 @@ test('dedicated Agent pins request routing, forbids every tool, extracts actual 
   const listeners = new Map(); let disposed = 0, driven = 0;
   const tools = { restrict: filter => assert.deepEqual(filter, { allow: [] }), guard: guard => assert.ok(guard({ name: 'run_code' })) };
   const agents = { async create(options) {
-    assert.deepEqual(options.agentOptions, { ...model, maxTokens: 3500 });
+    assert.deepEqual(options.agentOptions, { ...model, maxTokens: 16000 });
     options.setup({ tools, on: (event, callback) => { listeners.set(event, callback); } });
     const routed = await listeners.get('agent/request')({}, async () => ({ provider: 'unrelated', model: 'other', reasoningEffort: 'low' }));
-    assert.deepEqual(routed, { ...model, maxTokens: 3500 });
+    assert.deepEqual(routed, { ...model, maxTokens: 16000 });
     return { agent: { followup(message) { driven++; assert.equal(message.role, 'user'); }, async whenIdle() { listeners.get('session/event')({}, { type: 'assistant/message', data: { message: { content: [{ type: 'text', text: JSON.stringify(output) }] } } }); }, cancel() {} }, async dispose() { disposed++; } };
   } };
   const content = await runInterviewAgent({ get: name => name === 'agents' ? agents : undefined }, { raw: output.facts[0] + output.feelings[0] }, model);

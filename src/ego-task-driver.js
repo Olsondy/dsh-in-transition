@@ -28,7 +28,7 @@ export function createEgoTaskDriver(run = runEgoScript) {
   const foreground = `const foreground=await page.evaluate(()=>document.visibilityState==='visible'&&document.hasFocus());`;
   return {
     async open(task, url, signal) {
-      const source = `const version=await ego.getBrowserVersion();const task=await taskSpace(${JSON.stringify('受控页面任务 ' + task.id)});const page=task.page('p1');await page.goto(${JSON.stringify(url)});await page.cdp('Page.bringToFront');${foreground}${observe}${print('{session:{spaceId:task.spaceId,page:page.label},version,foreground,observation}')}`;
+      const source = `const version=await ego.getBrowserVersion();const task=await taskSpace(${JSON.stringify('受控页面任务 ' + task.id)});const page=await task.newPage();await page.goto(${JSON.stringify(url)});await page.cdp('Page.bringToFront');${foreground}${observe}${print('{session:{spaceId:task.spaceId,page:page.label},version,foreground,observation}')}`;
       return run(source, signal);
     },
     async begin(session,signal){

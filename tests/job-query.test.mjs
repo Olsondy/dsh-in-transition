@@ -73,7 +73,7 @@ test('Client switches account and intent with clean selection and moves unscoped
   job.querySources[0].query.intent=controlled;
   job.querySources[0].query.accountObservationId=s.account.id;
   const filterLocalJobs=runInNewContext('('+client.match(/function filterLocalJobs\([\s\S]*?\n      }/)[0]+')');
-  const context={applicationState:state,openingState:{running:null},renderOpeningDrafts:()=>'',renderJobMetadata:()=>'',filterLocalJobs,jobSalary:value=>value,controlledAccountId:s.account.id,latestBoss:()=>s.account,resumesState:{records:[]},jobMatchesScope:matches,jobSourceForScope:sourceFor,esc:value=>String(value??''),platformTag:()=>'',helpInfo:()=>'',actionLabel:value=>value,outcomeLabel:value=>value};
+  const context={applicationState:state,openingState:{running:null},renderOpeningDrafts:()=>'',fitState:{running:null,message:''},arrangeFitJobs:jobs=>jobs,fitTargets:(_jobs,selected)=>selected,fitBadges:()=>'',renderFit:()=>'',renderFitDecision:()=>'',icon:()=>'',renderJobMetadata:()=>'',filterLocalJobs,jobSalary:value=>value,controlledAccountId:s.account.id,latestBoss:()=>s.account,resumesState:{records:[]},jobMatchesScope:matches,jobSourceForScope:sourceFor,esc:value=>String(value??''),platformTag:()=>'',helpInfo:()=>'',actionLabel:value=>value,outcomeLabel:value=>value};
   const start=client.indexOf('function renderJobs(){'),end=client.indexOf('/* -------------------- Tab 3:',start);
   const render=runInNewContext('('+client.slice(start,end).trim()+')',context);
   let html=render();assert.ok(html.includes(job.title));assert.ok(!html.includes(legacy.title));assert.ok(!html.includes(other.title));

@@ -2,13 +2,11 @@ import { readBossJobsDOM } from './boss-jobs-dom.js';
 import { readBossMessagesDOM } from './boss-messages-dom.js';
 import { readBossDOM } from './boss-dom.js';
 import { createHash } from 'node:crypto';
+import { bossPage } from './boss-session.js';
 import { jobQuerySchema, readBossJobQueryDOM } from './boss-job-query.js';
 
 export async function performBossOperation(input, helpers) {
-  const entry = (await helpers.listTaskSpaces()).find(item => item.id === input.session.spaceId);
-  if (!entry) throw Error('session-missing');
-  const task = entry.ownership === 'agentDelegatedToUser' ? await helpers.takeOverTaskSpace(entry.id) : await helpers.taskSpace(entry.id);
-  let page = task.page(input.session.page);
+  let { page } = await bossPage(input.session, helpers);
   const guard = async identity => {
     const valid = await page.evaluate(expected => location.origin === 'https://www.zhipin.com' && document.visibilityState === 'visible' && document.hasFocus() && !/安全验证|请完成验证|访问异常|行为异常/.test(document.body.innerText) && (!expected || document.querySelector('.nav-figure .label-text')?.innerText.trim() === expected), identity || null);
     if (!valid) throw Error('identity-origin-or-foreground-changed');

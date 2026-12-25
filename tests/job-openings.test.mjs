@@ -5,13 +5,13 @@ import { runtime, owner } from './helpers/runtime.mjs';
 import { openBossApplications } from '../src/boss-applications.js';
 import { openPersonalMaterials } from '../src/personal-materials.js';
 import { openPlanStore } from '../src/plan-store.js';
-import { openJobOpenings, openingsHandler, validateOpeningOutput } from '../src/job-openings.js';
+import { composeGreeting, openJobOpenings, openingsHandler, validateOpeningOutput } from '../src/job-openings.js';
 import { isObfuscatedSalary, salaryLabel } from '../src/boss-salary.js';
 import { runReplyAgent } from '../src/reply-agent.js';
 import { snapshotPrinciples } from '../src/workbench-principles.js';
 
 const model={provider:'synthetic',model:'default',reasoningEffort:'low'};
-async function fixture(t,generator){
+async function fixture(t,generator,choose,live){
   const s=await runtime(t),account={id:randomUUID(),revision:1,state:'observed',session:{spaceId:999,page:'p1'},identityConfirmedAt:new Date().toISOString(),selectedIntent:'one',observation:{login:'observed',displayName:'Synthetic candidate',intentState:'read',intents:[{key:'one',role:'Engineer',city:'Synthetic city',salary:'面议'}]}};
   const items=['alpha','beta'].map(name=>({platformId:'synthetic-'+name,url:'https://www.zhipin.com/job_detail/synthetic-'+name+'.html',title:name,company:'Synthetic company',salary:'\ue031\ue032-\ue033\ue034K',location:'Synthetic city',closed:false}));
   const details=['JavaScript 前端可访问性开发','Node.js API 缓存优化'];
@@ -25,7 +25,7 @@ async function fixture(t,generator){
   for(const job of jobs){const value=job.title==='alpha'?'使用 JavaScript 开发前端应用':'使用 Node.js 开发缓存服务',material=await materials.save({id:randomUUID(),expectedVersion:0,text:value+'。未确认解析上下文。',sourceLabel:'synthetic manual fixture'});facts.push(await materials.confirm({id:randomUUID(),expectedVersion:0,material:{id:material.id,version:1},label:'技术经历 '+job.title,value,scope:{purpose:'reply',platform:'boss',context:'job:'+job.id},confirmed:true}));}
   const ctx={get:name=>name==='agentDefaultModel'?{currentSelection:()=>selected}:undefined};
   const generate=async(_ctx,basis,selection,signal)=>{calls.push({basis,selection});return generator?generator(basis,signal):{text:'您好，我'+basis.facts[0].value+'，想了解'+basis.job.description+'的具体职责。',questions:[],citations:[{factId:basis.facts[0].id,quote:basis.facts[0].value}]};};
-  const open=async()=>s.keep(await openJobOpenings(s.facility,s.profile,applications,{list:()=>[account]},browser,materials,plans,ctx,generate)),store=await open();
+  const open=async()=>s.keep(await openJobOpenings(s.facility,s.profile,applications,{list:()=>[account]},browser,materials,plans,ctx,generate,choose,live)),store=await open();
   return{...s,store,open,jobs,items,details,browser,applications,materials,facts,plans,account,calls,batch:()=>store.generate({id:randomUUID(),jobIds:jobs.map(job=>job.id)}),effects:()=>effects,reads:()=>reads,setSalary:value=>{salary=value;},setModel:value=>{selected=value;}};
 }
 
@@ -61,6 +61,27 @@ test('unsupported claims and new commitments cannot publish an opening draft',as
   const ordinary=validateOpeningOutput({text:'您好，看到岗位侧重前端开发，我'+basis.facts[0].value,questions:[],citations:[{factId:basis.facts[0].id,quote:basis.facts[0].value}]},basis);assert.equal(ordinary.questions.length,0);
   const decision=validateOpeningOutput({text:'我可以明天入职，月薪50K',questions:[],citations:[]},basis);assert.equal(decision.text,'');assert.ok(decision.questions.length);
   assert.throws(()=>validateOpeningOutput({text:'我有丰富经验',questions:[],citations:[{factId:basis.facts[0].id,quote:'伪造引用'}]},basis));
+});
+
+test('own greetings are kept verbatim and only a grounded, impersonal job line is added',()=>{
+  const greetings=[{id:randomUUID(),fit:'后端',text:'您好\n合成经历 A'},{id:randomUUID(),fit:'前端',text:'您好，合成经历 B'}],jd='负责 Node.js API 缓存优化，团队 5 人';
+  const compose=(line,quote='Node.js API 缓存优化',greeting=0)=>composeGreeting({greeting,line,quote},greetings,jd).text;
+  assert.equal(compose('想了解缓存优化这块的具体工作。'),'您好\n想了解缓存优化这块的具体工作。\n合成经历 A');
+  assert.equal(compose('想了解缓存优化。',undefined,1),'您好，合成经历 B。想了解缓存优化。');
+  for(const line of ['','我做过缓存优化','想了解 9 个系统','可以明天入职','x'.repeat(81)])assert.equal(compose(line),greetings[0].text,line);
+  assert.equal(compose('想了解缓存优化','不存在的原文'),greetings[0].text);
+  assert.throws(()=>compose('',undefined,7),{code:'openings/invalid-output'});
+});
+
+test('saved greetings need no confirmed facts and are not blocked by hard requirements',async t=>{
+  const seen=[],s=await fixture(t,undefined,async(_ctx,basis)=>{seen.push(basis);return{greeting:1,line:'想了解缓存优化',quote:'缓存优化'};});
+  s.details[1]='必须本科，5年以上经验，负责缓存优化';for(const fact of s.facts)await s.materials.withdraw({id:fact.id,expectedVersion:1});
+  const rules=s.plans.list().rules,greetings=['后端','前端'].map(fit=>({id:randomUUID(),fit,text:'您好\n合成招呼 '+fit}));
+  await s.plans.saveRules({rules:{actionScope:rules.actionScope,maxBatch:10,maxFollowUps:2,exclusions:[],replyRules:[],greetings},expectedRevision:0,scopeConfirmed:true});
+  const run=await s.batch();assert.deepEqual(run.rows.map(row=>row.state),['prepared','prepared']);assert.equal(s.calls.length,0);assert.deepEqual(seen[0].facts,[]);
+  const texts=s.store.list().drafts.map(item=>item.text).sort();assert.deepEqual(texts,['您好\n合成招呼 前端','您好\n想了解缓存优化\n合成招呼 前端'].sort());
+  assert.ok(s.store.list().drafts.every(item=>item.basis.greetingId===greetings[1].id));
+  const reads=s.reads();s.browser.detail=async()=>{throw Error('page closed');};assert.equal((await s.batch()).rows[0].state,'prepared');assert.equal(s.reads(),reads);assert.equal(s.effects(),0);
 });
 
 test('cancellation stops current and remaining work, preserves prior drafts and loading does not restart',async t=>{
@@ -106,4 +127,16 @@ test('explicit controlled drafting after reload rebinds the authenticated local 
   s.browser.configure=origin=>{configured=origin;};
   const result=await openingsHandler(s.store)('openings/generate',{id:randomUUID(),jobIds:[s.jobs[0].id]},undefined,owner,'http://127.0.0.1:43080');
   assert.equal(result.ok,true);assert.equal(result.value.rows[0].state,'prepared');assert.equal(configured,'http://127.0.0.1:43080');assert.equal(s.effects(),0);
+});
+
+test('a greeting is sent once, only with confirmation, and an uncertain result locks the position until the owner settles it',async t=>{
+  let next={status:'success'},sent=[];const s=await fixture(t);s.browser.greet=async input=>{sent.push(input);if(next instanceof Error)throw next;return next;};
+  await s.batch();const [a,b]=s.store.list().drafts,call=(draft,text=draft.text)=>s.store.send({id:draft.id,expectedRevision:draft.revision,text,confirmed:true}),get=id=>s.store.list().drafts.find(item=>item.id===id);
+  await assert.rejects(s.store.send({id:a.id,expectedRevision:a.revision,text:a.text}),{code:'openings/invalid'});await assert.rejects(call({...a,revision:a.revision+5}),{code:'openings/conflict'});assert.equal(sent.length,0);
+  next={status:'blocked',reason:'合成拦截'};assert.equal((await call(a)).state,'prepared');assert.equal(get(a.id).reason,'合成拦截');
+  next={status:'success'};const done=await call(get(a.id),'本人改过的内容');assert.equal(done.state,'sent');assert.equal(done.author,'user');assert.equal(sent.at(-1).text,'本人改过的内容');assert.equal(sent.at(-1).expectedIdentity,'Synthetic candidate');
+  const count=sent.length;await assert.rejects(call(get(a.id)),{code:'openings/conflict'});
+  await s.store.generate({id:randomUUID(),jobIds:[a.jobId]});await assert.rejects(call(s.store.list().drafts.find(item=>item.jobId===a.jobId&&item.state==='prepared')),{code:'openings/sent'});assert.equal(sent.length,count);
+  next=Error('browser died');assert.equal((await call(b)).state,'unknown');await assert.rejects(call(get(b.id)),{code:'openings/conflict'});await assert.rejects(s.store.edit({id:b.id,expectedRevision:get(b.id).revision,text:'x'}),{code:'openings/conflict'});
+  assert.equal((await s.store.resolve({id:b.id,expectedRevision:get(b.id).revision,sent:false})).state,'prepared');
 });

@@ -59,7 +59,11 @@
 | `src/boss-conversations.js`、`src/boss-messages-dom.js` | 近期对话、审核队列、有限批次起草、事实版本、本人决策与发送回执 |
 | `src/reply-agent.js` | 固定默认模型快照的隔离起草 Agent、工具门禁与输出引用校验 |
 | `src/prompts/workbench-principles.md`、`src/workbench-principles.js` | 内置原则正文、场景章节加载与用户表达偏好快照 |
+| `src/workbench-model.js` | DSH 默认模型快照、工作台思考强度覆盖与可选档位查询 |
+| `src/boss-session.js` | 账号核对窗口关闭后复用或重开工作台自己的 BOSS 页面 |
+| `src/boss-greeting.js` | 本人确认后向单个岗位发送一条招呼语：发送前核对、逐步停止与回执 |
 | `src/boss-salary.js`、`src/job-openings.js` | 混淆薪资识别、详情明文展示与独立的逐岗位首句草稿及历史 |
+| `src/job-fit.js` | 岗位合适度判断、疑似外包线索、收藏比较与本人决定；只读，不联系招聘方 |
 | `src/online-resume.js` | 在线同步来源、映射、比较、本人决定、持久任务与逐项核对 |
 | `src/online-resume-browser.js`、`online-resume-dom.js`、`online-resume-fixture.js` | 官方页面只读观察与有界合成同步验收，不猜测未核实保存入口 |
 | `src/boss-live-browser.js`、`src/boss-live-operations.js`、`src/boss-fixture.js` | 可见 Ego 平台操作与隔离的合成受控页面；未核实简历入口保持阻断 |

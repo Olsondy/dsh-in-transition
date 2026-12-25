@@ -32,7 +32,7 @@ export async function openBossFixture(facility, profile, run = runEgoScript) {
       if(!status.exists)session=null;
     }
     if (!session) {
-      const opened = await run(`const task=await taskSpace('BOSS 受控业务验收');const page=task.page('p1');await page.goto(${JSON.stringify(url)});await page.cdp('Page.bringToFront');${print('{spaceId:task.spaceId,page:page.label}')}`, signal);
+      const opened = await run(`const task=await taskSpace('BOSS 受控业务验收');const page=await task.newPage();await page.goto(${JSON.stringify(url)});await page.cdp('Page.bringToFront');${print('{spaceId:task.spaceId,page:page.label}')}`, signal);
       await state.put('session', opened); session = opened;
     }
     return `const entry=(await listTaskSpaces()).find(item=>item.id===${session.spaceId});if(!entry)throw Error('controlled-session-missing');const task=entry.ownership==='agentDelegatedToUser'?await takeOverTaskSpace(entry.id):await taskSpace(entry.id);const page=task.page(${JSON.stringify(session.page)});await page.goto(${JSON.stringify(url)});await page.cdp('Page.bringToFront');if(!await page.evaluate(()=>document.visibilityState==='visible'&&document.hasFocus()))throw Error('foreground-lost');`;
@@ -51,6 +51,8 @@ export async function openBossFixture(facility, profile, run = runEgoScript) {
     async detail(_session, job, signal) { return observe(job, 'detail', signal); },
     async conversations(_session, signal) { return observe(null, 'conversations', signal); },
     async conversation(_session, target, signal) { const entry=conversationCases.find(item=>digest(item.descriptor)===digest(target));if(!entry)throw Error('recipient mismatch');return observe(entry.job,'conversation',signal); },
+    // Synthetic receipt only; no page and no recruiter is involved.
+    async greet() { return { status: 'success', reason: '', recipient: '合成招聘者' }; },
     async send(_session, target, expectedMessages, text, signal, context) {
       const entry=conversationCases.find(item=>digest(item.descriptor)===digest(target));if(!entry||context.expectedIdentity!==identity||context.expectedJobUrl!==entry.job.url)throw Error('scope mismatch');
       const token=randomUUID(); lease={token,job:entry.job.platformId,kind:'send',signal,text,expectedMessages};

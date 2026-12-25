@@ -2,14 +2,14 @@ import { createHash, randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { z } from 'zod';
 import { snapshotPrinciples, principlesPrompt } from './workbench-principles.js';
+import { modelSelectionSchema, workbenchModel } from './workbench-model.js';
 
 const text = z.string().min(1).max(2000);
-const selectionSchema = z.object({ provider: z.string().min(1).max(160), model: z.string().min(1).max(160), reasoningEffort: z.string().min(1).max(80).optional() }).strict();
 const contentSchema = z.object({ facts: z.array(text).max(12), feelings: z.array(text).max(8), analysis: z.array(text).max(10), questions: z.array(text).max(5), actions: z.array(text).max(8) }).strict();
 const recordSchema = z.object({
   id: z.string().uuid(), feedbackId: z.string().uuid(), revision: z.number().int().positive(),
   basis: z.object({ raw: z.string().max(200000), company: z.string(), role: z.string(), round: z.string(), revision: z.number().int().positive(), principles: z.unknown().optional() }).strict(),
-  model: selectionSchema.nullable(), status: z.enum(['running', 'success', 'failed', 'cancelled']),
+  model: modelSelectionSchema.nullable(), status: z.enum(['running', 'success', 'failed', 'cancelled']),
   content: contentSchema.nullable(), adoptedActions: z.array(z.number().int().nonnegative()),
   createdAt: z.string().datetime(), updatedAt: z.string().datetime(), error: z.string().nullable(),
 }).strict();
@@ -39,14 +39,14 @@ export async function runInterviewAgent(ctx, basis, selection, signal) {
   try {
     controller.signal.throwIfAborted();
     handle = await agents.create({
-      sessionId: 'job-review-' + randomUUID(), agentOptions: { ...selection, maxTokens: 3500 }, signal: controller.signal,
+      sessionId: 'job-review-' + randomUUID(), agentOptions: { ...selection, maxTokens: 16000 }, signal: controller.signal,
       setup(agentCtx) {
         agentCtx.tools.restrict({ allow: [] });
         agentCtx.tools.guard(() => 'Interview review has no tool or outbound capability.');
         agentCtx.on('agent/request', async (_payload, next) => {
           controller.signal.throwIfAborted();
           const { reasoningEffort, ...config } = await next();
-          return { ...config, ...selection, maxTokens: 3500 };
+          return { ...config, ...selection, maxTokens: 16000 };
         }, { prepend: true });
         agentCtx.on('agent/pre-step', async (payload, next) => payload.step > 1 ? { kind: 'reject' } : next(), { prepend: true });
         agentCtx.on('agent/request-error', payload => { failure = payload.failure?.code || 'MODEL_ERROR'; return undefined; }, { prepend: true });
@@ -68,6 +68,7 @@ export async function runInterviewAgent(ctx, basis, selection, signal) {
     handle.agent.followup(Object.freeze({ id: randomUUID(), role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: prompt }] }));
     await Promise.race([handle.agent.whenIdle(), stopped]);
     controller.signal.throwIfAborted();
+    if (failure === 'UNSUPPORTED_REASONING_EFFORT') throw new ReviewError('effort-unsupported', '当前模型不支持所选思考强度，请在「平台与规则」重新选择。');
     if (failure) throw new ReviewError('model-failed', '宿主默认模型调用失败或不可用，未切换模型。请检查 DSH 模型与账号设置。');
     const parsed = contentSchema.safeParse(JSON.parse(response.trim().replace(/^```(?:json)?\s*|\s*```$/g, '')));
     if (!parsed.success || [...parsed.data.facts, ...parsed.data.feelings].some(quote => !basis.raw.includes(quote))) {
@@ -135,8 +136,7 @@ export async function openInterviewReviews(facility, profile, feedback, ctx, gen
         let final;
         try {
           controller.signal.throwIfAborted();
-          const selected = ctx.get('agentDefaultModel')?.currentSelection();
-          const parsedModel = selectionSchema.safeParse(selected);
+          const parsedModel = workbenchModel(ctx, plans?.list().rules);
           if (!parsedModel.success) throw new ReviewError('model-unavailable', 'DSH 尚未配置可用默认模型，请在宿主模型设置中处理。');
           record.model = Object.freeze(parsedModel.data);
           await enqueue(() => table.put(record.id, record));
