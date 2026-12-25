@@ -57,7 +57,7 @@ function FitReasons({ jobs, job, onImport }) {
       <div className="job-verdict"><p>{result.summary}</p><p className="sub">{result.reason}</p></div>
       <div className="job-compare">
         <CompareList title="对得上" items={result.matches.map(item => ({ text: item.requirement, quote: item.evidence }))} />
-        <CompareList title="有差距" items={result.gaps.map(item => ({ text: item.requirement, tag: item.level === 'plus' && '加分项' }))} />
+        <CompareList title="简历未体现" items={result.gaps.map(item => ({ text: item.requirement, tag: item.level === 'plus' && '加分项' }))} />
         <CompareList title="要留意" items={[
           ...(record.degree ? [{ text: '学历要求：' + record.degree.quote }] : []),
           ...result.cautions,
