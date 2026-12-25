@@ -81,8 +81,7 @@
 | `locale/`、`icon.svg` | 插件显示资源 |
 | `docs/prototypes/README.md` | 页面约定、交互预览说明与本地打包路径 |
 | `docs/prototypes/proposal-v2.html` | 对齐已接受 ADR 的 v2 单文件交互方案预览 |
-| `.impeccable/design.json` | 既有设计工具使用的结构化侧车，不是第二份产品规范 |
-| `.impeccable/review/` | 本地临时验证材料，Git 忽略 |
+| `.impeccable/` | 设计工具的本地文件与临时验证材料，Git 忽略 |
 | `tests/*.test.mjs` | 使用真实 DSH 存储、附件与 API 载体的集成验证，以及受控 Agent／浏览器边界验证 |
 
 后续拆分 Host 服务、Client 组件、存储与浏览器执行模块时，先审查已有结构和对应 ADR；本轮不为规划创建空 `src/`、`packages/` 或测试目录。

@@ -15,10 +15,7 @@ coverage/
 *.log
 
 # Disposable local tooling and visual review evidence
-.impeccable/review/
-.impeccable/mocks/
-.impeccable/build/
-.impeccable/config.local.json
+.impeccable/
 .worktree/
 .DS_Store
 Thumbs.db
