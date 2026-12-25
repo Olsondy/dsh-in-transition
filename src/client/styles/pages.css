@@ -1,0 +1,93 @@
+/* Layout of the single sections. Widths react to the page container, not the window. */
+.split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; }
+.today { max-width: 1076px; }
+
+/* 今日推进 */
+.today-group { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 28px; }
+.today-group + .today-group { margin-top: 20px; }
+.today-group > h3 { padding-top: 14px; font-size: 13px; }
+.today-group > h3 .num { margin-left: 8px; color: var(--dsw-alias-label-secondary); font-weight: 400; }
+.today-later { margin: 16px 0 0 196px; }
+
+/* 沟通收件箱：左列认人，右列处理 */
+.conversation { position: relative; display: grid; grid-template-columns: 216px minmax(0, 880px); grid-template-rows: auto 1fr; gap: 8px 24px; padding: 20px; }
+.conversation + .conversation { border-top: 1px solid var(--jw-border-divider); }
+.conversation.done { padding-block: 12px; }
+.conversation > header { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; overflow-wrap: anywhere; }
+.conversation > header .jw-tag { margin-top: 8px; }
+.conversation > .stack-sm { grid-row: span 2; }
+.conversation-toggle { grid-column: 1; place-self: start; margin-left: -8px; }
+.reply-incoming { max-width: 78ch; overflow-wrap: anywhere; white-space: pre-wrap; }
+.conversation .jw-textarea, .job-block .reply-ask .jw-textarea { min-height: 34px; }
+.reply-ask { padding: 12px 16px 16px; border-radius: 8px; background: var(--jw-inset-bg); }
+.conversation-more { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 24px; margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--jw-border-divider); }
+.chat-thread { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; max-height: 480px; overflow-y: auto; }
+.bubble { max-width: 88%; padding: 8px 12px; border-radius: 10px; background: var(--jw-inset-bg); font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bubble.mine { align-self: flex-end; background: var(--jw-selected-bg); }
+.conversation blockquote { margin-top: 4px; font-size: 13px; }
+.conversation blockquote::before { content: "「"; }
+.conversation blockquote::after { content: "」"; }
+.basis-job { max-height: 160px; overflow-y: auto; white-space: pre-wrap; }
+
+/* 面试与复盘 */
+.note-picker { max-width: 320px; }
+.note-meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.jw-textarea.note-raw { min-height: 320px; max-height: none; padding: 8px 12px; }
+.review-part + .review-part, .review-more { padding-top: 16px; border-top: 1px solid var(--jw-border-divider); }
+.review-more { display: flex; flex-direction: column; gap: 4px; }
+.review-part ul:not(.action-list), .review-more ul { padding-left: 20px; }
+.review-part li + li, .review-more li + li { margin-top: 8px; }
+.action-list { list-style: none; }
+.action-list li { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.action-list .jw-button { flex-shrink: 0; }
+
+/* 计划与任务 */
+.task-record > summary { display: flex; gap: 8px; min-height: 52px; padding: 8px 20px; }
+.task-record > summary:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.task-record > summary:focus-visible { outline-offset: -2px; }
+.task-record > .stack { padding: 4px 20px 20px 42px; }
+.task-targets { list-style: none; }
+.task-target { padding: 8px 0; }
+.task-target + .task-target { border-top: 1px solid var(--jw-border-divider); }
+
+/* 平台与规则 */
+.settings { display: grid; grid-template-columns: 168px minmax(0, 880px); align-items: start; gap: 28px; }
+.settings-nav { position: sticky; top: 0; display: flex; flex-direction: column; gap: 4px; }
+.settings-nav button { min-height: 32px; padding: 4px 12px; border: 0; border-radius: var(--jw-r-control); background: transparent; color: var(--dsw-alias-label-secondary); font-size: 13px; text-align: left; white-space: nowrap; }
+.settings-nav button:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+.settings-nav button[aria-current] { background: var(--jw-selected-bg); color: var(--dsw-alias-label-primary); font-weight: 600; }
+.settings .row-end .jw-field { min-width: 0; }
+.jw-textarea.material-text { min-height: 200px; padding: 8px 12px; }
+.sync-entry { padding-top: 12px; border-top: 1px solid var(--jw-border-divider); }
+.greeting { list-style: none; }
+.greeting + .greeting { padding-top: 16px; border-top: 1px solid var(--jw-border-divider); }
+.save-bar { position: sticky; bottom: -40px; z-index: 1; display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: -40px; padding: 12px 0 16px; border-top: 1px solid var(--jw-border-card); background: var(--jw-canvas-bg); }
+.table-wrap { margin-top: 12px; overflow-x: auto; border-block: 1px solid var(--jw-border-divider); }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { padding: 12px; text-align: left; vertical-align: top; }
+th:first-child, td:first-child { padding-left: 20px; }
+th:last-child, td:last-child { padding-right: 20px; }
+th { min-width: 112px; font-weight: 600; }
+thead th { padding-block: 8px; color: var(--dsw-alias-label-secondary); font-size: 12px; font-weight: 500; white-space: nowrap; }
+tbody tr { border-top: 1px solid var(--jw-border-divider); }
+td { min-width: 160px; max-width: 280px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+@container page (max-width: 900px) {
+  .split { grid-template-columns: minmax(0, 1fr); }
+  .settings { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .settings-nav { position: static; flex-flow: row wrap; }
+  .conversation { grid-template-columns: minmax(0, 1fr); }
+  .conversation > header { flex-flow: row wrap; align-items: baseline; gap: 4px 12px; }
+  .conversation > header .jw-tag { margin: 0; }
+  .conversation-toggle { grid-row: auto; }
+}
+@container page (max-width: 600px) {
+  .today-group { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .today-group > h3 { padding-top: 0; }
+  .today-later { margin-left: 0; }
+  .conversation { padding: 16px; }
+  .conversation-more, .note-meta { grid-template-columns: minmax(0, 1fr); }
+  .task-record > summary, .panel-foot { padding-inline: 16px; }
+  .task-record > .stack { padding: 4px 16px 16px; }
+  .page-extra .jw-select, .settings .row-end .jw-field, .settings .row-end .jw-select { width: 100%; }
+}

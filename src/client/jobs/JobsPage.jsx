@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { Banner, Button, Checkbox, Disclosure, Field, Select, Tag } from '../ui/index.jsx';
+import { Banner, Button, Checkbox, Disclosure, Field, FilePicker, IconButton, PageHead, Select, Tag } from '../ui/index.jsx';
 import { JobDetail } from './JobDetail.jsx';
 import { JobList } from './JobList.jsx';
 import { actionLabel } from './model.js';
@@ -17,19 +17,15 @@ function Progress({ jobs }) {
 
 function Head({ jobs, view, onSettings }) {
   const s = jobs.application, { intent, account, unread } = view, controlled = s.environment === 'controlled';
-  return <div className="jobs-head">
-    <div className="jobs-title">
-      <h2>岗位与投递</h2>
-      <Button variant="link" title="在平台与规则中更改" onClick={onSettings}>{intent ? [intent.role, intent.city, intent.salary].filter(Boolean).join(' · ') : '选择求职意向'}</Button>
-      {controlled ? <Tag tone="warning">合成环境</Tag> : !account?.identityConfirmedAt && <Tag tone="warning">身份待本人核对</Tag>}
-    </div>
-    <div className="row-wrap">
-      <Progress jobs={jobs} />
-      <Button variant="ghost" onClick={jobs.refresh}>刷新记录</Button>
-      <Button variant={unread.length ? 'outline' : 'primary'} disabled={s.busy} onClick={() => jobs.operate('collect')}>读取 BOSS 岗位</Button>
-      {unread.length > 0 && <Button variant="primary" disabled={view.working} onClick={jobs.assessUnread}>判断未看岗位 · {unread.length}</Button>}
-    </div>
-  </div>;
+  return <PageHead title="岗位与投递" meta={<>
+    <Button variant="link" title="在平台与规则中更改" onClick={onSettings}>{intent ? [intent.role, intent.city, intent.salary].filter(Boolean).join(' · ') : '选择求职意向'}</Button>
+    {controlled ? <Tag tone="warning">合成环境</Tag> : !account?.identityConfirmedAt && <Tag tone="warning">身份待本人核对</Tag>}
+  </>}>
+    <Progress jobs={jobs} />
+    <IconButton icon="refresh" label="刷新记录" onClick={jobs.refresh} />
+    <Button variant={unread.length ? 'outline' : 'primary'} disabled={s.busy} onClick={() => jobs.operate('collect')}>读取 BOSS 岗位</Button>
+    {unread.length > 0 && <Button variant="primary" disabled={view.working} onClick={jobs.assessUnread}>判断未看岗位 · {unread.length}</Button>}
+  </PageHead>;
 }
 
 function Confirmation({ jobs, view }) {
@@ -74,21 +70,18 @@ function TestEnvironment({ jobs }) {
   </div></Disclosure>;
 }
 
-/**
- * @param props.view - the snapshot from `jobs.sync()` for this render.
- * @param props.replyFor - conversation block of one position, still owned by the inbox page.
- */
-export function JobsPage({ jobs, view, replyFor, onSettings, onImportFile }) {
-  const file = useRef(null), pickFile = () => file.current.click();
+export function JobsPage({ workbench }) {
+  const { jobs, inbox, goTab, openConversation, importForJobs } = workbench, view = jobs.sync(), file = useRef(null);
+  const pickFile = () => file.current.click(), openAccounts = () => goTab('settings', 'accounts');
   return <>
-    <Head jobs={jobs} view={view} onSettings={onSettings} />
+    <Head jobs={jobs} view={view} onSettings={openAccounts} />
     {jobs.application.error && <Banner role="alert">{jobs.application.error}</Banner>}
     {jobs.fit.message && <Banner>{jobs.fit.message}</Banner>}
     <div className="jobs-split">
       <JobList jobs={jobs} view={view} />
-      <JobDetail jobs={jobs} view={view} replyFor={replyFor} onImport={pickFile} />
+      <JobDetail jobs={jobs} view={view} inbox={inbox} onImport={pickFile} onConversation={openConversation} onAccount={openAccounts} />
     </div>
-    <div className="jobs-extra"><BatchApply jobs={jobs} view={view} onImport={pickFile} /><TestEnvironment jobs={jobs} /></div>
-    <input ref={file} type="file" accept=".pdf,.doc,.docx" hidden onChange={event => { const [picked] = event.target.files; event.target.value = ''; if (picked) onImportFile(picked); }} />
+    <div className="page-extra"><BatchApply jobs={jobs} view={view} onImport={pickFile} /><TestEnvironment jobs={jobs} /></div>
+    <FilePicker ref={file} accept=".pdf,.doc,.docx" onPick={importForJobs} />
   </>;
 }

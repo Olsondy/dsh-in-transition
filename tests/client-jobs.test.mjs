@@ -28,7 +28,8 @@ const page = await (async () => {
   const result = await build({ entryPoints: ['src/client/jobs/JobsPage.jsx'], bundle: true, write: false, format: 'cjs', jsx: 'automatic', external: ['react', 'react-dom', 'react/jsx-runtime'] });
   const module = { exports: {} };
   new Function('module', 'exports', 'require', result.outputFiles[0].text)(module, module.exports, createRequire(import.meta.url));
-  return (jobs, reply = { html: '', chatted: false }) => renderToStaticMarkup(createElement(module.exports.JobsPage, { jobs, view: jobs.sync(), replyFor: () => reply }));
+  const inbox = { state: {}, forJob: () => ({ chatted: false }) };
+  return jobs => renderToStaticMarkup(createElement(module.exports.JobsPage, { workbench: { jobs, inbox } }));
 })();
 
 test('the committed bundle matches its source', async () => {

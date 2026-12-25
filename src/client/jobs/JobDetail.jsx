@@ -1,6 +1,5 @@
-import { useReducer } from 'react';
-import { Button, ButtonLink, Disclosure, Icon, Input, Select, Tag, TextArea } from '../ui/index.jsx';
-import { LegacyHtml } from '../LegacyHtml.jsx';
+import { Button, ButtonLink, Disclosure, Icon, Input, Select, Tag, TextArea, useDraftText } from '../ui/index.jsx';
+import { JobReply } from '../inbox/Reply.jsx';
 import { FitTags } from './JobList.jsx';
 import { actionLabel, jobSalary, outcomeLabel, receiptTone, runTone } from './model.js';
 
@@ -16,12 +15,6 @@ function Metadata({ job }) {
     <p className="muted">{join([meta?.industry, meta?.size, meta?.funding, ...(job.tags || [])])}</p>
     <p className="muted">{contact}{contact && ' · '}<a href={job.url} target="_blank" rel="noreferrer">BOSS 岗位页</a></p>
   </div>;
-}
-
-/** Text the owner is typing; it lives in the controller, so only this field re-renders per key. */
-function useDraftText(read, write) {
-  const [, refresh] = useReducer(count => count + 1, 0);
-  return { value: read(), onChange: event => { write(event.target.value); refresh(); } };
 }
 
 function DecisionNote({ jobs, job, decision }) {
@@ -98,7 +91,7 @@ function DraftBasis({ draft, records }) {
   return <Disclosure className="content-disclosure" summary={`生成依据与历史 · ${records.length}`}>
     <p className="muted">{draft.author === 'user' ? '本人编辑' : 'AI 草稿'} · {model.provider} / {model.model} · {principles.digest} · JD {jdDigest}</p>
     {facts.map((fact, index) => <p key={index} className="sub">{fact.label} · v{fact.version}：{fact.value}</p>)}
-    {records.slice(1).map(item => <details key={item.id}><summary>{time(item.createdAt)}</summary><p className="sub">{item.text || item.questions.join('；') || item.reason}</p></details>)}
+    {records.slice(1).map(item => <Disclosure key={item.id} className="content-disclosure" summary={time(item.createdAt)}><p className="sub">{item.text || item.questions.join('；') || item.reason}</p></Disclosure>)}
   </Disclosure>;
 }
 
@@ -123,13 +116,12 @@ function DraftEditor({ jobs, job, draft, records }) {
   </>;
 }
 
-function Opening({ jobs, job, reply }) {
+function Opening({ jobs, job, chatted, replyBlock }) {
   const sent = jobs.openingDispatched(job.id);
-  const replyBlock = reply.html && <LegacyHtml html={reply.html} afterWrite={reply.afterWrite} />;
   if (sent) return <><SentOpening jobs={jobs} draft={sent} />{replyBlock}</>;
   const records = jobs.opening.drafts.filter(item => item.jobId === job.id), draft = records[0];
   // Once both sides have a chat, a first greeting no longer applies.
-  if (reply.chatted || !draft && jobs.fitChoice(job) !== 'contact' || job.ended) return replyBlock || null;
+  if (chatted || !draft && jobs.fitChoice(job) !== 'contact' || job.ended) return replyBlock;
   const greetings = jobs.plans.rules?.greetings || [];
   return <div className="job-block stack-sm">
     <div className="between row-wrap">
@@ -161,7 +153,7 @@ function RunReceipt({ jobs, job, run }) {
   </div>;
 }
 
-export function JobDetail({ jobs, view, replyFor, onImport }) {
+export function JobDetail({ jobs, view, inbox, onImport, onConversation, onAccount }) {
   const { job } = view, s = jobs.application;
   if (!job) return <section className="surface job-detail" aria-label="岗位详情"><p className="job-empty">{view.allJobs.length ? '此分类下没有岗位' : '读取岗位后，在这里查看判断并准备招呼语'}</p></section>;
   const receipts = view.runs.filter(run => run.targets.some(target => target.jobId === job.id));
@@ -173,7 +165,7 @@ export function JobDetail({ jobs, view, replyFor, onImport }) {
       {job.ended && <p className="field-error">{job.ended.reason}</p>}
     </header>
     <Decision jobs={jobs} job={job} />
-    <Opening jobs={jobs} job={job} reply={replyFor(job)} />
+    <Opening jobs={jobs} job={job} chatted={inbox.forJob(job).chatted} replyBlock={<JobReply inbox={inbox} jobs={jobs} job={job} onOpen={onConversation} onAccount={onAccount} />} />
     <FitReasons jobs={jobs} job={job} onImport={onImport} />
     <div className="job-block"><Disclosure className="content-disclosure" summary="岗位描述"><p className="job-description">{job.detail?.description || '详情尚未读取'}</p></Disclosure></div>
     {receipts.length > 0 && <div className="job-block stack"><h4>执行记录</h4>{receipts.map(run => <RunReceipt key={run.id} jobs={jobs} job={job} run={run} />)}</div>}

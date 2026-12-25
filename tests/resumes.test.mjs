@@ -8,6 +8,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import test from 'node:test';
 import { openResumeStore, resumesHandler, MAX_RESUME_BYTES } from '../src/resume-store.js';
 import { apply } from '../src/index.js';
+import { createMaterialsController } from '../src/client/settings/materials.js';
 
 assert.ok(process.env.DSH_PACKAGE_ROOT, 'Set DSH_PACKAGE_ROOT to the installed @deepseek-ai/dsh directory.');
 const requireHost = createRequire(join(resolve(process.env.DSH_PACKAGE_ROOT), 'package.json'));
@@ -393,12 +394,10 @@ test('cancellation and closed lifecycle do not publish fake imports or change pi
 });
 
 test('Client import parses the saved original, selects it on the jobs tab and keeps it when parsing fails',async()=>{
-  const {readFile}=await import('node:fs/promises'),{runInNewContext}=await import('node:vm');
-  const client=await readFile(new URL('../src/client/workbench.js',import.meta.url),'utf8'),source=client.match(/async function importResume\([\s\S]*?\n      }/)[0];
   for(const [parse,expected] of [[async()=>({state:'draft'}),/读出正文/],[async()=>({state:'unreadable',error:'扫描图片'}),/未读出：扫描图片/],[async()=>{throw Error('忙');},/未读出：忙/]]){
-    const resumesState={loaded:true,records:[],error:'',message:'',appendTo:null},jobs={adoptResume(record){this.adopted=record.id+':'+record.version;}},calls=[];
-    const context={resumesState,jobs,state:{tab:'jobs'},disposed:false,render(){},loadMaterials:async()=>{},crypto,btoa,Uint8Array,String,callHost:async(endpoint,payload)=>{calls.push(endpoint);return endpoint==='resumes/import'?{id:'saved',version:1,name:payload.name}:parse();}};
-    await runInNewContext('('+source+')',context)({name:'a.pdf',size:4,arrayBuffer:async()=>new Uint8Array([1,2,3,4]).buffer});
-    assert.deepEqual(calls,['resumes/import','materials/parse']);assert.equal(resumesState.error,'');assert.match(resumesState.message,expected);assert.equal(resumesState.records.length,1);assert.equal(jobs.adopted,'saved:1');assert.equal(resumesState.importing,false);
+    const calls=[],materials=createMaterialsController({render(){},loadToday(){},callHost:async(endpoint,payload)=>{calls.push(endpoint);return endpoint==='resumes/import'?{id:'saved',version:1,name:payload.name}:endpoint==='materials/parse'?parse():{};}}),{resumes}=materials;
+    resumes.loaded=true;
+    const record=await materials.importFile({name:'a.pdf',size:4,arrayBuffer:async()=>new Uint8Array([1,2,3,4]).buffer});
+    assert.deepEqual(calls,['resumes/import','materials/parse','materials/list']);assert.equal(resumes.error,'');assert.match(resumes.message,expected);assert.equal(resumes.records.length,1);assert.equal(record.id+':'+record.version,'saved:1');assert.equal(resumes.importing,false);
   }
 });

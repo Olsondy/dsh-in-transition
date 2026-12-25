@@ -22,4 +22,4 @@ date: 2026-12-25
 
 ## 影响
 
-未迁移的页面通过 `LegacyHtml` 承载原有字符串与委托事件，与 React 页面并存。迁移一页时同时删除 `workbench.js` 中对应的渲染与事件代码；最后一页迁完后移除 `LegacyHtml`。
+六个分区均为 React 组件，不再有字符串页面与委托事件。每个分区把状态与 Host 调用放在 controller，界面只读取状态并调用其操作，因此发送、确认与版本冲突等规则可以脱离界面测试。`src/client/workbench.js` 只连接各 controller 与页面跳转。

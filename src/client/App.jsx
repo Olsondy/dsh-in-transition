@@ -2,9 +2,10 @@ import { useEffect, useReducer, useRef, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { Shell } from './Shell.jsx';
 import { mountWorkbench } from './workbench.js';
-import workbenchCss from './styles/workbench.css';
+import baseCss from './styles/base.css';
 import uiCss from './styles/ui.css';
 import jobsCss from './styles/jobs.css';
+import pagesCss from './styles/pages.css';
 
 /** Isolates the workbench styles from DSH in a shadow root and renders the shell into it. */
 export function App({ ctx }) {
@@ -13,10 +14,10 @@ export function App({ ctx }) {
   useEffect(() => {
     const shadow = host.current.shadowRoot || host.current.attachShadow({ mode: 'open' });
     const style = document.createElement('style'), root = document.createElement('div');
-    style.textContent = [workbenchCss, uiCss, jobsCss].join('\n');
+    style.textContent = [baseCss, uiCss, pagesCss, jobsCss].join('\n');
     root.className = 'jw-v2-mount';
     shadow.replaceChildren(style, root);
-    // String pages read the DOM right after render(), so an update must be committed on return.
+    // Controllers scroll to what they just revealed, so an update must be committed on return.
     let ready = false;
     const workbench = mountWorkbench(root, ctx, () => { if (ready) flushSync(refresh); });
     setMounted({ root, workbench }); ready = true;

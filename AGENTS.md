@@ -72,9 +72,9 @@
 | `src/personal-materials.js`、`src/resume-parser.js`、`src/resume-parser-worker.js` | 本地正文草稿、不可变资料版本、显式事实确认与有界解析 |
 | `src/today-items.js` | 原记录投影与独立提醒偏好，不复制任务完成状态 |
 | `src/client/index.jsx`、`App.jsx`、`Shell.jsx` | Client 入口、Shadow DOM 挂载、顶栏与分区导航 |
+| `src/client/workbench.js` | 连接各页 controller、Host 调用与页面跳转 |
 | `src/client/ui/`、`src/client/styles/` | 共用控件与样式 |
-| `src/client/jobs/` | 岗位与投递：规则（`model.js`）、状态与操作（`controller.js`）、界面 |
-| `src/client/workbench.js`、`LegacyHtml.jsx` | 未迁移页面的状态、字符串渲染与委托事件，及其 React 容器 |
+| `src/client/{today,jobs,inbox,interviews,plans,settings}/` | 六个分区：纯规则、controller（状态与操作）和 React 界面 |
 | `scripts/build-client.mjs`、`lib/client.js` | Client 构建脚本与随仓库提交的产物 |
 | `locale/`、`icon.svg` | 插件显示资源 |
 | `docs/prototypes/README.md` | 页面约定、交互预览说明与本地打包路径 |

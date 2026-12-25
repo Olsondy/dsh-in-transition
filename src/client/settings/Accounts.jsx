@@ -1,0 +1,66 @@
+import { Button, ButtonLink, Checkbox, Disclosure, Field, Hint, Panel, Select, Tag } from '../ui/index.jsx';
+import { intentLabel, intentText } from './accounts.js';
+
+const EGO_GUIDE = 'https://github.com/citrolabs/ego-lite/blob/main/skills/ego-browser/references/install.md';
+
+function Browser({ accounts }) {
+  const { browser } = accounts, { result } = browser, ready = accounts.browserReady(), missing = result?.status === 'not-installed';
+  const problem = browser.error || result?.error && (result.error.code === 'EGO_PROBE_HEALTH_UNVERIFIED' ? '执行前将核对实际窗口与连接' : result.error.message);
+  return <Panel id="sec-browser" title="Ego 浏览器" aside={<Tag tone={ready ? 'success' : 'warning'}>{accounts.browserLabel()}</Tag>}
+    hint={<Hint label="Ego 检测说明">{result?.version && `本机版本 ${result.version.cli}。`}检测不会安装或启动浏览器，也不会启动任务；执行前另行核对可见窗口与账号。</Hint>}>
+    <div className="surface-pad stack-sm">
+      {problem && <p className="sub" role="status">{problem}</p>}
+      <div className="row-wrap">
+        <Button disabled={browser.loading} onClick={accounts.probe}>{browser.loading ? '正在检测…' : '重新检测'}</Button>
+        {result && !ready && <>{(missing || result.status === 'incompatible') && <ButtonLink href="https://lite.ego.app/">安装 Ego</ButtonLink>}<ButtonLink href={EGO_GUIDE}>启动与首次引导</ButtonLink></>}
+      </div>
+    </div>
+  </Panel>;
+}
+
+/** The owner confirms who is signed in and which intent this account uses. */
+function Identity({ accounts, observation, confirmed }) {
+  const { boss } = accounts, saved = accounts.savedIntent();
+  const attachments = observation.attachmentState === 'identified' ? observation.attachments.map(item => item.name).join('、') : observation.attachmentState === 'missing' ? '暂无附件' : '状态未知，不能推断不存在';
+  const form = <div className="stack-sm">
+    <Checkbox checked={boss.confirmed} disabled={boss.busy} onChange={accounts.confirmIdentity}>我确认这是本次账号</Checkbox>
+    <div className="row-end">
+      <Field label="本次求职意向"><Select aria-label="本次求职意向" placeholder="请选择求职意向" disabled={!boss.confirmed || boss.busy} value={boss.intentKey} onChange={accounts.chooseIntent} options={observation.intents.map(item => [item.key, intentText(item)])} /></Field>
+      <Button variant={saved ? 'outline' : 'primary'} disabled={!boss.confirmed || boss.busy} onClick={accounts.select}>确认身份与意向</Button>
+    </div>
+  </div>;
+  return <>
+    <dl className="facts">
+      <dt>当前身份</dt><dd>{observation.displayName}</dd>
+      <dt>求职意向</dt><dd>{saved ? intentText(saved) : '尚未选择'}</dd>
+      <dt>平台附件</dt><dd>{attachments}</dd>
+    </dl>
+    {confirmed && saved ? <Disclosure className="content-disclosure" summary="更换求职意向">{form}</Disclosure> : <div className="panel-part">{form}</div>}
+  </>;
+}
+
+function Boss({ accounts }) {
+  const { boss } = accounts, current = accounts.latest(), observation = current?.observation, error = boss.error || current?.error, seen = observation?.login === 'observed';
+  const tone = current?.error || ['missing', 'failed'].includes(observation?.intentState) ? 'warning' : observation?.intentState === 'read' ? 'success' : 'neutral';
+  return <Panel title="BOSS 直聘"
+    hint={<Hint label="账号核对说明">在官方页面完成扫码或验证后返回读取身份、求职意向及附件名称。此处只读，不发送、不投递；重新读取会清除本次选择。补齐意向请在官方页面进入「我的简历 → 期望职位」。</Hint>}
+    aside={<>{current && <Tag tone={current.identityConfirmedAt ? 'success' : 'warning'}>{current.identityConfirmedAt ? '身份已核对' : '身份待核对'}</Tag>}<Tag tone={tone}>{current?.error ? '读取失败' : '意向' + intentLabel(observation?.intentState).replace(/^意向/, '')}</Tag></>}>
+    <div className="surface-pad stack">
+      {error && <p className="field-error" role="alert">{error}</p>}
+      {seen ? <Identity key={current.id + current.revision} accounts={accounts} observation={observation} confirmed={!!current.identityConfirmedAt} /> : current && <p className="sub">{observation?.reason || '完成官方登录后返回读取'}</p>}
+      <div className="row-wrap">
+        <Button variant={current ? 'outline' : 'primary'} disabled={boss.busy} onClick={accounts.open}>打开 BOSS 官方登录</Button>
+        <Button variant={current && !seen ? 'primary' : 'outline'} disabled={!current || boss.busy} onClick={accounts.read}>读取当前页面</Button>
+        <span className="sub num" role="status">{boss.busy ? '正在操作可见的 Ego 页面…' : current?.observedAt && '读取于 ' + new Date(current.observedAt).toLocaleString()}</span>
+      </div>
+    </div>
+  </Panel>;
+}
+
+export function Accounts({ workbench: { accounts } }) {
+  return <>
+    <Browser accounts={accounts} />
+    <div id="sec-accounts"><Boss accounts={accounts} /></div>
+    <Panel title="智联招聘" className="panel-single" aside={<Tag>尚未接入</Tag>} />
+  </>;
+}

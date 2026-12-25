@@ -22,10 +22,11 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE. */
-import { forwardRef, useEffect, useRef, useState } from 'react';
+import { forwardRef, useEffect, useReducer, useRef, useState } from 'react';
 import { Icon } from './Icon.jsx';
 
 export { Icon };
+export { Hint } from './Hint.jsx';
 export { Select } from './Select.jsx';
 
 const cx = (...names) => names.filter(Boolean).join(' ');
@@ -57,6 +58,40 @@ export function Field({ label, className, children }) {
   return <label className={cx('jw-field', className)}><span>{label}</span>{children}</label>;
 }
 
+/** Icon-only button; the label is its accessible name and tooltip. */
+export function IconButton({ label, ...rest }) {
+  return <Button variant="ghost" className="icon" aria-label={label} title={label} {...rest} />;
+}
+
+/** Title row shared by all sections. `meta` sits beside the title, children are the page actions. */
+export function PageHead({ title, meta, children }) {
+  return <div className="page-head"><div className="page-title"><h2>{title}</h2>{meta}</div>{children && <div className="row-wrap page-actions">{children}</div>}</div>;
+}
+
+/** A titled block of one page. `aside` holds its actions. */
+export function Panel({ title, hint, aside, className, children, ...rest }) {
+  return <section className={cx('surface', className)} {...rest}>
+    <header className="panel-head"><div className="row-wrap"><h3>{title}</h3>{hint}</div>{aside && <div className="row-wrap">{aside}</div>}</header>
+    {children}
+  </section>;
+}
+
+/** What an empty list means and, when there is one, the next step. */
+export function Empty({ title, children }) {
+  return <div className="empty"><p>{title}</p>{children}</div>;
+}
+
+/** Hidden file input; open it with `ref.current.click()`. */
+export const FilePicker = forwardRef(function FilePicker({ onPick, ...rest }, ref) {
+  return <input ref={ref} type="file" hidden {...rest} onChange={event => { const [file] = event.target.files; event.target.value = ''; if (file) onPick(file); }} />;
+});
+
+/** Text kept outside React state, so typing re-renders only the component that shows it. */
+export function useDraftText(read, write) {
+  const [, refresh] = useReducer(count => count + 1, 0);
+  return { value: read(), onChange: event => { write(event.target.value); refresh(); } };
+}
+
 export function Checkbox({ checked, onChange, disabled, label, children }) {
   return <label className="jw-checkbox"><input type="checkbox" checked={checked} disabled={disabled} aria-label={label} onChange={event => onChange(event.target.checked)} />{children && <span>{children}</span>}</label>;
 }
@@ -64,14 +99,14 @@ export function Checkbox({ checked, onChange, disabled, label, children }) {
 /** One-of-many filter with counts. Buttons, not tabs: it narrows one list and owns no panels. */
 export function SegmentedFilter({ label, items, value, onChange }) {
   return <div className="jw-segmented" role="group" aria-label={label}>
-    {items.map(item => <button key={item.value} type="button" aria-pressed={item.value === value} onClick={() => onChange(item.value)}>{item.label}<span className="num">{item.count}</span></button>)}
+    {items.map(item => <button key={item.value} type="button" aria-pressed={item.value === value} onClick={() => onChange(item.value)}>{item.label}{item.count !== undefined && <span className="num">{item.count}</span>}</button>)}
   </div>;
 }
 
-export function Banner({ tone = 'warn', role = 'status', children, onClose }) {
+export function Banner({ tone = 'warn', role = 'status', action, children, onClose }) {
   return <div className={cx('banner', tone)} role={role}>
     <span className="banner-main"><span className="dot banner-dot" /><span>{children}</span></span>
-    {onClose && <Button variant="ghost" size="sm" aria-label="关闭提示" onClick={onClose}><Icon name="close" size={14} /></Button>}
+    {action}{onClose && <IconButton icon="close" size="sm" label="关闭提示" onClick={onClose} />}
   </div>;
 }
 
@@ -89,5 +124,5 @@ export function SearchInput({ value, onChange, ...rest }) {
 export function Disclosure({ summary, reveal = false, className, children }) {
   const ref = useRef(null);
   useEffect(() => { if (reveal) ref.current.open = true; }, [reveal]);
-  return <details ref={ref} className={className}><summary>{summary}</summary>{children}</details>;
+  return <details ref={ref} className={className}><summary><Icon name="chevron" size={14} />{summary}</summary>{children}</details>;
 }

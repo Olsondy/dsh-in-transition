@@ -1,0 +1,83 @@
+/* Theme bridge, text defaults, shell and layout helpers. Colours come from the host theme only. */
+:host {
+  display: block; height: 100%; min-width: 0; min-height: 0;
+  color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-base);
+  font: 14px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --jw-warn-ink: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 55%, var(--dsw-alias-label-primary));
+  --jw-success-ink: color-mix(in srgb, var(--dsw-alias-state-success-primary) 55%, var(--dsw-alias-label-primary));
+  --jw-error-ink: color-mix(in srgb, var(--dsw-alias-state-error-primary) 55%, var(--dsw-alias-label-primary));
+  --jw-canvas-bg: color-mix(in srgb, var(--dsw-alias-label-primary) 2.6%, var(--dsw-alias-bg-base));
+  --jw-inset-bg: color-mix(in srgb, var(--dsw-alias-label-primary) 4%, var(--dsw-alias-bg-layer-1));
+  --jw-selected-bg: color-mix(in srgb, var(--dsw-alias-brand-primary) 7%, var(--dsw-alias-bg-layer-1));
+  --jw-border-card: color-mix(in srgb, var(--dsw-alias-label-primary) 13%, var(--dsw-alias-bg-layer-1));
+  --jw-border-divider: color-mix(in srgb, var(--dsw-alias-label-primary) 9%, var(--dsw-alias-bg-layer-1));
+  --jw-r-surface: 10px;
+  --jw-r-control: 6px;
+  --jw-r-pill: 999px;
+}
+*, *::before, *::after { box-sizing: border-box; }
+::selection { background: var(--dsw-alias-brand-primary); color: var(--dsw-alias-bg-base); }
+button, input, select, textarea { font: inherit; color: inherit; accent-color: var(--dsw-alias-brand-primary); caret-color: var(--dsw-alias-brand-primary); }
+button { cursor: pointer; transition: background 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out, opacity 150ms ease-out; }
+button:disabled, input:disabled, textarea:disabled { cursor: not-allowed; }
+:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
+svg { flex-shrink: 0; display: inline-block; vertical-align: middle; }
+h1, h2, h3, h4, p, ul, dl, dd, pre, blockquote, fieldset { margin: 0; padding: 0; }
+h3, h4 { font-size: 14px; font-weight: 600; }
+strong { font-weight: 600; }
+fieldset { min-width: 0; border: 0; }
+legend { padding: 0 0 4px; font-size: 12px; color: var(--dsw-alias-label-secondary); }
+summary { cursor: pointer; }
+.jw-scroll a { color: var(--dsw-alias-brand-primary); text-underline-offset: 3px; }
+
+.num { font-variant-numeric: tabular-nums; }
+.sub { color: var(--dsw-alias-label-secondary); font-size: 13px; overflow-wrap: anywhere; }
+.muted { color: var(--dsw-alias-label-secondary); font-size: 12px; overflow-wrap: anywhere; }
+.field-error { color: var(--jw-warn-ink); font-size: 13px; overflow-wrap: anywhere; }
+.prewrap { white-space: pre-wrap; }
+.source-text { max-height: 280px; overflow: auto; padding: 12px; border-radius: var(--jw-r-control); background: var(--jw-inset-bg); font: inherit; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+.jw-v2-mount { display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden; }
+.jw-header { flex-shrink: 0; padding: 12px 28px 0; border-bottom: 1px solid var(--jw-border-card); background: var(--dsw-alias-bg-layer-1); }
+.jw-header-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; min-height: 32px; }
+.jw-brand { display: flex; align-items: center; gap: 8px; }
+.jw-brand h1 { font-size: 14px; font-weight: 650; }
+.jw-status-group { display: flex; flex-wrap: wrap; gap: 4px; }
+.jw-status { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; padding: 2px 8px; border: 0; border-radius: var(--jw-r-control); background: transparent; font-size: 13px; }
+.jw-status:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.jw-status:last-child { margin-right: -8px; }
+.dot { flex-shrink: 0; width: 7px; height: 7px; border-radius: 50%; background: var(--dsw-alias-label-secondary); }
+.dot.ok { background: var(--dsw-alias-state-success-primary); }
+.dot.warn { background: var(--dsw-alias-state-warn-primary); }
+
+.jw-tabs { display: flex; gap: 4px; min-height: 42px; margin: 4px -12px 0; overflow-x: auto; scrollbar-width: none; }
+.jw-tab { display: inline-flex; flex-shrink: 0; align-items: center; gap: 8px; padding: 8px 12px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--dsw-alias-label-secondary); font-size: 13px; font-weight: 500; }
+.jw-tab:hover { color: var(--dsw-alias-label-primary); }
+.jw-tab:focus-visible { outline-offset: -3px; }
+.jw-tab[aria-selected="true"] { border-bottom-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-label-primary); font-weight: 600; }
+.jw-tab-count { padding: 0 6px; border-radius: var(--jw-r-pill); background: var(--jw-selected-bg); color: var(--dsw-alias-brand-primary); font-size: 12px; line-height: 18px; font-variant-numeric: tabular-nums; }
+
+.jw-scroll { flex: 1; min-height: 0; overflow: auto; padding: 20px 28px 40px; background: var(--jw-canvas-bg); container: page / inline-size; scrollbar-gutter: stable; scrollbar-color: var(--dsw-alias-border-l2) transparent; }
+.jw-container { max-width: 1380px; margin: 0 auto; }
+.jw-container > * { min-width: 0; }
+
+.surface { min-width: 0; border: 1px solid var(--jw-border-card); border-radius: var(--jw-r-surface); background: var(--dsw-alias-bg-layer-1); overflow: hidden; }
+.surface-pad { min-width: 0; padding: 16px 20px 20px; }
+.row-wrap { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.row-wrap.tight { gap: 4px; }
+.row-end { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 12px; }
+.between { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.stack-sm, .stack, .stack-lg { display: flex; flex-direction: column; min-width: 0; }
+.stack-sm { gap: 8px; }
+.stack { gap: 16px; }
+.stack-lg { gap: 20px; }
+.stack-sm > *, .stack > *, .stack-lg > * { min-width: 0; }
+
+@media (max-width: 960px) {
+  .jw-header { padding: 8px 16px 0; }
+  .jw-status-group { margin-left: -8px; }
+  .jw-scroll { padding: 16px 16px 32px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
