@@ -1,17 +1,14 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 import { parseHTML } from 'linkedom';
 import test from 'node:test';
 import { applicationFixture } from './applications.test.mjs';
+import { createJobsController } from '../src/client/jobs/controller.js';
+import { controlledAccountId, jobMatchesScope as matches } from '../src/client/jobs/model.js';
 import { readBossJobQueryDOM } from '../src/boss-job-query.js';
 import { createBossLiveBrowser } from '../src/boss-live-browser.js';
 import { performBossOperation } from '../src/boss-live-operations.js';
-
-const client = await readFile(new URL('../src/client.js', import.meta.url), 'utf8');
-const sourceFor = runInNewContext('(' + client.match(/function jobSourceForScope\([\s\S]*?\n      }/)[0] + ')');
-const matches = runInNewContext('(' + client.match(/function jobMatchesScope\([\s\S]*?\n      }/)[0] + ')', {jobSourceForScope:sourceFor});
 
 test('Host fixes distinct intent queries and keeps stable position IDs and separate provenance', async t => {
   const state = await applicationFixture(t), original = state.browser.jobs, queries = [];
@@ -68,20 +65,16 @@ test('Client switches account and intent with clean selection and moves unscoped
   const s=await applicationFixture(t),job=(await s.collect()).jobs[0];
   const legacy={...structuredClone(job),id:randomUUID(),title:'Legacy position',querySources:[]};
   const other={...structuredClone(job),id:randomUUID(),accountRecordId:randomUUID(),title:'Other account position'};
-  const state={environment:'controlled',jobs:[job,legacy,other],runs:[],selected:[],scopeKey:'',view:'current',actions:[],loaded:true};
-  const controlled={key:'fixture-intent',role:'合成职位',city:'合成城市',salary:'面议'};
-  job.querySources[0].query.intent=controlled;
-  job.querySources[0].query.accountObservationId=s.account.id;
-  const filterLocalJobs=runInNewContext('('+client.match(/function filterLocalJobs\([\s\S]*?\n      }/)[0]+')');
-  const context={applicationState:state,openingState:{running:null},renderOpeningDrafts:()=>'',fitState:{running:null,message:''},arrangeFitJobs:jobs=>jobs,fitTargets:(_jobs,selected)=>selected,fitBadges:()=>'',renderFit:()=>'',renderFitDecision:()=>'',icon:()=>'',renderJobMetadata:()=>'',filterLocalJobs,jobSalary:value=>value,controlledAccountId:s.account.id,latestBoss:()=>s.account,resumesState:{records:[]},jobMatchesScope:matches,jobSourceForScope:sourceFor,esc:value=>String(value??''),platformTag:()=>'',helpInfo:()=>'',actionLabel:value=>value,outcomeLabel:value=>value};
-  const start=client.indexOf('function renderJobs(){'),end=client.indexOf('/* -------------------- Tab 3:',start);
-  const render=runInNewContext('('+client.slice(start,end).trim()+')',context);
-  let html=render();assert.ok(html.includes(job.title));assert.ok(!html.includes(legacy.title));assert.ok(!html.includes(other.title));
-  state.view='history';html=render();assert.ok(html.includes(legacy.title));assert.ok(html.includes(other.title));
-  state.selected=[job.id];state.confirm=randomUUID();state.approved=true;state.active=job.id;
-  state.environment='live';html=render();assert.equal(state.selected.length,0);assert.equal(state.confirm,null);assert.equal(state.approved,false);assert.equal(state.active,null);assert.equal(state.view,'current');
-  state.selected=[job.id];state.approved=true;state.confirm=randomUUID();s.account.selectedIntent=null;
-  html=render();assert.equal(state.selected.length,0);assert.equal(state.confirm,null);assert.equal(state.approved,false);
+  const jobs=createJobsController({latestBoss:()=>s.account,plansState:{rules:null},resumesState:{records:[]},isDisposed:()=>false,render(){},callHost:()=>{throw Error('scope changes must not call Host');}}),state=jobs.application;
+  Object.assign(state,{environment:'controlled',jobs:[job,legacy,other],loaded:true});
+  job.accountRecordId=controlledAccountId;
+  Object.assign(job.querySources[0].query,{accountRecordId:controlledAccountId,accountObservationId:controlledAccountId,intent:{key:'fixture-intent',role:'合成职位',city:'合成城市',salary:'面议'}});
+  const titles=()=>jobs.sync().jobs.map(item=>item.title);
+  assert.deepEqual(titles(),[job.title]);
+  state.view='history';assert.deepEqual(titles().sort(),[legacy.title,other.title].sort());
+  const clean=()=>{jobs.sync();assert.deepEqual([state.selected,state.confirm,state.approved,state.active,state.view],[[],null,false,null,'current']);};
+  Object.assign(state,{selected:[job.id],confirm:randomUUID(),approved:true,active:job.id,environment:'live'});clean();
+  Object.assign(state,{selected:[job.id],confirm:randomUUID(),approved:true});s.account.selectedIntent=null;clean();
 });
 
 test('browser adapter carries the full Host query and cancellation signal',async()=>{

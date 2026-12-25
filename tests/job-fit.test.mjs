@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { arrangeFitJobs } from '../src/client/jobs/model.js';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -104,9 +105,8 @@ test('the fit Agent is tool-free, uses its own session and includes the owner sc
 });
 
 test('list arrangement hides only owner-skipped rows and puts suggested contacts first',async()=>{
-  const client=await readFile(new URL('../src/client.js',import.meta.url),'utf8'),jobs=['a','b','c','d'].map(id=>({id}));
-  const suggestion={a:'saved',b:'skipped',c:'contact'},context={fitChoice:job=>job.id==='d'?'skipped':suggestion[job.id]||'',fitDecision:job=>job.id==='d'?{choice:'skipped'}:undefined,fitOf:()=>undefined};
-  const arrange=runInNewContext('('+client.match(/function arrangeFitJobs\([\s\S]*?\n      }/)[0]+')',context);
+  const jobs=['a','b','c','d'].map(id=>({id})),suggestion={a:'saved',b:'skipped',c:'contact'};
+  const arrange=(list,filter)=>arrangeFitJobs(list,filter,{fitChoice:job=>job.id==='d'?'skipped':suggestion[job.id]||'',fitDecision:job=>job.id==='d'?{choice:'skipped'}:undefined,fitOf:()=>undefined});
   assert.deepEqual([...arrange(jobs,'')].map(job=>job.id),['c','a','b']);assert.deepEqual([...arrange(jobs,'skipped')].map(job=>job.id),['b','d']);
 });
 

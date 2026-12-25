@@ -24,6 +24,7 @@
 | 收件箱批量 AI 起草、单行直发与本人决定 | [回复审核队列](../development/inbox-ai-queue.md)、[ADR 0006](../decisions/0006-propose-inherited-model-selection.md) |
 | 今日待处理与原流程回跳 | [今日投影](../development/today-items.md)、[ADR 0005](../decisions/0005-separate-communication-and-interview-assistance.md) |
 | 在线前台执行、持久化、暂停、人工恢复与浏览器协调 | [ADR 0008](../decisions/0008-run-foreground-tasks-with-persistent-recovery.md)、[受控前台实现](../development/controlled-foreground-tasks.md) |
+| Client 界面实现、共用控件与构建 | [ADR 0009](../decisions/0009-build-the-client-with-react-components.md)、[DESIGN.md](../../DESIGN.md) |
 | 原型布局、视觉令牌与交互现状 | [DESIGN.md](../../DESIGN.md)、[原型页面约定](../prototypes/README.md) |
 
 新增 ADR 只在对应主题下维护入口；没有合适主题时新增一行。原型与目标行为有差异时，分别阅读代码和目标 ADR，不从设计记录恢复已经修正的产品假设。

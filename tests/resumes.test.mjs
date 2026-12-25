@@ -394,11 +394,11 @@ test('cancellation and closed lifecycle do not publish fake imports or change pi
 
 test('Client import parses the saved original, selects it on the jobs tab and keeps it when parsing fails',async()=>{
   const {readFile}=await import('node:fs/promises'),{runInNewContext}=await import('node:vm');
-  const client=await readFile(new URL('../src/client.js',import.meta.url),'utf8'),source=client.match(/async function importResume\([\s\S]*?\n      }/)[0];
+  const client=await readFile(new URL('../src/client/workbench.js',import.meta.url),'utf8'),source=client.match(/async function importResume\([\s\S]*?\n      }/)[0];
   for(const [parse,expected] of [[async()=>({state:'draft'}),/读出正文/],[async()=>({state:'unreadable',error:'扫描图片'}),/未读出：扫描图片/],[async()=>{throw Error('忙');},/未读出：忙/]]){
-    const resumesState={loaded:true,records:[],error:'',message:'',appendTo:null},applicationState={attachment:'',approved:true},calls=[];
-    const context={resumesState,applicationState,state:{tab:'jobs'},disposed:false,render(){},loadMaterials:async()=>{},crypto,btoa,Uint8Array,String,callHost:async(endpoint,payload)=>{calls.push(endpoint);return endpoint==='resumes/import'?{id:'saved',version:1,name:payload.name}:parse();}};
+    const resumesState={loaded:true,records:[],error:'',message:'',appendTo:null},jobs={adoptResume(record){this.adopted=record.id+':'+record.version;}},calls=[];
+    const context={resumesState,jobs,state:{tab:'jobs'},disposed:false,render(){},loadMaterials:async()=>{},crypto,btoa,Uint8Array,String,callHost:async(endpoint,payload)=>{calls.push(endpoint);return endpoint==='resumes/import'?{id:'saved',version:1,name:payload.name}:parse();}};
     await runInNewContext('('+source+')',context)({name:'a.pdf',size:4,arrayBuffer:async()=>new Uint8Array([1,2,3,4]).buffer});
-    assert.deepEqual(calls,['resumes/import','materials/parse']);assert.equal(resumesState.error,'');assert.match(resumesState.message,expected);assert.equal(resumesState.records.length,1);assert.equal(applicationState.attachment,'saved:1');assert.equal(applicationState.approved,false);assert.equal(resumesState.importing,false);
+    assert.deepEqual(calls,['resumes/import','materials/parse']);assert.equal(resumesState.error,'');assert.match(resumesState.message,expected);assert.equal(resumesState.records.length,1);assert.equal(jobs.adopted,'saved:1');assert.equal(resumesState.importing,false);
   }
 });

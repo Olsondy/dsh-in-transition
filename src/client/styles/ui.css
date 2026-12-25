@@ -1,0 +1,54 @@
+/* Shared controls. Type 12/13/14/17, spacing 4/8/12/16/20/24, radii 6/10/pill. */
+.jw-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  box-sizing: border-box; min-height: 32px; padding: 4px 12px;
+  border: 1px solid transparent; border-radius: var(--jw-r-control);
+  background: transparent; color: var(--dsw-alias-label-primary);
+  font-size: 13px; font-weight: 500; line-height: 20px; text-decoration: none; cursor: pointer;
+}
+.jw-button.sm { min-height: 28px; padding: 2px 8px; font-size: 12px; }
+.jw-button:disabled { cursor: not-allowed; opacity: .4; }
+.jw-button.primary { background: var(--dsw-alias-button-primary-fill); color: var(--dsw-alias-label-primary-foreground); }
+.jw-button.primary:hover:not(:disabled) { background: var(--dsw-alias-button-primary-hover); }
+.jw-button.outline { border-color: var(--dsw-alias-border-l3); }
+.jw-button.outline:hover:not(:disabled), .jw-button.ghost:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); }
+.jw-button.outline:active:not(:disabled), .jw-button.ghost:active:not(:disabled), .jw-button[aria-expanded="true"] { background: var(--dsw-alias-interactive-bg-active); }
+.jw-button.link { min-height: 0; padding: 0; border: 0; color: var(--dsw-alias-brand-primary); text-align: left; }
+.jw-button.link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.jw-scroll a.jw-button { color: var(--dsw-alias-label-primary); }
+
+.jw-tag {
+  display: inline-flex; align-items: center; padding: 1px 8px; border-radius: var(--jw-r-pill);
+  font-size: 12px; font-weight: 500; line-height: 18px; white-space: nowrap;
+}
+.jw-tag[data-tone="neutral"] { background: var(--dsw-alias-bg-module-platform); color: var(--dsw-alias-label-secondary); }
+.jw-tag[data-tone="success"] { background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 10%, transparent); color: var(--jw-success-ink); }
+.jw-tag[data-tone="info"] { background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 10%, transparent); color: var(--dsw-alias-state-business-primary); }
+.jw-tag[data-tone="warning"] { background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 12%, transparent); color: var(--jw-warn-ink); }
+.jw-tag[data-tone="danger"] { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, transparent); color: var(--jw-error-ink); }
+
+.jw-control {
+  box-sizing: border-box; min-width: 0; max-width: 100%; height: 32px; padding: 0 8px;
+  border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--jw-r-control);
+  background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font-size: 13px;
+}
+.jw-control::placeholder { color: var(--dsw-alias-label-tertiary); }
+.jw-control:focus-visible { outline: none; border-color: var(--dsw-alias-state-business-primary); box-shadow: 0 0 0 1px var(--dsw-alias-state-business-primary); }
+.jw-textarea { width: 100%; height: auto; min-height: 120px; padding: 8px 12px; font-size: 14px; line-height: 1.7; resize: vertical; }
+
+.jw-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 12px; color: var(--dsw-alias-label-secondary); }
+.jw-checkbox { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; line-height: 20px; cursor: pointer; }
+.jw-checkbox input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--dsw-alias-brand-primary); cursor: inherit; }
+.jw-checkbox:has(input:disabled) { cursor: not-allowed; opacity: .5; }
+
+.jw-segmented { display: flex; gap: 2px; padding: 2px; overflow-x: auto; border-radius: 8px; background: var(--dsw-alias-bg-module-platform); scrollbar-width: none; }
+.jw-segmented button {
+  flex: 1 0 auto; min-height: 28px; padding: 2px 8px; border: 1px solid transparent; border-radius: var(--jw-r-control);
+  background: transparent; color: var(--dsw-alias-label-secondary); font-size: 13px; line-height: 20px;
+}
+.jw-segmented button:hover { color: var(--dsw-alias-label-primary); }
+.jw-segmented button:focus-visible { outline-offset: -2px; }
+.jw-segmented button[aria-pressed="true"] { border-color: var(--dsw-alias-border-l3); background: var(--dsw-alias-bg-layer-3); color: var(--dsw-alias-label-primary); font-weight: 600; }
+.jw-segmented .num { margin-left: 4px; font-size: 12px; font-weight: 400; }
+@media (pointer: coarse) { .jw-control { font-size: 16px; } }
+.stack > .jw-button, .stack-sm > .jw-button { align-self: flex-start; }

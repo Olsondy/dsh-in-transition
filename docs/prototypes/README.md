@@ -2,6 +2,8 @@
 
 用户明确授权 [proposal-v2.html](proposal-v2.html) 为唯一界面布局与交互基准，废弃旧 `0.1.3` 布局。本文与 [DESIGN.md](../../DESIGN.md) 同步 `0.4.0`，真实能力按区域替换占位，安装与界面验收按原工单记录。产品范围与术语分别见 [PRODUCT.md](../../PRODUCT.md)、[CONTEXT.md](../../CONTEXT.md)。
 
+原型只作布局与交互参考，不得把原型代码搬进 `src/`；正式界面用 React 组件实现，见 [ADR 0009](../decisions/0009-build-the-client-with-react-components.md)。
+
 ## 承载与页面
 
 插件包 `dsh-in-transition` 位于仓库根目录（源码位于 `src/`），嵌入 DSH 主区域。只迁移预览中的工作台内容；模拟 rail、固定深浅色板和主题切换器不迁入插件，颜色继承宿主变量。顶栏标题 `18px`、内边距 `14px 28px 0`，Ego／平台状态条常驻，区分浏览器就绪、账号登录、意向缺项与任务进度。
@@ -67,12 +69,12 @@ npm pack . --ignore-scripts --pack-destination ./.local/plugin-packages
 
 运行文件安装在 DSH profile 内，不链接源码目录。修改代码后需重新打包安装；保留 Git 忽略的 `.local/` 中实际归档供重装，不手写 profile 包元数据或 Loader patch。通过管理器核对 `application: applied`、Host 启用状态和 live Client 注册；仅更新 Client 不能认定 Host 已切换。
 
-插件 JavaScript 语法检查在仓库根目录执行：
+语法检查与界面构建在仓库根目录执行，打包前必须先构建：
 
 ```powershell
 node --check ./src/index.js
 node --check ./src/feedback-store.js
-node --check ./src/client.js
+npm run build
 ```
 
 面试手记集成验证准备与命令见[开发说明](../development/feedback-persistence.md)。每次安装均应核对归档清单与 SHA-256，不能以旧版本安装状态代替新快照已生效的证据。
