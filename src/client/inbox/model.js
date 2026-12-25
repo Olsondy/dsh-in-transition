@@ -40,6 +40,17 @@ const LABELS = {
 /** @returns [label, tone] of a list row. */
 export const statusTag = (status, draft) => status === 'failed' && draft?.basis.stopped ? ['未起草', 'neutral'] : LABELS[status] || [status, 'neutral'];
 
+/** One step of a drafting run, as it happens and afterwards. */
+export function stepLabel({ kind, unsupported, done }) {
+  const [running, finished] = unsupported ? [`有 ${unsupported} 句查不到依据，正在改写`, `改写查不到依据的 ${unsupported} 句`]
+    : { read: ['正在读取对话', '读取对话'], job: ['正在查看岗位', '查看岗位'], think: ['正在思考', '思考'], plan: ['正在整理思路', '整理思路'], write: ['正在写草稿', '写草稿'] }[kind];
+  return done ? finished : running;
+}
+export function duration(ms) {
+  const seconds = Math.max(1, Math.round(ms / 1000));
+  return seconds < 60 ? `${seconds} 秒` : `${Math.floor(seconds / 60)} 分 ${seconds % 60} 秒`;
+}
+
 /** Clock for today, otherwise the day. BOSS gives whole days for older messages. */
 export function messageLabel(record, now = new Date()) {
   if (!record.messageAt) return record.previewTime || '';

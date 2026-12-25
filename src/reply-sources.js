@@ -2,6 +2,8 @@ import { z } from 'zod';
 import { replyFailure } from './reply-agent.js';
 
 const replySchema = z.object({
+  // Written for the owner to follow the run; it is shown while drafting and is not part of the reply.
+  plan: z.string().max(4000).optional(),
   text: z.string().trim().max(5000), questions: z.array(z.string().trim().min(1).max(400)).max(6).default([]),
   citations: z.array(z.object({ factId: z.string(), quote: z.string() })).max(40).default([]),
   asks: z.array(z.object({ question: z.string().trim().min(1).max(200), quote: z.string().trim().max(400).default('') })).max(6).default([]),
@@ -69,7 +71,7 @@ export function unsupportedClaims(text, basis, citations = []) {
 export function checkReply(value, basis) {
   const parsed = replySchema.safeParse(value);
   if (!parsed.success) throw replyFailure('invalid-output', '模型草稿格式无效，请重新起草。');
-  const { answered, ...output } = parsed.data;
+  const { answered, plan: _plan, ...output } = parsed.data;
   if (!output.text && !output.questions.length) throw replyFailure('invalid-output', '模型未返回草稿，请重新起草。');
   output.citations = output.citations.filter(citation => citation.quote && basis.facts.some(fact => fact.id === citation.factId && fact.value.includes(citation.quote)));
   return { ...output, answered: answered || null, claims: unsupportedClaims(output.text, basis, output.citations) };

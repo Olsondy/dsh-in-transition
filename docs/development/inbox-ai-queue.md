@@ -12,11 +12,19 @@
 | 对助手说一句话 | `say` | 一条；「短一点」「换个说法」走同一接口 |
 | 全部起草 | `syncDrafts` | 先读取列表，再按已保存的数量上限串行处理 |
 
-每次操作先快照 `ctx.agentDefaultModel.currentSelection()`，再读取对话、关联岗位并起草。`say` 在上下文未变时直接沿用上一份草稿的对话与岗位内容，不重新打开 BOSS；发送前仍会重读。每条创建独立 `job-reply-<uuid>` Agent，固定本次 provider、model 和 reasoningEffort；请求中间件再次固定快照。不得调用 `selectModel()`、`saveSelection()` 或 `initializeDefaultModel()`。
+每次操作先快照模型：本人在输入框选过的模型与思考强度优先（`chooseModel` 存入同一领域的 `settings` 表），没有选的部分取 `ctx.agentDefaultModel.currentSelection()` 与工作台规则；再读取对话、关联岗位并起草。`say` 在上下文未变时直接沿用上一份草稿的对话与岗位内容，不重新打开 BOSS；发送前仍会重读。每条创建独立 `job-reply-<uuid>` Agent，固定本次 provider、model 和 reasoningEffort；请求中间件再次固定快照。不得调用 `selectModel()`、`saveSelection()` 或 `initializeDefaultModel()`。
 
 每个 Agent 只允许一个模型步骤，最多输出 16000 tokens（含模型思考，用尽时明确报错），限制 120 秒；`restrict({allow:[]})` 与 `guard()` 同时阻断工具，不提供浏览器、发送或其他外部动作能力。读取 assistant 文本并校验 JSON，始终释放 handle；错误不切换模型，也不返回固定演示回复。停止、请求取消和 Host 关闭会取消当前模型与剩余行。没有后台定时或自动恢复。
 
-批次记录、草稿、历史与交谈保存在同一 profile 隔离领域的 `jobs`、`queue`、`drafts`、`history`、`talks` 表。同一请求标识复用同一在途 Promise 或已存结果，不能改绑其他目标；另一个起草操作在当前批次结束前不排队运行。重开把残留 generating 改为 failed、批次 running 改为 interrupted；sending 仍按原契约改为 unknown，读取历史不重启模型或浏览器。
+批次记录、草稿、历史与交谈保存在同一 profile 隔离领域的 `jobs`、`queue`、`drafts`、`history`、`talks`、`traces`、`settings` 表。同一请求标识复用同一在途 Promise 或已存结果，不能改绑其他目标；另一个起草操作在当前批次结束前不排队运行。重开把残留 generating 改为 failed、批次 running 改为 interrupted；sending 仍按原契约改为 unknown，读取历史不重启模型或浏览器。
+
+## 起草过程
+
+`reply-trace.js` 记录一次起草的步骤、用时和文字。`runIsolatedAgent` 把 DSH 的 `agent/assistant-stream` 转给它：思考增量计入「思考」，正文开头的 `plan` 字段计入「整理思路」，之后为「写草稿」；草稿正文在来源检查前不对外显示。来源检查后的改写另计一轮。
+
+- 起草中：页面每 0.5 秒读取 `progress`，它只返回内存中的当前步骤，不启动任何操作。
+- 完成或失败后：每个对话只保留最近一次，存入 `traces`；`list` 只带总用时与思路，展开时用 `trace` 读取全文。对助手说话失败时保留原草稿的记录。
+- 模型是否返回思考原文由提供方决定；不返回时只有 `plan`。`plan` 只给本人看，不进入草稿、来源检查或交谈记录。单步文字上限 20000 字符。
 
 ## 对方回复后的建议回复
 

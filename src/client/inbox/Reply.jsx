@@ -1,6 +1,6 @@
-import { useRef } from 'react';
-import { Button, Icon, TextArea, useDraftText } from '../ui/index.jsx';
-import { hasDraft, isDone, lastIncoming } from './model.js';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import { Button, Icon, Select, TextArea, useDraftText } from '../ui/index.jsx';
+import { duration, hasDraft, isDone, lastIncoming, stepLabel } from './model.js';
 
 const SEND_NOTE = '发出后无法撤回', SHORTCUTS = ['短一点', '换个说法'];
 
@@ -14,6 +14,31 @@ function Turns({ inbox, record, turns }) {
     <p><span className="sr-only">我对助手说：</span>{turn.text}</p>
     {turn.remember && <Button variant="link" disabled={!!turn.remembered || inbox.state.busy} onClick={() => inbox.remember(record.id, turn.id)}>{turn.remembered ? '已记住' : '记住，以后直接用'}</Button>}
   </div>);
+}
+
+/** Reasoning as it arrives. It keeps its newest line in view unless the owner scrolls back. */
+function Reasoning({ text, live }) {
+  const box = useRef(null), stay = useRef(true);
+  useLayoutEffect(() => { if (live && stay.current) box.current.scrollTop = box.current.scrollHeight; }, [text, live]);
+  return <p ref={box} className="process-text" data-live={live || undefined} tabIndex={0} onScroll={({ target }) => { stay.current = target.scrollHeight - target.scrollTop - target.clientHeight < 24; }}>{text.replaceAll('**', '').replace(/\n\s*\n/g, '\n').trim()}</p>;
+}
+
+function Steps({ steps, live = false }) {
+  const latest = steps.findLastIndex(step => step.text);
+  return <ol className="process-steps">{steps.map((step, index) => <li key={index} data-running={!step.done || undefined}>
+    <Icon name={step.done ? 'check' : 'running'} size={14} /><span>{stepLabel(step)}</span><span className="num">{duration(step.ms)}</span>
+    {step.text && (!live || index === latest) && <Reasoning text={step.text} live={live} />}
+  </li>)}</ol>;
+}
+
+/** How the draft below came about. */
+function Process({ inbox, record, draft }) {
+  const { trace } = record, open = inbox.state.trace?.conversationId === record.id && inbox.state.trace.draftId === draft.id;
+  if (trace?.draftId !== draft.id) return null;
+  return <div className="process">
+    <button type="button" className="process-head" aria-expanded={open} onClick={() => inbox.toggleTrace(record.id)}><span>思考过程</span><span className="num">用时 {duration(trace.ms)} · {new Date(trace.at).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}</span><Icon name="chevron" size={14} /></button>
+    {open ? <Steps steps={inbox.state.trace.steps} /> : trace.plan && <p>{trace.plan}</p>}
+  </div>;
 }
 
 function Basis({ record, draft, onMaterials }) {
@@ -43,11 +68,12 @@ function Draft({ inbox, record, draft, onAccount, onMaterials }) {
 }
 
 function Working({ inbox, record }) {
-  const run = inbox.working(record.id), waiting = run && inbox.state.queued === run;
-  const phase = waiting ? '等待上一条起草完成' : run?.said ? '正在修改' : inbox.draftOf(record.id)?.state === 'generating' ? '正在起草' : '正在读取对话';
+  const run = inbox.working(record.id), waiting = run && inbox.state.queued === run, { live } = inbox.state;
+  const steps = live?.conversationId === record.id && live.steps.length ? live.steps : [{ kind: run?.said ? 'think' : 'read', ms: 0, text: '' }];
   return <>
     {run?.said && <div className="said"><p>{run.said}</p></div>}
-    <div className="reply-draft" role="status"><div className="reply-paper"><span className="muted">{phase}</span><div className="skeleton"><i /><i /></div></div></div>
+    {!waiting && <div className="process"><Steps steps={steps} live /></div>}
+    <div className="reply-draft"><span className="sr-only" role="status">{waiting ? '等待上一条起草完成' : stepLabel(steps.at(-1))}</span><div className="reply-paper"><span className="muted">{waiting ? '等待上一条起草完成' : '回复草稿'}</span><div className="skeleton"><i /><i /></div></div></div>
   </>;
 }
 
@@ -77,24 +103,39 @@ function Outcome({ inbox, record, draft, status }) {
 export function Reply({ inbox, record, onAccount, onMaterials }) {
   const status = inbox.statusOf(record), draft = inbox.draftOf(record.id), talk = record.talk || [];
   const live = status !== 'waiting' && !isDone(status), current = talk.filter(turn => live && turn.contextDigest === record.contextDigest), earlier = talk.filter(turn => !current.includes(turn));
+  // The run answers the owner's last words, so it stands before what the assistant said in return.
+  const answered = status === 'generating' ? current.length : current.findLastIndex(turn => turn.role === 'owner') + 1;
   return <>
     {earlier.length > 0 && <details className="reply-earlier"><summary>起草过程</summary><Turns inbox={inbox} record={record} turns={earlier} /></details>}
-    <Turns inbox={inbox} record={record} turns={current} />
+    <Turns inbox={inbox} record={record} turns={current.slice(0, answered)} />
+    {draft && live && status !== 'generating' && status !== 'pending' && <Process inbox={inbox} record={record} draft={draft} />}
+    <Turns inbox={inbox} record={record} turns={current.slice(answered)} />
     {status === 'generating' ? <Working inbox={inbox} record={record} /> : hasDraft(status) ? <Draft key={draft.id} inbox={inbox} record={record} draft={draft} onAccount={onAccount} onMaterials={onMaterials} /> : <Outcome inbox={inbox} record={record} draft={draft} status={status} />}
   </>;
 }
 
+/** Which model writes the next draft. DSH's default and the workbench settings are not touched. */
+function ModelPicker({ inbox }) {
+  const { state } = inbox, menu = inbox.modelMenu();
+  useEffect(() => { if (!state.models) inbox.loadModels(); }, []);
+  return <div className="composer-model">
+    <Select className="quiet" aria-label="起草回复使用的模型" value={menu.value} text={menu.name} options={menu.options} onChange={inbox.chooseModel} />
+    {menu.efforts.length > 0 && <Select className="quiet" aria-label="思考强度" value={menu.effort} text={menu.effortName} options={menu.efforts} onChange={inbox.chooseEffort} />}
+  </div>;
+}
+
 /** Speaks to the assistant only; sending to the recruiter happens under the draft. */
 export function Composer({ inbox, record }) {
-  const status = inbox.statusOf(record), running = status === 'generating', input = useRef(null);
+  const status = inbox.statusOf(record), running = status === 'generating', failed = status === 'failed', input = useRef(null);
   const text = useDraftText(() => inbox.sayOf(record.id), value => inbox.editSay(record.id, value)), empty = !text.value.trim();
-  if (!running && !hasDraft(status)) return null;
+  if (!running && !failed && !hasDraft(status)) return null;
   const submit = () => { inbox.say(record.id, text.value); input.current?.focus(); };
   return <form className="composer" onSubmit={event => { event.preventDefault(); submit(); }} onPointerDown={event => { if (!event.target.closest('button, textarea')) { event.preventDefault(); input.current.focus(); } }}>
-    <TextArea ref={input} className="bare" rows={1} maxLength={2000} aria-label="告诉助手（不会发给对方）" placeholder={status === 'ask' && inbox.draftOf(record.id).required.length ? '回答助手，或告诉它怎么改' : '告诉助手怎么改'} {...text}
+    <TextArea ref={input} className="bare" rows={1} maxLength={2000} aria-label="告诉助手（不会发给对方）" placeholder={status === 'ask' && inbox.draftOf(record.id).required.length ? '回答助手，或告诉它怎么改' : failed ? '告诉助手怎么写' : '告诉助手怎么改'} {...text}
       onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); if (!running) submit(); } }} />
     <div className="composer-tools">
-      {SHORTCUTS.map(label => <Button key={label} className="soft" disabled={running} onClick={() => inbox.say(record.id, label)}>{label}</Button>)}
+      {!failed && SHORTCUTS.map(label => <Button key={label} className="soft" disabled={running} onClick={() => inbox.say(record.id, label)}>{label}</Button>)}
+      <ModelPicker inbox={inbox} />
       {running ? <button type="button" className="composer-send" aria-label="停止起草" title="停止起草" onClick={() => inbox.cancel(record.id)}><Icon name="stop" size={13} strokeWidth={2} fill="currentColor" /></button>
         : <button type="submit" className="composer-send" aria-label="告诉助手" title="告诉助手" disabled={empty}><Icon name="send" strokeWidth={2} /></button>}
     </div>

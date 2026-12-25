@@ -28,8 +28,11 @@ export function validateReplyOutput(value, basis) {
 // Reasoning tokens count toward this cap; a small one ends the turn before any answer.
 const outputLimit = 16000;
 
-/** One bounded, tool-free Agent returning JSON. Never touches a conversation's model defaults. */
-export async function runIsolatedAgent(ctx, { sessionPrefix, prompt }, selection, signal) {
+/**
+ * One bounded, tool-free Agent returning JSON. Never touches a conversation's model defaults.
+ * @param onStream - receives reasoning and text as they arrive, and `start` whenever a request begins.
+ */
+export async function runIsolatedAgent(ctx, { sessionPrefix, prompt }, selection, signal, onStream) {
   const agents = ctx?.get('agents');
   if (!agents?.create) throw replyFailure('model-unavailable', '宿主未提供专用 Agent，请检查 DSH。');
   const controller = new AbortController();
@@ -57,6 +60,10 @@ export async function runIsolatedAgent(ctx, { sessionPrefix, prompt }, selection
         }, { prepend: true });
         agentCtx.on('agent/pre-step', async (payload, next) => payload.step > 1 ? { kind: 'reject' } : next(), { prepend: true });
         agentCtx.on('agent/request-error', payload => { failure = payload.failure?.code || 'MODEL_ERROR'; }, { prepend: true });
+        if (onStream) agentCtx.on('agent/assistant-stream', ({ frame }) => {
+          if (frame.type === 'start') onStream({ type: 'start' });
+          else if (frame.type === 'chunk') onStream(frame.chunk);
+        });
         agentCtx.on('session/event', (_session, event) => {
           if (event.type === 'turn/end' && event.data?.reason?.kind === 'max-tokens') failure = 'MAX_TOKENS';
           if (event.type === 'assistant/message' && !event.data.interrupted) response += event.data.message.content.filter(part => part.type === 'text').map(part => part.text).join('\n');
@@ -69,7 +76,7 @@ export async function runIsolatedAgent(ctx, { sessionPrefix, prompt }, selection
     controller.signal.throwIfAborted();
     if (failure === 'MAX_TOKENS') throw replyFailure('output-limit', '模型思考过长，未写出结果；请重试，或在「平台与规则」降低思考强度。');
     if (failure === 'UNSUPPORTED_REASONING_EFFORT') throw replyFailure('effort-unsupported', '当前模型不支持所选思考强度，请在「平台与规则」重新选择。');
-    if (failure) throw replyFailure('model-failed', 'DSH 默认模型调用失败；未切换模型。');
+    if (failure) throw replyFailure('model-failed', '模型调用失败；未切换模型。');
     return JSON.parse(response.trim().replace(/^```(?:json)?\s*|\s*```$/g, ''));
   } catch (error) {
     if (error.code?.startsWith('conversations/')) throw error;
@@ -98,7 +105,8 @@ function openingPrompt(basis) {
 
 function draftingPrompt(basis) {
   return '你是求职者的中文招聘沟通起草助手。替本人写一条自然、友好、简洁的回复，由本人看过后自己发送。' + shared
-    + '只输出 JSON：{"text":"回复草稿","questions":[],"citations":[{"factId":"已给定的事实ID","quote":"该事实中的逐字原文"}],"asks":[{"question":"想问本人的一句话","quote":"JD 或对方消息逐字原文"}],"note":"","answered":null}。' + grounded
+    + '只输出 JSON，字段按此顺序：{"plan":"起草思路","text":"回复草稿","questions":[],"citations":[{"factId":"已给定的事实ID","quote":"该事实中的逐字原文"}],"asks":[{"question":"想问本人的一句话","quote":"JD 或对方消息逐字原文"}],"note":"","answered":null}。' + grounded
+    + 'plan 最先写，用一到三句中文告诉本人：对方想知道什么、你打算怎么回、用了哪条资料、还缺什么。它只给本人看，不提字段名。'
     + 'facts 中的 BOSS 在线简历和本人招呼语是本人写给招聘方看的，可以引用；messages 里已经说过的内容不要重复。'
     + '先回答对方最新这条消息，再从 job.description 的职责、要求和加分项里挑一两点，用 facts 中有依据的内容自然带出；对方只是打招呼、客套或在推进流程时，简短回应即可，不主动介绍未被询问的个人资料。全文不超过 150 字。只答当前问题，不主动提出薪资、到岗或面试安排。'
     + 'talk 是本人和你关于这条回复的交谈，按时间先后排列，at 是说话时间，current 表示针对对方最新消息；label 为“本人在这段对话里说过”的 facts 是本人原话，可以直接采用，后说的覆盖先说的，但只在其明确覆盖的范围内使用，不扩大到其他时间、待遇或条件。'
@@ -113,9 +121,9 @@ function draftingPrompt(basis) {
 }
 
 /** An opening is validated here; a reply is returned as written and checked by reply-sources.js. */
-export async function runReplyAgent(ctx, basis, selection, signal) {
+export async function runReplyAgent(ctx, basis, selection, signal, onStream) {
   const opening = basis.principles?.scenario === 'opening';
   const prompt = principlesPrompt(basis.principles || snapshotPrinciples('reply')) + '\n' + (opening ? openingPrompt(basis) : draftingPrompt(basis));
-  const value = await runIsolatedAgent(ctx, { sessionPrefix: opening ? 'job-opening-' : 'job-reply-', prompt }, selection, signal);
+  const value = await runIsolatedAgent(ctx, { sessionPrefix: opening ? 'job-opening-' : 'job-reply-', prompt }, selection, signal, onStream);
   return opening ? validateReplyOutput(value, basis) : value;
 }

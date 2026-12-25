@@ -17,6 +17,9 @@ function Row({ inbox, record }) {
 function Conversation({ inbox, record, goTab }) {
   const scroll = useRef(null), title = useRef(null), { descriptor, thread } = record, status = inbox.statusOf(record), messages = shownMessages(record, status), talk = record.talk?.length || 0;
   useLayoutEffect(() => { scroll.current.scrollTop = scroll.current.scrollHeight; }, [record.id, messages.length, talk, status]);
+  // Steps and reasoning push the draft down while it is written; follow unless the owner scrolled away.
+  const { live } = inbox.state;
+  useLayoutEffect(() => { const box = scroll.current; if (status === 'generating' && box.scrollHeight - box.scrollTop - box.clientHeight < 240) box.scrollTop = box.scrollHeight; }, [live, status]);
   // In the narrow layout the list, and the row that had focus, is gone.
   useEffect(() => { if (!scroll.current.closest('.chat').querySelector('.chat-side').offsetParent) title.current.focus(); }, [record.id]);
   const by = item => [{ incoming: descriptor.name, outgoing: '我' }[item.direction] || '系统', item.time].filter(Boolean).join(' · ');

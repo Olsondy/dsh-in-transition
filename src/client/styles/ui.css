@@ -66,6 +66,9 @@
 .jw-select > svg { color: var(--dsw-alias-label-tertiary); }
 .jw-select:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); }
 .jw-select[aria-expanded="true"] { border-color: var(--dsw-alias-state-business-primary); }
+.jw-select.quiet { flex: 0 1 auto; min-width: 0; height: 28px; gap: 4px; padding: 0 6px; border-color: transparent; background: transparent; color: var(--dsw-alias-label-secondary); font-size: 13px; }
+.jw-select.quiet:hover:not(:disabled), .jw-select.quiet[aria-expanded="true"] { border-color: transparent; background: var(--dsw-alias-interactive-bg-hover); }
+.jw-menu-group { padding: 8px 8px 4px; color: var(--dsw-alias-label-secondary); font-size: 12px; }
 .jw-menu {
   position: fixed; inset: auto; box-sizing: border-box; max-width: min(420px, calc(100vw - 24px)); margin: 0; padding: 4px; overflow-y: auto;
   border: 1px solid var(--dsw-alias-border-l3); border-radius: var(--jw-r-row); background: var(--dsw-alias-bg-layer-3); color: var(--dsw-alias-label-primary);

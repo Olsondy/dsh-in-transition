@@ -1,6 +1,7 @@
 const DEFAULT_RULES = { actionScope: 'confirm', maxBatch: 10, maxFollowUps: 2, exclusions: [], replyRules: [] };
 const DEFAULT_PREFERENCES = { tone: 'natural', openingLength: 'short', supplements: { screening: '', opening: '', reply: '', review: '', resume: '' } };
 const EFFORT = { off: '关闭', low: '低', medium: '中', high: '高', max: '最高' };
+export const effortLabel = item => EFFORT[item.id] || item.name || item.id;
 
 export const SCOPES = [['collect', '只整理候选，不对外发送'], ['confirm', '整理并准备草稿，确认后操作'], ['scoped', '在本次允许范围内执行常规操作']];
 export const scopeLabel = scope => SCOPES.find(([value]) => value === scope)?.[1] || scope;
@@ -71,7 +72,7 @@ export function createPlansController({ callHost, render }) {
     editGreeting(id, values) { Object.assign(state.rulesDraft.greetings.find(item => item.id === id), values); render(); },
     removeGreeting(id) { state.rulesDraft.greetings = state.rulesDraft.greetings.filter(item => item.id !== id); render(); },
     effortOptions() {
-      const { model, rulesDraft: { reasoningEffort: chosen } } = state, efforts = model?.efforts || [], label = item => EFFORT[item.id] || item.name || item.id;
+      const { model, rulesDraft: { reasoningEffort: chosen } } = state, efforts = model?.efforts || [], label = effortLabel;
       const inherited = model?.inherited && label(efforts.find(item => item.id === model.inherited) || { id: model.inherited });
       const options = [['', '跟随 DSH' + (inherited ? `（${inherited}）` : '')], ...efforts.map(item => [item.id, label(item)])];
       if (chosen && !efforts.some(item => item.id === chosen)) options.push([chosen, label({ id: chosen }) + (model ? '（当前模型不支持）' : '')]);
