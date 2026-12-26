@@ -91,7 +91,7 @@ function DraftBasis({ draft, records }) {
   const { model, principles, jdDigest, facts } = draft.basis;
   return <Disclosure className="content-disclosure" summary={`生成依据与历史 · ${records.length}`}>
     <p className="muted">{draft.author === 'user' ? '本人编辑' : 'AI 草稿'} · {model.provider} / {model.model} · {principles.digest} · JD {jdDigest}</p>
-    {facts.map((fact, index) => <p key={index} className="sub">{fact.label} · v{fact.version}：{fact.value}</p>)}
+    {facts.map((fact, index) => <p key={index} className="sub">{fact.label}：{fact.value}</p>)}
     {records.slice(1).map(item => <Disclosure key={item.id} className="content-disclosure" summary={time(item.createdAt)}><p className="sub">{item.text || item.questions.join('；') || item.reason}</p></Disclosure>)}
   </Disclosure>;
 }

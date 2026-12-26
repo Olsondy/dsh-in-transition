@@ -147,15 +147,15 @@ test('rule lists keep separators while typing and are parsed on save', async () 
   assert.equal(expectedRevision, 5); assert.deepEqual([value.exclusions, value.maxBatch, value.replyRules], [['外包', '驻场'], 8, ['一', '二']]);
 });
 
-test('a fact is confirmed only against saved text and with an explicit confirmation', async () => {
-  const material = { id: 'm', version: 1, text: '正文', createdAt: '', source: { kind: 'manual', label: '' } };
-  const { page, sent } = harness(createMaterialsController, endpoint => endpoint === 'materials/list' ? { materials: [material], facts: [], reusable: [] } : {});
-  await page.load(); page.select('m', '1'); page.editFact({ label: '名称', value: '正文', context: '*' });
-  await page.saveFact(); page.confirmFact(true); page.edit({ text: '改过' }); await page.saveFact();
-  page.confirmFact(true); await page.saveFact(); assert.deepEqual(sent('materials/confirm'), []);
-  page.edit({ text: '正文' }); page.confirmFact(true); await page.saveFact();
-  const [payload] = sent('materials/confirm');
-  assert.deepEqual([payload.material, payload.label, payload.scope, payload.confirmed], [{ id: 'm', version: 1 }, '名称', { purpose: 'reply', platform: 'all', context: '*' }, true]);
+test('the owner list is written directly and an entry is removed only after a second click', async () => {
+  const kept = { id: 'k', version: 3, value: '做过缓存项目', label: '关于我', scope: { context: '*' } };
+  const { page, sent } = harness(createMaterialsController, endpoint => endpoint === 'materials/list' ? { materials: [], facts: [], reusable: [kept] } : {});
+  const render = await component('src/client/settings/Materials.jsx', 'Materials'); await page.load();
+  page.editAbout(); await page.saveAbout(); assert.deepEqual(sent('materials/fact'), []);
+  page.writeAbout(' 做过无障碍适配 '); await page.saveAbout(); assert.deepEqual(sent('materials/fact').map(item => [item.expectedVersion, item.value]), [[0, '做过无障碍适配']]); assert.equal(page.state.about, null);
+  await page.remove(kept); assert.deepEqual(sent('materials/withdraw'), []);
+  page.askRemove(kept); assert.match(render({ materials: page }), /无法恢复[\s\S]*确认移除/);
+  await page.remove(kept); assert.deepEqual(sent('materials/withdraw'), [{ id: 'k', expectedVersion: 3 }]);
 });
 
 test('online sync runs only after approval, which any mapping edit withdraws', async () => {

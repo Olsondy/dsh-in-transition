@@ -73,7 +73,7 @@
 | `src/online-resume.js` | 在线同步来源、映射、比较、本人决定、持久任务与逐项核对 |
 | `src/online-resume-browser.js`、`online-resume-dom.js`、`online-resume-fixture.js` | 官方页面只读观察与有界合成同步验收，不猜测未核实保存入口 |
 | `src/boss-live-browser.js`、`src/boss-live-operations.js`、`src/boss-fixture.js` | 可见 Ego 平台操作与隔离的合成受控页面；未核实简历入口保持阻断 |
-| `src/personal-materials.js`、`src/resume-parser.js`、`src/resume-parser-worker.js` | 本地正文草稿、不可变资料版本、显式事实确认与有界解析 |
+| `src/personal-materials.js`、`src/resume-parser.js`、`src/resume-parser-worker.js` | 简历正文版本、「关于我」清单与有界解析 |
 | `src/today-items.js` | 原记录投影与独立提醒偏好，不复制任务完成状态 |
 | `src/client/index.jsx`、`App.jsx`、`Shell.jsx` | Client 入口、Shadow DOM 挂载、顶栏与分区导航 |
 | `src/client/workbench.js` | 连接各页 controller、Host 调用与页面跳转 |

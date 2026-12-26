@@ -1,17 +1,12 @@
 const MEDIA = { pdf: 'application/pdf', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' };
-const MESSAGES = { confirm: '事实已确认，可用于所选范围', withdraw: '已撤回后续引用，历史版本保留', save: '已另存资料版本' };
 
 export const sourceName = source => source.kind === 'attachment' ? source.name : source.label;
-export const factScope = ({ purpose, platform, context }) => [
-  purpose === 'reply' ? '辅助回复' : '面试准备', { all: '全部平台', boss: 'BOSS 直聘', zhaopin: '智联招聘' }[platform] || platform, context === '*' ? '全部对话' : context,
-].join(' · ');
-
-/** Resume originals, their text drafts and the facts the owner confirmed from them. */
+/** What the owner wrote about themselves, resume originals and the text read from them. */
 export function createMaterialsController({ callHost, render, loadToday }) {
   const resumes = { loaded: false, loading: false, importing: false, scope: null, records: [], error: '', message: '' };
   const state = {
     loaded: false, busy: false, error: '', message: '', materials: [], facts: [], reusable: [], editor: null,
-    fact: { label: '', value: '', purpose: 'reply', platform: 'all', context: '' }, confirmed: false, supersedes: [],
+    about: null, removing: null, aboutBusy: false, aboutError: '',
   };
   const change = values => { Object.assign(state, values); render(); };
   const changeResumes = values => { Object.assign(resumes, values); render(); };
@@ -32,11 +27,18 @@ export function createMaterialsController({ callHost, render, loadToday }) {
     change({ busy: true, error: '', message: '' });
     try {
       const value = await callHost('materials/' + operation, payload);
-      if (['save', 'parse'].includes(operation)) Object.assign(state, { editor: { ...value }, confirmed: false });
-      state.message = operation === 'parse' ? value.error || '已提取正文，尚未确认任何事实' : MESSAGES[operation];
+      state.editor = { ...value };
+      state.message = operation === 'save' ? '已另存资料版本' : value.error || '已读出正文';
       await load(); await loadToday();
     } catch (error) { state.error = error.message; }
     change({ busy: false });
+  }
+  async function changeAbout(operation, payload) {
+    if (state.aboutBusy) return;
+    change({ aboutBusy: true, aboutError: '' });
+    try { await callHost('materials/' + operation, payload); Object.assign(state, { about: null, removing: null }); await load(); }
+    catch (error) { state.aboutError = error.message; }
+    change({ aboutBusy: false });
   }
   const saved = () => state.materials.find(item => item.id === state.editor?.id && item.version === state.editor.version);
   const isDirty = () => !!state.editor && state.editor.text !== saved()?.text;
@@ -75,20 +77,17 @@ export function createMaterialsController({ callHost, render, loadToday }) {
     },
 
     parse: resume => operate('parse', { id: crypto.randomUUID(), reference: { id: resume.id, version: resume.version } }),
-    select(id, version) { const value = state.materials.find(item => item.id === id && item.version === Number(version)); if (value) change({ editor: { ...value }, confirmed: false, supersedes: [] }); },
-    selectLatest(id) { const value = state.materials.filter(item => item.id === id).sort((left, right) => right.version - left.version)[0]; if (value) change({ editor: { ...value }, confirmed: false, supersedes: [] }); },
-    create() { change({ editor: { id: crypto.randomUUID(), version: 0, text: '', sourceLabel: '' }, error: '', message: '', confirmed: false, supersedes: [] }); },
-    edit(values) { Object.assign(state.editor, values); change({ confirmed: false }); },
-    save() { const { editor } = state; if (editor) return operate('save', { id: editor.id, expectedVersion: editor.version, text: editor.text, ...(editor.version ? {} : { sourceLabel: editor.sourceLabel }) }); },
+    select(id, version) { const value = state.materials.find(item => item.id === id && item.version === Number(version)); if (value) change({ editor: { ...value } }); },
+    selectLatest(id) { const value = state.materials.filter(item => item.id === id).sort((left, right) => right.version - left.version)[0]; if (value) change({ editor: { ...value } }); },
+    edit(values) { Object.assign(state.editor, values); render(); },
+    save() { const { editor } = state; if (editor) return operate('save', { id: editor.id, expectedVersion: editor.version, text: editor.text }); },
 
-    editFact(values) { Object.assign(state.fact, values); change({ confirmed: false }); },
-    confirmFact(confirmed) { change({ confirmed }); },
-    supersede(fact, on) { change({ supersedes: [...state.supersedes.filter(item => item.id !== fact.id), ...(on ? [{ id: fact.id, version: fact.version }] : [])] }); },
-    canConfirm: () => state.confirmed && !!state.editor?.version && !isDirty() && !state.busy,
-    saveFact() {
-      const { editor, fact: { label, value, ...scope }, supersedes } = state;
-      if (this.canConfirm()) return operate('confirm', { id: crypto.randomUUID(), expectedVersion: 0, material: { id: editor.id, version: editor.version }, label, value, scope, supersedes, confirmed: true });
-    },
-    withdraw: fact => operate('withdraw', { id: fact.id, expectedVersion: fact.version }),
+    /** What the owner wrote about themselves; every Agent of the workbench reads it. */
+    editAbout(fact) { change({ about: { id: fact?.id || crypto.randomUUID(), version: fact?.version || 0, value: fact?.value || '' }, removing: null, aboutError: '' }); },
+    writeAbout(value) { state.about.value = value; render(); },
+    closeAbout() { change({ about: null, removing: null, aboutError: '' }); },
+    saveAbout() { const { about } = state; if (about?.value.trim()) return changeAbout('fact', { id: about.id, expectedVersion: about.version, value: about.value.trim() }); },
+    askRemove(fact) { change({ removing: fact.id, about: null, aboutError: '' }); },
+    remove(fact) { if (state.removing === fact.id) return changeAbout('withdraw', { id: fact.id, expectedVersion: fact.version }); },
   };
 }

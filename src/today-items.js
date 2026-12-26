@@ -28,8 +28,8 @@ export function projectPendingItems(tasks, materials, boss, applications = { run
   }
   const latest = new Map();
   for (const item of materials.materials) if (!latest.has(item.id) || latest.get(item.id).version < item.version) latest.set(item.id, item);
-  for (const item of latest.values()) if (!materials.reusable.some(fact => fact.materialId === item.id && fact.materialVersion === item.version)) {
-    items.push({ key: 'material:' + item.id, basis: String(item.version), kind: 'material', title: item.state === 'unreadable' ? '简历正文未读出，可手工补充' : '资料草稿等待本人核对与确认', description: item.source.kind === 'attachment' ? item.source.name + ' · 原附件保留' : item.source.label, source: '资料 v' + item.version, tab: 'settings', anchor: 'sec-resumes', materialId: item.id });
+  for (const item of latest.values()) if (item.state === 'unreadable') {
+    items.push({ key: 'material:' + item.id, basis: String(item.version), kind: 'material', title: '简历正文未读出，可手工补充', description: item.source.kind === 'attachment' ? item.source.name + ' · 原附件保留' : item.source.label, source: '资料 v' + item.version, tab: 'settings', anchor: 'sec-resumes', materialId: item.id });
   }
   const account = boss.sort((left, right) => (right.observedAt || '').localeCompare(left.observedAt || ''))[0];
   if (account && !bossApplicationPrerequisite(account).ready) items.push({ key: 'boss:' + account.id, basis: String(account.revision), kind: 'prerequisite', title: 'BOSS 身份或求职意向待核对', description: account.error || account.observation?.reason || '完成官方登录后，主动读取当前账号资料。', source: 'BOSS 只读核对 ' + account.id.slice(0, 8), tab: 'settings', anchor: 'sec-accounts' });

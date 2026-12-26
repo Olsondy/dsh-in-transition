@@ -33,9 +33,9 @@ export async function apply(ctx) {
     // ctx.get is the documented optional lookup. A missing attachment provider
     // must disable imports without disabling interview notes and plans.
     resumes = await openResumeStore(ctx.storageDomain, profile, ctx.get('attachments'));
-    reviews = await openInterviewReviews(ctx.storageDomain, profile, feedback, ctx, undefined, plans);
     tasks = await openControlledTasks(ctx.storageDomain, profile, plans, createEgoTaskDriver());
     materials = await openPersonalMaterials(ctx.storageDomain, profile, resumes);
+    reviews = await openInterviewReviews(ctx.storageDomain, profile, feedback, ctx, undefined, plans, materials);
     boss = await openBossAccount(ctx.storageDomain, profile, createBossBrowser());
     fixture = await openBossFixture(ctx.storageDomain, profile);
     applications = await openBossApplications(ctx.storageDomain, profile, boss, resumes, plans, createBossLiveBrowser(), fixture);
@@ -66,7 +66,7 @@ export async function apply(ctx) {
         'materials/list': handleMaterials,
         'materials/parse': handleMaterials,
         'materials/save': handleMaterials,
-        'materials/confirm': handleMaterials,
+        'materials/fact': handleMaterials,
         'materials/withdraw': handleMaterials,
         'boss/list': handleBoss,
         'boss/open': handleBoss,

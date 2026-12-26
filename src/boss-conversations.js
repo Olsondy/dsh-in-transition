@@ -10,6 +10,7 @@ import { checkReply, ownerOnly, withoutSentence, wordingOnly } from './reply-sou
 import { onlineResumeText, redactContact } from './job-fit.js';
 import { startTrace } from './reply-trace.js';
 import { chosenModel, modelCatalog, modelChoiceSchema, workbenchModel } from './workbench-model.js';
+import { FACT_LENGTH, factsFor } from './personal-materials.js';
 import { snapshotPrinciples } from './workbench-principles.js';
 
 const id=z.string().uuid(),revision=z.number().int().positive();
@@ -18,7 +19,7 @@ const validate=(schema,value)=>{const parsed=schema.safeParse(value);if(!parsed.
 const stamp=()=>new Date().toISOString();
 const stableId=value=>{const hex=digest(value);return hex.slice(0,8)+'-'+hex.slice(8,12)+'-4'+hex.slice(13,16)+'-8'+hex.slice(17,20)+'-'+hex.slice(20,32);};
 const plain=text=>text.replace(/\s+/g,'');
-const scope=(fact,key)=>fact.scope.purpose==='reply'&&['all','boss'].includes(fact.scope.platform)&&['*','conversation:'+key].includes(fact.scope.context);
+const scope=(fact,key)=>['all','boss'].includes(fact.scope.platform)&&['*','conversation:'+key].includes(fact.scope.context);
 const schema=z.object({id,revision,accountRecordId:id,environment:z.enum(['live','controlled']),identityDigest:z.string(),descriptor:z.object({name:z.string().min(1).max(2000),company:z.string().max(2000),title:z.string().max(2000),avatar:z.string().max(1000)}).strict(),preview:z.string(),previewTime:z.string().optional(),previewChanged:z.boolean().optional(),rowPreview:z.string().optional(),previewOutgoing:z.boolean().optional(),messageAt:z.string().optional(),jobWithdrawn:z.string().optional(),observedAt:z.string(),thread:z.unknown().nullable(),jobUrl:z.string().nullable(),contextDigest:z.string().nullable(),ended:z.boolean()}).strict();
 // What the owner and the assistant said about one conversation. `edited` and `kept` are the owner's own wording of a draft.
 const turnSchema=z.object({id,at:z.string(),contextDigest:z.string(),role:z.enum(['owner','assistant']),kind:z.enum(['said','kept','edited','asked','note']),text:z.string(),question:z.string().optional(),remember:z.object({question:z.string(),value:z.string()}).strict().optional(),remembered:id.optional()}).strict();
@@ -61,7 +62,6 @@ export async function openBossConversations(facility,profile,boss,materials,plan
     record.thread=observed.selected;record.preview=observed.selected.messages.at(-1)?.text||record.preview;record.previewChanged=false;record.previewOutgoing=observed.selected.messages.at(-1)?.direction==='outgoing';record.jobUrl=jobUrl;record.contextDigest=digest({descriptor:record.descriptor,messages:observed.selected.messages,jobUrl});record.ended=!!observed.selected.ended;record.observedAt=stamp();record.revision++;await queue(()=>threads.put(record.id,record));return record;
   };
   const latestDraft=key=>entries(drafts).filter(item=>item.conversationId===key).sort((a,b)=>b.at.localeCompare(a.at)||b.revision-a.revision)[0];
-  const canUseFact=(fact,key)=>scope(fact,key)&&!ownerOnly(fact.label);
   // What the owner already wrote for recruiters: saved greetings and the resume published on this account.
   const published=(record,current)=>{
     if(record.environment!=='live')return[];
@@ -71,7 +71,7 @@ export async function openBossConversations(facility,profile,boss,materials,plan
       ...(text?[{...shared,id:observed.id,label:'BOSS 在线简历',value:text,source:{kind:'online-resume',observedAt:observed.observedAt}}]:[])];
   };
   // Synthetic conversations never see the owner's real profile.
-  const knownFacts=(record,current)=>[...materials.list().reusable.filter(fact=>canUseFact(fact,record.id)&&(record.environment!=='controlled'||fact.scope.context==='conversation:'+record.id)).slice(0,40),...published(record,current)];
+  const knownFacts=(record,current)=>[...factsFor(materials.list().reusable,{live:record.environment==='live',context:'conversation:'+record.id}).filter(fact=>!ownerOnly(fact.label)),...published(record,current)];
   const turnsOf=key=>structuredClone(talks.get(key)?.turns||[]);
   const saveTurns=(key,turns)=>queue(()=>talks.put(key,{conversationId:key,turns:turns.slice(-200)}));
   const turn=(record,role,kind,text)=>({id:randomUUID(),at:stamp(),contextDigest:record.contextDigest,role,kind,text});
@@ -111,7 +111,6 @@ export async function openBossConversations(facility,profile,boss,materials,plan
       if(say&&edited){const own=(previous.claims||[]).reduce(withoutSentence,(draftText||previous.text).trim());if(own&&!turns.some(item=>item.kind==='edited'&&item.text===own))turns.push(turn(record,'owner','edited',own));}
       if(say)turns.push({...turn(record,'owner','said',say),...(question?{question}:{})});
       const facts=[...knownFacts(record,current),...ownWords(turns,key)].map(item=>structuredClone(item));
-      const resumeHighlights=facts.filter(fact=>fact.materialId).map(fact=>{const material=materials.list().materials.find(item=>item.id===fact.materialId&&item.version===fact.materialVersion),index=material?.text.indexOf(fact.value)??-1;return{materialId:fact.materialId,version:fact.materialVersion,source:fact.source,text:index<0?fact.value:material.text.slice(Math.max(0,index-120),index+fact.value.length+120),unconfirmedContext:true};});
       let jobUnread=!!settled?.jobUnread,withdrawn=!!settled?.jobWithdrawn,linkedJob=settled?settled.job:applications.list().jobs.find(item=>item.environment===record.environment&&item.accountRecordId===record.accountRecordId&&item.url===record.jobUrl);
       if(!settled&&!linkedJob?.detail?.description&&driver(record.environment).detail){
         trace.step('job');
@@ -122,14 +121,14 @@ export async function openBossConversations(facility,profile,boss,materials,plan
         if(!jobUnread&&(withdrawn||record.jobWithdrawn)){if(withdrawn)record.jobWithdrawn=record.contextDigest;else delete record.jobWithdrawn;record.revision++;await queue(()=>threads.put(record.id,record));}
         // Only a message that arrived after the position was known to be gone is worth a draft nobody asked for.
         if(withdrawn&&!asked&&!withdrawnBefore)return{conversationId:key,state:'withdrawn'};}
-      const basis={accountRevision:current.revision,identityDigest:record.identityDigest,messages:structuredClone(messages),jobUrl:record.jobUrl,rules:structuredClone(plans.list().rules),author:'AI 草稿',model:job.model,generationId:job.id,job:{title:linkedJob?.title||record.thread.positionTitle,salary:linkedJob?.salary||record.thread.salary,company:linkedJob?.company||record.descriptor.company,description:(linkedJob?.detail?.description||linkedJob?.description||'').slice(0,6000)},resumeHighlights,citations:[],asks:[],jobUnread,jobWithdrawn:withdrawn};
+      const basis={accountRevision:current.revision,identityDigest:record.identityDigest,messages:structuredClone(messages),jobUrl:record.jobUrl,rules:structuredClone(plans.list().rules),author:'AI 草稿',model:job.model,generationId:job.id,job:{title:linkedJob?.title||record.thread.positionTitle,salary:linkedJob?.salary||record.thread.salary,company:linkedJob?.company||record.descriptor.company,description:(linkedJob?.detail?.description||linkedJob?.description||'').slice(0,6000)},citations:[],asks:[],jobUnread,jobWithdrawn:withdrawn};
       basis.principles=snapshotPrinciples('reply',basis.rules);
       const next=draftSchema.parse({id:randomUUID(),revision:1,conversationId:key,conversationRevision:record.revision,contextDigest:record.contextDigest,text:'',facts,required:[],answer:'',retention:null,claims:[],state:'generating',at:stamp(),basis,receipt:'正在起草。'});
       if(!say){draft=next;await saveDraft(draft);}
       const talk=turns.filter(item=>['said','asked','note'].includes(item.kind)).slice(-20).map(item=>({role:item.role,text:item.text,at:item.at,current:item.contextDigest===record.contextDigest,...(item.question?{question:item.question}:{})}));
       const refused=declined(record.environment);
       const currentDraft=withdrawn&&!say?'':previous&&previous.contextDigest===record.contextDigest?(draftText??previous.text):'';
-      const modelBasis={principles:basis.principles,today:new Date().toLocaleDateString('sv'),recipient:record.descriptor,job:basis.job,messages:basis.messages,resumeHighlights,facts,replyRules:basis.rules.replyRules,talk,instruction:say,...(question?{question}:{}),declined:refused,currentDraft,...(withdrawn?{jobWithdrawn:true}:{})};
+      const modelBasis={principles:basis.principles,today:new Date().toLocaleDateString('sv'),recipient:record.descriptor,job:basis.job,messages:basis.messages,facts,replyRules:basis.rules.replyRules,talk,instruction:say,...(question?{question}:{}),declined:refused,currentDraft,...(withdrawn?{jobWithdrawn:true}:{})};
       const compose=async extra=>{trace.step('think',extra?{unsupported:extra.unsupported.sentences.length}:{});const value=checkReply(await generateReply(ctx,structuredClone({...modelBasis,...extra}),Object.freeze({...job.model}),signal,event=>trace.stream(event)),modelBasis);signal.throwIfAborted();return value;};
       let output=await compose();
       // One more try without the unsupported sentences; whatever is still unsupported is shown to the owner.
@@ -139,7 +138,7 @@ export async function openBossConversations(facility,profile,boss,materials,plan
       const optional=output.asks.filter(ask=>!ownerOnly(ask.question)&&plain(ask.quote).length>=2&&said.includes(plain(ask.quote))&&!known.has(plain(ask.question))).slice(0,3);
       basis.asks=[...output.questions.map(question=>({question,quote:'',blocking:true})),...optional.map(ask=>({...ask,blocking:false}))];
       const answered=question?{question,value:say}:output.answered,reply=turns.at(-1);
-      if(say&&answered&&!ownerOnly(answered.question)&&!ownerOnly(answered.value)&&(question||turns.some(item=>item.kind==='asked'&&item.text===answered.question)))reply.remember={question:answered.question.slice(0,120),value:say.includes(answered.value)?answered.value:say};
+      if(say&&answered&&!ownerOnly(answered.question)&&!ownerOnly(answered.value)&&say.length<=FACT_LENGTH&&(question||turns.some(item=>item.kind==='asked'&&item.text===answered.question)))reply.remember={question:answered.question.slice(0,120),value:say.includes(answered.value)?answered.value:say};
       for(const [kind,text] of [...(output.note?[['note',output.note]]:[]),...basis.asks.map(ask=>['asked',ask.question])])if(!turns.some(item=>item.kind===kind&&item.text===text&&item.contextDigest===record.contextDigest&&kind==='asked'))turns.push(turn(record,'assistant',kind,text));
       next.required=output.questions;next.text=output.text;next.claims=output.claims;basis.citations=output.citations;next.basis=basis;
       const fresh=find(key);
@@ -244,8 +243,8 @@ export async function openBossConversations(facility,profile,boss,materials,plan
       if(drafts.get(input.id))fail('exists','此草稿标识已经使用，请重新载入。');
       const record=find(input.conversationId),current=account(record);if(!record.thread||!record.jobUrl||record.revision!==input.expectedRevision)fail('context','先读取当前对话与关联岗位，再准备草稿。');if(ended(record))fail('ended','机会已结束，停止草稿与跟进。');
       const reusable=materials.list().reusable;const facts=[...new Set(input.factIds)].map(key=>reusable.find(item=>item.id===key&&scope(item,record.id)));if(facts.some(item=>!item))fail('facts','所选事实未确认、已撤回或不适用于本次 BOSS 回复。');
-      const text=input.text|| (facts.length?'您好，关于个人情况，我已确认的信息如下：\n'+facts.map(item=>item.label+'：'+item.value).join('\n'):'');
-      const rules=structuredClone(plans.list().rules),result=draftSchema.parse({id:input.id,revision:1,conversationId:record.id,conversationRevision:record.revision,contextDigest:record.contextDigest,text,facts:facts.map(item=>({id:item.id,version:item.version,materialId:item.materialId,materialVersion:item.materialVersion,label:item.label,value:item.value,source:item.source,scope:item.scope})),required:[],answer:'',retention:null,claims:[],state:text?'prepared':'decision',at:stamp(),basis:{accountRevision:current.revision,identityDigest:record.identityDigest,messages:record.thread.messages,jobUrl:record.jobUrl,rules,author:input.text?'本人编辑':'已确认事实逐字整理'},receipt:'仅准备草稿，尚未发送。'});await history.put(result.id+':1',result);await drafts.put(result.id,result);return result;
+      const text=input.text|| (facts.length?'您好，关于个人情况，我已确认的信息如下：\n'+facts.map(item=>item.value).join('\n'):'');
+      const rules=structuredClone(plans.list().rules),result=draftSchema.parse({id:input.id,revision:1,conversationId:record.id,conversationRevision:record.revision,contextDigest:record.contextDigest,text,facts:facts.map(item=>({id:item.id,version:item.version,label:item.label,value:item.value,source:item.source,scope:item.scope})),required:[],answer:'',retention:null,claims:[],state:text?'prepared':'decision',at:stamp(),basis:{accountRevision:current.revision,identityDigest:record.identityDigest,messages:record.thread.messages,jobUrl:record.jobUrl,rules,author:input.text?'本人编辑':'已确认事实逐字整理'},receipt:'仅准备草稿，尚未发送。'});await history.put(result.id+':1',result);await drafts.put(result.id,result);return result;
     });},
     /** One flagged sentence: the owner vouches for it in this conversation, or it is removed. */
     async resolve(payload){const input=validate(z.object({id,expectedRevision:revision,sentence:z.string().min(1),keep:z.boolean(),text:z.string().trim().max(5000).optional()}).strict(),payload),draft=getDraft(input.id);
@@ -254,12 +253,10 @@ export async function openBossConversations(facility,profile,boss,materials,plan
       if(input.keep){const added=turn({contextDigest:draft.contextDigest},'owner','kept',input.sentence);await saveTurns(draft.conversationId,[...turnsOf(draft.conversationId),added]);draft.facts.push(...ownWords([added],draft.conversationId));}else draft.text=withoutSentence(draft.text,input.sentence);
       draft.claims=draft.claims.filter(claim=>claim!==input.sentence&&draft.text.includes(claim));settle(draft);draft.revision++;return saveDraft(draft,expected);
     },
-    /** Keeps one answer as a confirmed fact for other conversations; only offered for reusable experience. */
+    /** Keeps one answer in the owner's own list; only offered for reusable experience. */
     async remember(payload){const input=validate(z.object({conversationId:id,turnId:id}).strict(),payload),record=find(input.conversationId),turns=turnsOf(record.id),said=turns.find(item=>item.id===input.turnId);
       if(!said?.remember||said.remembered||generating.has(record.id))fail('conflict','这条回答已处理，请载入后重试。');
-      const {question:label,value}=said.remember,facts={purpose:'reply',platform:record.environment==='live'?'all':'boss',context:record.environment==='live'?'*':'conversation:'+record.id};
-      const same=materials.list().reusable.filter(item=>item.label===label&&scope(item,record.id)),material=await materials.save({id:randomUUID(),expectedVersion:0,text:value,sourceLabel:'回复招聘方时补充'});
-      const fact=await materials.confirm({id:randomUUID(),expectedVersion:0,material:{id:material.id,version:material.version},label,value,scope:facts,confirmed:true,supersedes:same.map(item=>({id:item.id,version:item.version}))});
+      const fact=await materials.remember({label:said.remember.question,value:said.remember.value,context:record.environment==='live'?'*':'conversation:'+record.id}).catch(error=>fail('facts',error.code?.startsWith('materials/')?error.message:'没有记住这条回答，请重试。'));
       await saveTurns(record.id,turnsOf(record.id).map(item=>item.id===said.id?{...item,remembered:fact.id}:item));return store.list();
     },
     send(payload,signal){const input=validate(z.object({id,expectedRevision:revision,confirmed:z.literal(true),text:z.string().trim().min(1).max(5000).optional()}).strict(),payload);return locked(signal,async active=>{
