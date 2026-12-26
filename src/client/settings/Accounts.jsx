@@ -3,6 +3,8 @@ import { intentLabel, intentText } from './accounts.js';
 
 const EGO_GUIDE = 'https://github.com/citrolabs/ego-lite/blob/main/skills/ego-browser/references/install.md';
 
+const readAt = value => '读取于 ' + new Date(value).toLocaleString();
+
 function Browser({ accounts }) {
   const { browser } = accounts, { result } = browser, ready = accounts.browserReady(), missing = result?.status === 'not-installed';
   const problem = browser.error || result?.error && (result.error.code === 'EGO_PROBE_HEALTH_UNVERIFIED' ? '执行前将核对实际窗口与连接' : result.error.message);
@@ -19,7 +21,7 @@ function Browser({ accounts }) {
 }
 
 /** The owner confirms who is signed in and which intent this account uses. */
-function Identity({ accounts, observation, confirmed }) {
+function Identity({ accounts, observation, observedAt, confirmed }) {
   const { boss } = accounts, saved = accounts.savedIntent();
   const attachments = observation.attachmentState === 'identified' ? observation.attachments.map(item => item.name).join('、') : observation.attachmentState === 'missing' ? '暂无附件' : '状态未知，不能推断不存在';
   const form = <div className="stack-sm">
@@ -31,9 +33,9 @@ function Identity({ accounts, observation, confirmed }) {
   </div>;
   return <>
     <dl className="facts">
-      <dt>当前身份</dt><dd>{observation.displayName}</dd>
+      <dt>当前身份</dt><dd className="num">{[observation.displayName, observedAt && readAt(observedAt)].filter(Boolean).join(' · ')}</dd>
       <dt>求职意向</dt><dd>{saved ? intentText(saved) : '尚未选择'}</dd>
-      <dt>在线简历</dt><dd className="num">{boss.resumeAt ? '读取于 ' + new Date(boss.resumeAt).toLocaleString() : '尚未读取'}</dd>
+      <dt>在线简历</dt><dd className="num">{boss.resumeAt ? readAt(boss.resumeAt) : '尚未读取'}</dd>
       <dt>平台附件</dt><dd>{attachments}</dd>
     </dl>
     {confirmed && saved ? <Disclosure className="content-disclosure" summary="更换求职意向">{form}</Disclosure> : form}
@@ -48,12 +50,12 @@ function Boss({ accounts }) {
     aside={<>{current && <Tag tone={current.identityConfirmedAt ? 'success' : 'warning'}>{current.identityConfirmedAt ? '身份已核对' : '身份待核对'}</Tag>}<Tag tone={tone}>{current?.error ? '读取失败' : '意向' + intentLabel(observation?.intentState).replace(/^意向/, '')}</Tag></>}>
     <div className="surface-pad stack">
       {error && <p className="field-error" role="alert">{error}</p>}
-      {seen ? <Identity key={current.id + current.revision} accounts={accounts} observation={observation} confirmed={!!current.identityConfirmedAt} /> : current && <p className="sub">{observation?.reason || '完成官方登录后返回读取'}</p>}
+      {seen ? <Identity key={current.id + current.revision} accounts={accounts} observation={observation} observedAt={current.observedAt} confirmed={!!current.identityConfirmedAt} /> : current && <p className="sub">{observation?.reason || '完成官方登录后返回读取'}</p>}
       <div className="row-wrap">
         <Button variant={current ? 'outline' : 'primary'} disabled={boss.busy} onClick={accounts.open}>打开 BOSS 官方登录</Button>
         <Button variant={current && !seen ? 'primary' : 'outline'} disabled={!current || boss.busy} onClick={accounts.read}>读取当前页面</Button>
         {seen && <Button disabled={boss.busy} onClick={accounts.readResume}>{boss.resumeAt ? '重新读取在线简历' : '读取在线简历'}</Button>}
-        <span className="sub num" role="status">{boss.busy ? '正在操作可见的 Ego 页面…' : current?.observedAt && '读取于 ' + new Date(current.observedAt).toLocaleString()}</span>
+        <span className="sub num" role="status">{boss.busy ? '正在操作可见的 Ego 页面…' : !seen && current?.observedAt && readAt(current.observedAt)}</span>
       </div>
     </div>
   </Panel>;
