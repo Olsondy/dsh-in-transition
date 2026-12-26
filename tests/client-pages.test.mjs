@@ -87,11 +87,11 @@ test('a run is followed above the draft while it writes, then folds into one lin
 test('the draft is a card between what the owner told the assistant and what the assistant asks', async () => {
   const ask = (question, quote, blocking = false) => ({ question, quote, blocking }), at = minute => `2026-12-26T01:0${minute}:00.000Z`, basis = asks => ({ messages: [message('incoming', '你好，会合成工具甲吗')], asks });
   const talk = [{ id: 't1', role: 'assistant', kind: 'asked', text: '做过车载吗？', at: at(2) }, { id: 't2', role: 'owner', kind: 'said', text: '换个说法', at: at(3) }].map(turn => ({ ...turn, contextDigest: 'c' }));
-  const drafts = [draft('a', 'prepared', { id: 'v2', text: '第二稿', at: at(4), basis: basis([ask('用过工具甲吗？', '合成工具甲'), ask('做过车载吗？', '车载优先'), ask('有证书吗？', '持证优先'), ask('哪天方便？', '', true)]) }), draft('a', 'prepared', { id: 'v1', text: '第一稿', at: at(1) })];
+  const drafts = [draft('a', 'prepared', { id: 'v2', text: '第二稿', at: at(4), basis: basis([ask('用过工具甲吗？', '合成工具甲'), ask('哪天方便？', '', true)]) }), draft('a', 'prepared', { id: 'v1', text: '第一稿', at: at(1), basis: basis([ask('会不会工具甲？', '合成工具甲'), ask('做过车载吗？', '车载优先'), ask('有证书吗？', '持证优先'), ask('几点方便？', '', true)]) })];
   const { page, sent } = harness(createInboxController, endpoint => endpoint === 'conversations/list' ? { records: [record('a', { talk })], drafts, declined: { live: ['有证书吗？'], controlled: [] } } : { id: 'x', state: 'finished', rows: [] }, { latestBoss: () => ({ id: 'boss', prerequisite: { ready: true } }) });
   const render = await component('src/client/inbox/InboxPage.jsx', 'InboxPage'); await page.load(); page.select('a'); let html = render({ inbox: page });
-  const order = ['第 1 版草稿', '换个说法</p>', '第二稿', '发送给合成联系人', '对方在等答复', '哪天方便？', '选答', '用过工具甲吗？', '对方提到「合成工具甲」', '做过车载吗？', '岗位要求提到「车载优先」'].map(text => html.indexOf(text));
-  assert.ok(order.every((index, position) => index > (order[position - 1] ?? -1)), order.join()); assert.doesNotMatch(html, /第一稿|有证书吗|第 2 版/);
+  const order = ['第 1 版草稿', '换个说法</p>', '第二稿', '发送给合成联系人', '对方在问，需要你回答', '哪天方便？', '>回答<', '你做过这些吗？我可以帮你写进回复', '用过工具甲吗？', '对方提到「合成工具甲」', '>没做过<', '>做过，补充<', '做过车载吗？', '岗位要求提到「车载优先」'].map(text => html.indexOf(text));
+  assert.ok(order.every((index, position) => index > (order[position - 1] ?? -1)), order.join()); assert.doesNotMatch(html, /第一稿|有证书吗|会不会工具甲|几点方便|第 2 版/);
   page.toggleVersion('v1'); assert.match(render({ inbox: page }), /第一稿/); await page.restore('a', 'v1'); assert.deepEqual(sent('conversations/restore'), [{ id: 'v2', expectedRevision: 7, from: 'v1', text: '第二稿' }]);
   page.answer('a', '做过车载吗？'); html = render({ inbox: page }); assert.match(html, /写下你的回答/); assert.doesNotMatch(html, /车载优先/);
   await page.say('a', '做过一年', '做过车载吗？'); assert.deepEqual([sent('conversations/say')[0].text, sent('conversations/say')[0].question, page.answerOf('a')], ['做过一年', '做过车载吗？', '']);

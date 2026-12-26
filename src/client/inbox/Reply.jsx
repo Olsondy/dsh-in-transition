@@ -59,12 +59,12 @@ function Process({ inbox, record, draft }) {
 /** What the assistant wants to know from the owner; the draft can be sent without it. */
 function Asks({ inbox, record }) {
   const asks = inbox.asksOf(record), { busy } = inbox.state;
-  return [[true, '助手想问你 · 对方在等答复'], [false, '助手想问你 · 选答']].map(([blocking, title]) => [title, asks.filter(ask => !!ask.blocking === blocking)]).filter(([, group]) => group.length).map(([title, group]) => <section key={title} className="asks">
+  return [[true, '对方在问，需要你回答'], [false, '你做过这些吗？我可以帮你写进回复']].map(([blocking, title]) => [title, asks.filter(ask => !!ask.blocking === blocking)]).filter(([, group]) => group.length).map(([title, group]) => <section key={title} className="asks">
     <h4>{title}</h4>
     <ul>{group.map(ask => <li key={ask.question}>
       <div><p>{ask.question}</p>{ask.from && <span className="muted">{ask.from}「{ask.quote}」</span>}</div>
-      {!ask.blocking && <Button variant="ghost" disabled={busy} aria-label={'没有：' + ask.question} onClick={() => inbox.decline(record.id, ask.question)}>没有</Button>}
-      <Button className="raised" aria-label={'回答：' + ask.question} onClick={() => inbox.answer(record.id, ask.question)}>回答</Button>
+      {!ask.blocking && <Button variant="ghost" disabled={busy} aria-label={'没做过：' + ask.question} onClick={() => inbox.decline(record.id, ask.question)}>没做过</Button>}
+      <Button className="raised" aria-label={(ask.blocking ? '回答：' : '做过，补充：') + ask.question} onClick={() => inbox.answer(record.id, ask.question)}>{ask.blocking ? '回答' : '做过，补充'}</Button>
     </li>)}</ul>
   </section>);
 }

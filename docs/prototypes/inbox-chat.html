@@ -344,8 +344,8 @@ const fold=(key,c,label,extra,body)=>{const on=c.folds?.[key];return `<div class
 const stepList=steps=>`<ol class="steps">${steps.map(([l,t])=>`<li class="${t==null?'run':''}">${icon(t==null?'<path d="M21 12a9 9 0 1 1-6.22-8.56"/>':'<path d="M20 6 9 17l-5-5"/>')}<span>${l}</span><span class="num" ${t==null?'id="tick"':''}>${t==null?'':t.toFixed(1)+' 秒'}</span></li>`).join('')}</ol>`;
 const process=c=>fold('trace',c,'思考过程',`<span class="num">用时 ${Math.round(c.trace.steps.reduce((n,x)=>n+x[1],0))} 秒 · ${c.trace.at}</span>`,stepList(c.trace.steps)+`<p>${esc(c.plan)}</p>`);
 function askList(c){
-  const group=(must,title)=>{const rows=c.asks.map((a,i)=>[a,i]).filter(([a])=>!!a.must===must&&a!==c.replyTo);return rows.length?`<section class="asks"><h4>${title}</h4><ul>${rows.map(([a,i])=>`<li><div><p>${esc(a.q)}</p>${a.src?`<span class="muted">岗位要求提到「${esc(a.src)}」</span>`:''}</div>${must?'':`<button class="btn quiet" data-act="none" data-i="${i}">没有</button>`}<button class="btn" data-act="answer" data-i="${i}">回答</button></li>`).join('')}</ul></section>`:''};
-  return group(true,'助手想问你 · 对方在等答复')+group(false,'助手想问你 · 选答');
+  const group=(must,title)=>{const rows=c.asks.map((a,i)=>[a,i]).filter(([a])=>!!a.must===must&&a!==c.replyTo);return rows.length?`<section class="asks"><h4>${title}</h4><ul>${rows.map(([a,i])=>`<li><div><p>${esc(a.q)}</p>${a.src?`<span class="muted">岗位要求提到「${esc(a.src)}」</span>`:''}</div>${must?'':`<button class="btn quiet" data-act="none" data-i="${i}">没做过</button>`}<button class="btn" data-act="answer" data-i="${i}">${must?'回答':'做过，补充'}</button></li>`).join('')}</ul></section>`:''};
+  return group(true,'对方在问，需要你回答')+group(false,'你做过这些吗？我可以帮你写进回复');
 }
 function draftCard(c){
   const flagged=c.claim&&c.draft.includes(c.claim);

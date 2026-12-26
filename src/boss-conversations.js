@@ -136,9 +136,7 @@ export async function openBossConversations(facility,profile,boss,materials,plan
       if(output.claims.length){const retried=await compose({unsupported:{text:output.text,sentences:output.claims}}).catch(error=>{if(signal.aborted)throw error;return null;});if(retried?.text&&retried.claims.length<output.claims.length)output=retried;}
       const known=new Set([...facts.map(fact=>fact.label),...refused,...(question?[question]:[])].map(plain)),said=plain([basis.job.description,...messages.filter(item=>item.direction==='incoming').map(item=>item.text)].join('\n'));
       // An optional question must point at words the recruiter actually wrote.
-      // New wording does not answer what is still open, so those questions stay even if the model leaves them out.
-      const open=say&&previous?.contextDigest===record.contextDigest?(previous.basis.asks||[]).filter(ask=>!ask.blocking&&plain(ask.question)!==plain(output.answered?.question||'')):[];
-      const optional=[...open,...output.asks.filter(ask=>!open.some(item=>plain(item.quote)===plain(ask.quote)))].filter(ask=>!ownerOnly(ask.question)&&plain(ask.quote).length>=2&&said.includes(plain(ask.quote))&&!known.has(plain(ask.question))).slice(0,3).map(({question,quote})=>({question,quote}));
+      const optional=output.asks.filter(ask=>!ownerOnly(ask.question)&&plain(ask.quote).length>=2&&said.includes(plain(ask.quote))&&!known.has(plain(ask.question))).slice(0,3);
       basis.asks=[...output.questions.map(question=>({question,quote:'',blocking:true})),...optional.map(ask=>({...ask,blocking:false}))];
       const answered=question?{question,value:say}:output.answered,reply=turns.at(-1);
       if(say&&answered&&!ownerOnly(answered.question)&&!ownerOnly(answered.value)&&(question||turns.some(item=>item.kind==='asked'&&item.text===answered.question)))reply.remember={question:answered.question.slice(0,120),value:say.includes(answered.value)?answered.value:say};

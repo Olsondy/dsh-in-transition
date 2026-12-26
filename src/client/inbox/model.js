@@ -41,10 +41,17 @@ const LABELS = {
 export const statusTag = (status, draft) => status === 'failed' && draft?.basis.stopped ? ['未起草', 'neutral'] : LABELS[status] || [status, 'neutral'];
 
 const plain = text => text.replace(/\s+/g, '');
-/** What the assistant still wants to know, with where it comes from. Blocking questions were asked by the recruiter. */
-export function openAsks(draft, declined = []) {
-  const refused = new Set(declined.map(plain)), theirs = plain((draft.basis.messages || []).filter(item => item.direction === 'incoming').map(item => item.text).join('\n'));
-  return (draft.basis.asks || []).filter(ask => !refused.has(plain(ask.question))).map(ask => ({ ...ask, from: !ask.quote ? '' : theirs.includes(plain(ask.quote)) ? '对方提到' : '岗位要求提到' }));
+/**
+ * What the assistant still wants to know, with where it comes from. Blocking questions were asked by the recruiter.
+ * An optional one stays open through every version of this round until the owner answers or declines it: a model
+ * that rewrites the draft seldom repeats what it already asked.
+ */
+export function openAsks(draft, drafts, turns = [], declined = []) {
+  const theirs = plain((draft.basis.messages || []).filter(item => item.direction === 'incoming').map(item => item.text).join('\n'));
+  const settled = new Set([...declined, ...turns.flatMap(turn => [turn.question, turn.remember?.question])].filter(Boolean).map(plain)), asks = draft.basis.asks || [], optional = [];
+  const round = drafts.filter(item => item !== draft && item.conversationId === draft.conversationId && item.contextDigest === draft.contextDigest);
+  for (const ask of [...asks, ...round.flatMap(item => item.basis.asks || [])]) if (!ask.blocking && !settled.has(plain(ask.question)) && !optional.some(item => plain(item.quote) === plain(ask.quote))) optional.push(ask);
+  return [...asks.filter(ask => ask.blocking), ...optional.slice(0, 3)].map(ask => ({ ...ask, from: !ask.quote ? '' : theirs.includes(plain(ask.quote)) ? '对方提到' : '岗位要求提到' }));
 }
 
 /**
