@@ -13,7 +13,7 @@
 - 原型只作布局与交互参考，不得把原型代码搬进 `src/`；正式界面一律用 React 组件实现，控件优先复用 `src/client/ui/`，不 `require` DSH 的 Client 包，见 [ADR 0009](docs/decisions/0009-build-the-client-with-react-components.md)。
 - 修改 `src/client/` 后执行 `npm run build`，并将 `lib/client.js` 一并提交；不手改产物。
 - 当前不创建第二个应用壳、独立服务器、monorepo 或预留空模块；新增模块须有真实代码和职责。
-- 招聘平台业务只在用户在线发起的前台执行会话中，通过已登录的 Ego 有界面浏览器操作；唯一例外是工作台页面打开期间定时读取 BOSS 对话列表，它不打开对话、不调用模型、不发送；不建设其他后台定时执行、离线补跑、无头浏览器或直接请求平台接口的替代通道。任务保存与人工恢复不构成继续执行授权，见 [ADR 0008](docs/decisions/0008-run-foreground-tasks-with-persistent-recovery.md)。
+- 招聘平台业务只在用户在线发起的前台执行会话中，通过已登录的 Ego 有界面浏览器操作；例外只有两项，都只在工作台页面打开期间运行：定时读取 BOSS 对话列表；本人开启的求职计划按时间读取列表，并为点开过的对话写草稿。两者都不打开对话、不发送；不建设其他后台定时执行、离线补跑、无头浏览器或直接请求平台接口的替代通道。任务保存与人工恢复不构成继续执行授权，见 [ADR 0008](docs/decisions/0008-run-foreground-tasks-with-persistent-recovery.md)。
 - 求职意向优先读取各平台账号的已有设置，在岗位与投递中展示；目标平台缺少投递必需内容时，引导到平台补齐。工作台自身的数量、动作范围、排除和跟进规则单独维护，不能覆盖平台前提，见 [ADR 0002](docs/decisions/0002-drive-execution-from-explicit-job-search-plans.md)。
 - 未经用户明确要求不推送远程仓库或改写远程历史；提交与分支操作遵循当前工单与评审流程。
 - 不把招聘平台 Cookie、验证码、简历原件、私人对话、浏览器资料目录或账号凭证纳入版本控制。
@@ -50,7 +50,8 @@
 | `src/index.js` | Host 入口与面试、计划、规则、附件和只读 Ego 探针 API 路由 |
 | `src/feedback-store.js` | 面试手记校验、配置隔离、持久化与版本冲突控制 |
 | `src/plan-store.js` | 计划与工作台规则校验、配置隔离、持久化与版本冲突控制 |
-| `src/resume-store.js` | 简历附件字节存储、版本元数据、摘要校验与来源检查 |
+| `src/plan-schedule.js` | 计划何时该读取回复，Host 与 Client 共用 |
+| `src/resume-store.js` | 导入简历的字节存储、版本元数据与摘要校验 |
 | `src/ego-readiness.js` | Ego 只读版本与可选健康适配器探针 |
 | `src/interview-review.js` | 专用 Agent、原文依据快照、复盘存储及逐项采纳 |
 | `src/controlled-tasks.js` | 受控任务、逐动作证据、持久化、前台门禁与恢复协调 |
@@ -58,8 +59,9 @@
 | `src/ego-foreground.js` | 还原最小化的 Ego 窗口并把目标页置前 |
 | `src/browser-coordinator.js` | 受控任务与 BOSS 只读核对共用的 Host 进程内浏览器锁 |
 | `src/boss-account.js`、`src/boss-browser.js`、`src/boss-dom.js` | BOSS 只读会话、官方登录交接、可见 DOM 观察与明确选择 |
-| `src/boss-applications.js`、`src/boss-jobs-dom.js` | 岗位读取、明确批次、双来源引用、独立回执与恢复 |
+| `src/boss-applications.js`、`src/boss-jobs-dom.js` | 岗位读取、来源记录与机会结束 |
 | `src/boss-conversations.js`、`src/boss-messages-dom.js` | 近期对话、助手起草与对话内交谈、本人决定、发送与回执 |
+| `src/conversation-status.js` | 对话适用哪份草稿、处于什么状态，收件箱与今日共用 |
 | `src/boss-chat-list.js` | 对话列表的消息时间与新消息判断 |
 | `src/reply-agent.js` | 固定默认模型快照的隔离起草 Agent、提示词与工具门禁 |
 | `src/reply-trace.js` | 一次起草的步骤、用时与思考文字 |
@@ -70,7 +72,7 @@
 | `src/boss-greeting.js` | 本人确认后向单个岗位发送一条招呼语：发送前核对、逐步停止与回执 |
 | `src/boss-salary.js`、`src/job-openings.js` | 混淆薪资识别、详情明文展示与独立的逐岗位首句草稿及历史 |
 | `src/job-fit.js` | 岗位合适度判断、疑似外包线索、收藏比较与本人决定；只读，不联系招聘方 |
-| `src/boss-live-browser.js`、`src/boss-live-operations.js`、`src/boss-fixture.js` | 可见 Ego 平台操作与隔离的合成受控页面；未核实简历入口保持阻断 |
+| `src/boss-live-browser.js`、`src/boss-live-operations.js`、`src/boss-fixture.js` | 可见 Ego 平台操作与隔离的合成受控页面 |
 | `src/online-resume.js`、`online-resume-browser.js`、`online-resume-dom.js` | 只读读取 BOSS 在线简历并保存最近内容，不填写平台表单 |
 | `src/personal-materials.js`、`src/resume-parser.js`、`src/resume-parser-worker.js` | 简历正文版本、「关于我」清单与有界解析 |
 | `src/today-items.js` | 原记录投影与独立提醒偏好，不复制任务完成状态 |

@@ -14,8 +14,6 @@ test('Host fixes distinct intent queries and keeps stable position IDs and separ
   const state = await applicationFixture(t), original = state.browser.jobs, queries = [];
   state.browser.jobs = async (session, query, signal) => { queries.push(structuredClone(query)); return original(session, query, signal); };
   const first = (await state.collect()).jobs;
-  const proposal = await state.prepare(first);
-  await state.store.run({id:proposal.id,expectedRevision:1,confirmed:true});
   const one = structuredClone(state.account.observation.intents[0]);
   state.account.observation.intents.push({key:'two',role:'另一合成职位',city:'另一合成城市',salary:'20K-50K'});
   state.account.selectedIntent = 'two'; state.account.revision++;
@@ -27,10 +25,6 @@ test('Host fixes distinct intent queries and keeps stable position IDs and separ
   assert.notEqual(queries[0].id, queries[1].id);
   assert.deepEqual(first.map(x=>x.id).sort(), second.map(x=>x.id).sort());
   for (const job of second) { assert.equal(job.querySources.length,2); assert.equal(matches(job,state.account,one),true); assert.equal(matches(job,state.account,queries[1].intent),true); }
-  const repeated = await state.prepare(second);
-  await state.store.run({id:repeated.id,expectedRevision:1,confirmed:true});
-  assert.equal(state.calls.length,2,'query changes must preserve contact deduplication');
-  assert.equal(state.store.list().runs.find(x=>x.id===proposal.id).targets[0].receipts.contact.status,'success');
 });
 
 test('unconfirmed or altered query provenance and mid-read account changes never enter storage',async t=>{
@@ -55,7 +49,6 @@ test('current list excludes other account observations, changed intents and lega
   assert.equal(matches(job,null,intent),false);
   assert.equal(matches(job,s.account,null),false);
   s.account.observation.intents.push({key:'two',role:'Different',city:'Other',salary:'面议'});s.account.selectedIntent='two';s.account.revision++;
-  await assert.rejects(s.prepare([job]),{code:'applications/query-mismatch'});
   s.account.selectedIntent=null;
   let reads=0;s.browser.jobs=async()=>{reads++;};
   await assert.rejects(s.collect(),{code:'applications/prerequisite'});assert.equal(reads,0);
@@ -72,9 +65,9 @@ test('Client switches account and intent with clean selection and moves unscoped
   const titles=()=>jobs.sync().jobs.map(item=>item.title);
   assert.deepEqual(titles(),[job.title]);
   state.view='history';assert.deepEqual(titles().sort(),[legacy.title,other.title].sort());
-  const clean=()=>{jobs.sync();assert.deepEqual([state.selected,state.confirm,state.approved,state.active,state.view],[[],null,false,null,'current']);};
-  Object.assign(state,{selected:[job.id],confirm:randomUUID(),approved:true,active:job.id,environment:'live'});clean();
-  Object.assign(state,{selected:[job.id],confirm:randomUUID(),approved:true});s.account.selectedIntent=null;clean();
+  const clean=()=>{jobs.sync();assert.deepEqual([state.selected,state.active,state.view],[[],null,'current']);};
+  Object.assign(state,{selected:[job.id],active:job.id,environment:'live'});clean();
+  Object.assign(state,{selected:[job.id]});s.account.selectedIntent=null;clean();
 });
 
 test('browser adapter carries the full Host query and cancellation signal',async()=>{

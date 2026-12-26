@@ -13,11 +13,7 @@ export function createBossLiveBrowser(run = runEgoScript) {
         error.code = 'applications/query-unconfirmed'; throw error;
       }
     },
-    attachments: (session, signal) => invoke('attachments', session, {}, signal),
     detail: (session, job, signal) => invoke('detail', session, { job }, signal),
-    observeAction: (session, job, kind, signal) => invoke('action-before', session, { job, kind }, signal),
-    dispatch: (session, job, kind, source, signal) => invoke('dispatch', session, { job, kind, source }, signal),
-    reconcile: (session, job, kind, source, signal) => invoke('reconcile', session, { job, kind, source }, signal),
     conversations: (session, signal) => invoke('conversations', session, {}, signal),
     conversation: (session, descriptor, signal) => invoke('conversation', session, { descriptor }, signal),
     send: (session, descriptor, expectedMessages, text, signal, context) => invoke('send', session, { descriptor, expectedMessages, text, context }, signal),

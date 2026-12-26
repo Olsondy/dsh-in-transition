@@ -1,7 +1,6 @@
 import { readBossJobsDOM } from './boss-jobs-dom.js';
 import { readBossMessagesDOM } from './boss-messages-dom.js';
 import { readBossDOM } from './boss-dom.js';
-import { createHash } from 'node:crypto';
 import { bossPage } from './boss-session.js';
 import { bringForward } from './ego-foreground.js';
 import { jobQuerySchema, readBossJobQueryDOM } from './boss-job-query.js';
@@ -15,7 +14,6 @@ export async function performBossOperation(input, helpers) {
   const navigate = async url => { const parsed = new URL(url); if (parsed.origin !== 'https://www.zhipin.com') throw Error('invalid-origin'); await page.goto(url, { timeout: 10000 }); await page.cdp('Page.bringToFront'); await guard(); };
   const validJob = job => { const url = new URL(job.url); if (url.origin !== 'https://www.zhipin.com' || url.pathname !== '/job_detail/' + job.platformId + '.html') throw Error('invalid-position'); };
   const readChat = () => page.evaluate(readBossMessagesDOM);
-  const tokens = messages => messages.map(item => createHash('sha256').update(JSON.stringify(item)).digest('hex'));
   const linkedJob = async () => {
     if (!await page.evaluate(() => document.querySelector('.chat-position-content .right-content span')?.innerText.trim() === '查看职位')) return null;
     const pending = page.waitForEvent('popup', { timeout: 5000 }).catch(() => null);
@@ -24,15 +22,6 @@ export async function performBossOperation(input, helpers) {
     const url = new URL(await popup.url()), result = url.origin === 'https://www.zhipin.com' && /^\/job_detail\/[A-Za-z0-9_-]+\.html$/.test(url.pathname) ? url.origin + url.pathname : null;
     if (popup.openedBy === 'agent') await popup.close();
     await page.cdp('Page.bringToFront'); return result;
-  };
-  const enterChat = async job => {
-    await guard(job.expectedIdentity);
-    const canContinue = await page.evaluate(() => [...document.querySelectorAll('.btn-startchat')].filter(node => node.getClientRects().length && node.innerText.trim() === '继续沟通').length === 1);
-    if (!canContinue) throw Error('existing-conversation-required');
-    const pending = page.waitForEvent('popup', { timeout: 3000 }).catch(() => null);
-    await page.click('loc=css:.btn-startchat:text-is("继续沟通")'); const popup = await pending; if (popup) page = popup;
-    await page.waitForSelector('loc=css:#chat-input', { timeout: 7000 }); await guard(job.expectedIdentity);
-    if (await linkedJob() !== job.url) throw Error('conversation-position-mismatch');
   };
   if (input.operation === 'intent') {
     await navigate('https://www.zhipin.com/web/geek/resume');
@@ -95,17 +84,12 @@ export async function performBossOperation(input, helpers) {
       error.code = 'applications/query-unconfirmed'; throw error;
     }
   }
-  if (input.operation === 'attachments') { await navigate('https://www.zhipin.com/web/geek/resume'); await page.waitForSelector('loc=css:.resume-attachment', { timeout: 8000 }); return page.evaluate(readBossJobsDOM, 'attachments'); }
   if (input.operation === 'detail') { validJob(input.job); await navigate(input.job.url);
     // A withdrawn position shows this notice for a few seconds, then leaves for the home page.
     const withdrawn = () => document.title.includes('您访问的页面不存在') || !!document.querySelector('.error-content')?.innerText.includes('您访问的页面不存在');
     await page.waitForFunction(() => !!document.querySelector('.job-primary') || document.title.includes('您访问的页面不存在'), undefined, { timeout: 7000 });
     if (await page.evaluate(withdrawn)) throw Error('job-withdrawn');
     return page.evaluate(readBossJobsDOM, 'detail');
-  }
-  if (input.operation === 'action-before') {
-    validJob(input.job); await navigate(input.job.url); await enterChat(input.job); const value = await readChat();
-    return { foreground: value.foreground, identity: value.identity, platformId: input.job.platformId, messageTokens: tokens(value.selected?.messages || []) };
   }
   if (input.operation === 'conversations' || input.operation === 'conversation') {
     await navigate('https://www.zhipin.com/web/geek/chat'); await page.waitForFunction(() => !!document.querySelector('.friend-content-warp'), undefined, { timeout: 8000 }).catch(async () => { throw Error(await page.evaluate(() => location.pathname.startsWith('/web/geek/chat')) ? 'list-not-loaded' : 'signed-out'); });
@@ -136,21 +120,5 @@ export async function performBossOperation(input, helpers) {
     try { await page.waitForFunction(text => [...document.querySelectorAll('.message-item.item-myself .text-content,.message-item.item-my .text-content')].some(node => node.innerText.trim() === text), input.text, { timeout: 7000 }); } catch {}
     return readChat();
   }
-  if (input.operation === 'reconcile') {
-    validJob(input.job); await navigate(input.job.url); const value = await page.evaluate(readBossJobsDOM, 'detail');
-    if (input.kind === 'contact') return { ...value, platformId: input.job.platformId, status: value.detail?.contacted ? 'success' : value.detail?.contactAvailable ? 'absent' : 'unknown' };
-    await enterChat(input.job); const observed = await readChat(), before = new Set(input.job.beforeTokens || []);
-    const fresh = (observed.selected?.messages || []).filter(item => item.direction === 'outgoing' && !item.failed && !before.has(tokens([item])[0]));
-    const found = before.size > 0 && (input.kind === 'online' ? fresh.some(item => /发送了.*在线简历|我的在线简历/.test(item.text)) : fresh.some(item => input.source?.name && item.text.includes(input.source.name)));
-    return { foreground: observed.foreground, identity: observed.identity, platformId: input.job.platformId, status: found ? 'success' : 'unknown' };
-  }
-  if (input.operation !== 'dispatch') throw Error('unsupported-operation');
-  validJob(input.job); await bringForward(page); await guard(input.job.expectedIdentity, true); let dispatched = false;
-  const response = async (status, reason = '') => ({ foreground: await page.evaluate(() => document.visibilityState === 'visible' && document.hasFocus()), identity: await page.evaluate(() => document.querySelector('.nav-figure .label-text')?.innerText.trim() || ''), platformId: input.job.platformId, receipt: input.kind, status, reason });
-  try {
-    if (input.kind === 'contact') {
-      return response('blocked', 'BOSS 建联可能直接发出平台招呼语；尚未核实确切接收方与完整首句的人工审核入口，请本人在官方页面核对后操作。');
-    }
-    return response('blocked', 'BOSS 简历来源选择与最终发送控件尚未完成实页核对，未点击发简历入口；请本人在官方页面处理，不能以受控回执代替真实发出。');
-  } catch { return response(dispatched ? 'unknown' : 'blocked', '当前页面、来源或回执尚未核实；已停止后续派发，请到原页面核对。'); }
+  throw Error('unsupported-operation');
 }

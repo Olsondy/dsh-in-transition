@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { createHash, randomUUID } from 'node:crypto';
 import test from 'node:test';
+import { z } from 'zod';
 import { openResumeStore, resumesHandler, MAX_RESUME_BYTES } from '../src/resume-store.js';
 import { apply } from '../src/index.js';
 import { createMaterialsController } from '../src/client/settings/materials.js';
@@ -18,14 +19,13 @@ const [{ Context }, { default: Storage }, { JsonStorageBackend }, { DomainFacili
   ['cordis', 'dsh-storage', 'dsh-storage-json', 'dsh-storage-domain', 'dsh-attachment-local', 'dsh-attachment'].map(host));
 const owner = { principal: { kind: 'owner' } };
 const { HostConnectionService } = await host('dsh-client-connection');
-const target = { platform: 'boss', accountId: 'fixture-account-boss' };
 const pdf = value => Buffer.from(`%PDF-1.4\n% Synthetic fixture only\n${value}\n%%EOF\n`);
 function upload(data = pdf('first'), overrides = {}) {
   return { id: randomUUID(), expectedVersion: 0, name: 'resume.pdf', mediaType: 'application/pdf',
     data: data.toString('base64'), sha256: createHash('sha256').update(data).digest('hex'), ...overrides };
 }
+const stored = record => ({ attachmentId: record.contentDigest, name: record.name, bytes: record.bytes });
 const reference = record => ({ id: record.id, version: record.version });
-const check = (record, purpose = 'attachment-delivery', destination = target) => ({ reference: reference(record), purpose, target: destination });
 
 test('authenticated Host import carrier streams a bounded request into the real runtime attachment service', async t => {
   const { runtime, profile } = await fixture(t);
@@ -131,10 +131,7 @@ test('actual runtime attachment bytes and domain metadata reopen with entirely n
   assert.equal(saved.value.origin, 'workbench-upload');
   assert.equal(saved.value.contentDigest, 'sha256:' + input.sha256);
   assert.equal(saved.value.bytes, bytes.length);
-  const resolved = await store.resolveAttachment(reference(saved.value), target);
-  assert.equal(resolved.attachment.attachmentId, saved.value.contentDigest);
-  const path = boundedPath(first.attachments.fileHostPath(resolved.attachment), root);
-  assert.deepEqual(await readFile(path), bytes);
+  assert.deepEqual((await store.readLocalContent(reference(saved.value))).data, bytes);
   const metadataFiles = await allFiles(join(root, 'storages'));
   const persisted = (await Promise.all(metadataFiles.map(path => readFile(path, 'utf8')))).join('\n');
   assert.ok(persisted.includes(input.sha256));
@@ -143,12 +140,10 @@ test('actual runtime attachment bytes and domain metadata reopen with entirely n
   await first.close();
   const second = runtime(), reopened = await second.open();
   assert.deepEqual(reopened.list().records, [saved.value]);
-  assert.equal((await reopened.check(check(saved.value))).ready, true);
-  const reopenedRef = await reopened.resolveAttachment(reference(saved.value), target);
-  assert.deepEqual(await readFile(second.attachments.fileHostPath(reopenedRef.attachment)), bytes);
+  assert.deepEqual((await reopened.readLocalContent(reference(saved.value))).data, bytes);
 });
 
-test('same-name versions append without replacing task references; an upload works across target accounts', async t => {
+test('same-name versions append without replacing earlier references', async t => {
   const { runtime } = await fixture(t);
   const services = runtime(), store = await services.open();
   const first = await store.import(upload(pdf('version one')));
@@ -157,15 +152,12 @@ test('same-name versions append without replacing task references; an upload wor
   assert.notEqual(first.contentDigest, second.contentDigest);
   assert.equal(second.version, 2);
   assert.equal(store.list().records.length, 2);
-  const old = await store.resolveAttachment(reference(first), target);
-  const next = await store.resolveAttachment(reference(second), { platform: 'zhilian', accountId: 'fixture-other-account' });
-  assert.deepEqual(await readFile(services.attachments.fileHostPath(old.attachment)), pdf('version one'));
-  assert.deepEqual(await readFile(services.attachments.fileHostPath(next.attachment)), pdf('version two'));
   await assert.rejects(store.import(upload(pdf('stale'), { id: first.id, expectedVersion: 1 })), { code: 'resumes/conflict' });
   const sameBytes = await store.import(upload(pdf('version two'), { id: first.id, expectedVersion: 2 }));
   assert.equal(sameBytes.version, 3);
   assert.equal(sameBytes.contentDigest, second.contentDigest, 'digest identity and explicit version identity are distinct');
-  assert.equal((await store.check(check(first, 'attachment-delivery', { platform: 'zhilian', accountId: 'fixture-other-account' }))).ready, true);
+  assert.deepEqual((await store.readLocalContent(reference(first))).data, pdf('version one'));
+  assert.deepEqual((await store.readLocalContent(reference(second))).data, pdf('version two'));
 });
 
 test('same filename on an independent resume never merges identities; concurrent stale imports conflict', async t => {
@@ -187,7 +179,7 @@ test('profile-scoped metadata and reference lookup are isolated over a shared re
   const first = await services.open(), second = await services.open({ name: profile.name, dir: profile.dir + '-other' });
   const record = await first.import(upload());
   assert.equal(second.list().records.length, 0);
-  await assert.rejects(second.resolveAttachment(reference(record), target), { code: 'resumes/not-found' });
+  await assert.rejects(second.readLocalContent(reference(record)), { code: 'resumes/not-found' });
   const independent = await second.import(upload(pdf('first'), { id: record.id }));
   assert.equal(independent.version, 1);
   await assert.rejects(services.open({ name: 'no-directory' }), { code: 'resumes/scope-unavailable' });
@@ -198,26 +190,23 @@ test('missing bytes remain blocked with newer same-name versions present, includ
   const services = runtime(), store = await services.open();
   const first = await store.import(upload(pdf('old source')));
   await store.import(upload(pdf('new source'), { id: first.id, expectedVersion: 1 }));
-  const { attachment } = await store.resolveAttachment(reference(first), target);
-  await unlink(boundedPath(services.attachments.fileHostPath(attachment), root));
-  const result = await resumesHandler(store)('resumes/check', check(first), undefined, owner);
-  assert.equal(result.error.code, 'resumes/bytes-missing');
+  await unlink(boundedPath(services.attachments.fileHostPath(stored(first)), root));
+  await assert.rejects(store.readLocalContent(reference(first)), { code: 'resumes/bytes-missing' });
   assert.equal(store.list().records.length, 2, 'list retains metadata and makes no byte-availability claim');
   await services.close();
   const reopened = await runtime().open();
-  await assert.rejects(reopened.resolveAttachment(reference(first), target), { code: 'resumes/bytes-missing' });
-  assert.equal((await reopened.check({ ...check(first), reference: { id: first.id, version: 2 } })).ready, true);
+  await assert.rejects(reopened.readLocalContent(reference(first)), { code: 'resumes/bytes-missing' });
+  assert.deepEqual((await reopened.readLocalContent({ id: first.id, version: 2 })).data, pdf('new source'));
 });
 
 test('corruption is detected after streaming and never returns a usable reference', async t => {
   const { runtime, root } = await fixture(t);
   const services = runtime(), store = await services.open();
   const record = await store.import(upload());
-  const { attachment } = await store.resolveAttachment(reference(record), target);
-  const path = boundedPath(services.attachments.fileHostPath(attachment), root);
+  const path = boundedPath(services.attachments.fileHostPath(stored(record)), root);
   await chmod(path, 0o600);
   await writeFile(path, pdf('other content'));
-  await assert.rejects(store.check(check(record)), { code: 'resumes/integrity-failed' });
+  await assert.rejects(store.readLocalContent(reference(record)), { code: 'resumes/integrity-failed' });
 });
 
 test('failed metadata durability publishes no version; retry succeeds without replacing older records', async t => {
@@ -304,49 +293,18 @@ test('canonical base64, format magic, extension, MIME, size and SHA-256 are chec
   const docxRecord = await store.import(upload(docx, { name: 'resume.docx',
     mediaType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }));
   assert.equal(docxRecord.bytes, docx.length);
-  assert.equal((await store.check(check(docxRecord))).ready, true);
   const max = Buffer.concat([Buffer.from('%PDF-'), Buffer.alloc(MAX_RESUME_BYTES - 5, 65)]);
   assert.equal((await store.import(upload(max))).bytes, MAX_RESUME_BYTES);
 });
 
-test('attachment delivery never requires parsed text; reply has its own prerequisite', async t => {
-  const { runtime } = await fixture(t);
-  const store = await runtime().open();
-  const record = await store.import(upload());
-  assert.equal((await store.check(check(record))).ready, true);
-  await assert.rejects(store.check(check(record, 'reply')), { code: 'resumes/facts-required' });
-  assert.equal((await store.check(check(record))).ready, true);
-});
-
-test('only trusted Host observations can record platform sources; account identity and fresh exact versions are required', async t => {
-  const { runtime } = await fixture(t);
-  const services = runtime(), store = await services.open(), handler = resumesHandler(store);
-  const observed = { id: randomUUID(), expectedVersion: 0, name: 'platform.pdf',
-    ...target, attachmentId: 'fixture-platform-attachment', version: 'fixture-platform-v1', observedAt: new Date().toISOString() };
-  for (const accountId of [undefined, '', '   ', 'fake', 'unknown', '0']) {
-    assert.throws(() => store.recordPlatformAttachment({ ...observed, accountId }), { code: 'resumes/invalid' });
-  }
-  assert.equal((await handler('resumes/platform/record', observed, undefined, owner)).error.code, 'resumes/not-found');
-  const actualSave = services.attachments.saveFile.bind(services.attachments);
-  services.attachments.saveFile = () => { throw new Error('Platform references must not download or re-upload'); };
-  const record = await store.recordPlatformAttachment(observed);
-  assert.equal(record.origin, 'platform-attachment');
-  assert.equal(record.contentDigest, null, 'unknown bytes must not gain an invented content digest');
-  assert.equal(record.accountId, observed.accountId);
-  assert.equal(record.observedAt, observed.observedAt);
-  await assert.rejects(store.check(check(record)), { code: 'resumes/platform-observation-required' });
-  await assert.rejects(store.check(check(record, 'attachment-delivery', { ...target, accountId: 'fixture-other-account' })), { code: 'resumes/account-mismatch' });
-  await assert.rejects(store.check(check(record), undefined, async () => ({ available: true, ...target,
-    attachmentId: observed.attachmentId, version: 'fixture-newer-v2' })), { code: 'resumes/platform-source-unavailable' });
-  const fresh = async () => ({ available: true, ...target, attachmentId: observed.attachmentId, version: observed.version });
-  assert.equal((await store.check(check(record), undefined, fresh)).ready, true);
-  assert.equal((await resumesHandler(store, fresh)('resumes/check', check(record), undefined, owner)).value.ready, true);
-  await assert.rejects(store.recordPlatformAttachment({ ...observed, expectedVersion: 1, accountId: 'fixture-other-account' }), { code: 'resumes/source-mismatch' });
-  const next = await store.recordPlatformAttachment({ ...observed, expectedVersion: 1, version: 'fixture-platform-v2' });
-  assert.equal(next.version, 2);
-  const old = await store.resolveAttachment(reference(record), target, undefined, fresh);
-  assert.equal(old.version, observed.version);
-  services.attachments.saveFile = actualSave;
+test('references to BOSS attachments saved by earlier versions still open and are no longer listed', async t => {
+  const { runtime, profile } = await fixture(t), services = runtime(), now = new Date().toISOString();
+  const name = 'job_workbench_resumes_' + createHash('sha256').update(resolve(profile.dir)).digest('hex').slice(0, 24);
+  const earlier = { id: randomUUID(), version: 1, name: 'platform.pdf', observedAt: now, createdAt: now, origin: 'platform-attachment', platform: 'boss', accountId: randomUUID(), platformAttachmentId: null, platformVersion: null, selection: { kind: 'visible-slot', ordinal: 0, description: 'v1', catalogDigest: '0'.repeat(64), selectionKey: '1'.repeat(64) }, contentDigest: null, bytes: null, mediaType: null };
+  const domain = await services.facility.open({ name, version: 1, tables: { resumes: { valueSchema: z.unknown() } } }); await domain.table('resumes').put(earlier.id + ':1', earlier); await domain.close();
+  const store = await services.open(); assert.deepEqual(store.list().records, []);
+  await assert.rejects(store.readLocalContent(reference(earlier)), { code: 'resumes/local-required' });
+  assert.equal((await store.import(upload())).version, 1);
 });
 
 test('list and handler never reveal raw bytes, content, provider references or Host paths; owner authentication fails closed', async t => {
@@ -360,7 +318,7 @@ test('list and handler never reveal raw bytes, content, provider references or H
   }
   response.value.records[0].name = 'tampered response';
   assert.equal(store.list().records[0].name, input.name);
-  for (const endpoint of ['resumes/list', 'resumes/import', 'resumes/check']) {
+  for (const endpoint of ['resumes/list', 'resumes/import']) {
     for (const peer of [undefined, { principal: { kind: 'api' } }]) {
       const result = await handler(endpoint, input, undefined, peer);
       assert.equal(result.error.code, 'resumes/forbidden');
@@ -390,7 +348,7 @@ test('cancellation and closed lifecycle do not publish fake imports or change pi
   assert.throws(() => store.import(upload()), { code: 'resumes/unavailable' });
 });
 
-test('Client import parses the saved original, selects it on the jobs tab and keeps it when parsing fails',async()=>{
+test('Client import parses the saved original and keeps it when parsing fails',async()=>{
   for(const [parse,expected] of [[async()=>({state:'draft'}),/读出正文/],[async()=>({state:'unreadable',error:'扫描图片'}),/未读出：扫描图片/],[async()=>{throw Error('忙');},/未读出：忙/]]){
     const calls=[],materials=createMaterialsController({render(){},loadToday(){},callHost:async(endpoint,payload)=>{calls.push(endpoint);return endpoint==='resumes/import'?{id:'saved',version:1,name:payload.name}:endpoint==='materials/parse'?parse():{};}}),{resumes}=materials;
     resumes.loaded=true;

@@ -17,8 +17,8 @@ function harness(reply = () => ({})) {
   const calls = [];
   const jobs = createJobsController({
     callHost: async (endpoint, payload) => { calls.push([endpoint, structuredClone(payload)]); return reply(endpoint, payload); },
-    render() {}, isDisposed: () => false, latestBoss: () => null, showToast() {}, revealConfirmation() {},
-    plansState: { rules: { maxBatch: 10 } }, resumesState: { records: [], loaded: true }, loadConversations() {}, async loadResumes() {}, async loadToday() {},
+    render() {}, isDisposed: () => false, latestBoss: () => null, showToast() {},
+    plansState: { rules: { maxBatch: 10 } }, resumesState: { records: [], loaded: true }, loadConversations() {}, async loadToday() {},
   });
   Object.assign(jobs.application, { environment: 'controlled', loaded: true, jobs: [position('a', { education: '本科' }), position('b', { education: '大专' })] });
   jobs.sync();
@@ -36,11 +36,11 @@ test('the committed bundle matches its source', async () => {
   assert.equal((await readFile(output, 'utf8')).replaceAll('\r\n', '\n'), await buildClient(), 'run npm run build');
 });
 
-test('changing local filters drops hidden selection and approval without a Host call', () => {
+test('changing local filters drops hidden selection without a Host call', () => {
   const { jobs, calls } = harness(), s = jobs.application;
-  Object.assign(s, { selected: ['a', 'b'], confirm: 'pending', approved: true });
+  s.selected = ['a', 'b'];
   jobs.setFilter('education', '本科'); assert.equal(jobs.sync().jobs.length, 1);
-  assert.deepEqual([s.selected, s.confirm, s.approved], [['a'], null, false]);
+  assert.deepEqual(s.selected, ['a']);
   jobs.resetFilters(); jobs.sync(); assert.deepEqual(s.selected, ['a']);
   jobs.setFilter('keyword', 'no-match'); assert.match(page(jobs), /没有符合本地筛选的岗位/); assert.deepEqual(s.selected, []);
   assert.equal(s.jobs.length, 2); assert.deepEqual(calls, []);
@@ -51,14 +51,6 @@ test('a narrow page shows the detail only for the chosen position and returns to
   assert.equal(view(), 'list'); jobs.select('b'); assert.equal(view(), 'pane'); jobs.select(null); assert.equal(view(), 'list');
   // A filter that hides the chosen position must not show another one in its place.
   jobs.select('b'); jobs.application.filters.education = '本科'; assert.equal(view(), 'list');
-});
-
-test('a late batch preparation cannot restore confirmation after the selection changed', async () => {
-  let release; const gate = new Promise(resolve => { release = resolve; });
-  const { jobs } = harness(endpoint => endpoint === 'applications/prepare' ? gate : {}), s = jobs.application;
-  s.selected = ['a', 'b']; const pending = jobs.prepare();
-  jobs.setFilter('education', '本科'); jobs.sync(); release({ id: 'late' }); await pending;
-  assert.deepEqual([s.confirm, s.approved], [null, false]);
 });
 
 test('sending needs the confirmation for that draft and carries the visible text once', async () => {
@@ -78,13 +70,10 @@ test('a dispatched greeting offers no way to send again', () => {
   const html = page(jobs); assert.match(html, /发送待核对/); assert.match(html, /没有发出/); assert.doesNotMatch(html, /发送…|重新生成|准备招呼语<\/button>/);
 });
 
-test('a batch runs only after approval of the prepared scope', async () => {
-  const { jobs, calls } = harness();
-  jobs.application.runs = [{ id: 'run', revision: 1, environment: 'controlled', accountRecordId: controlledAccountId, state: 'prepared', createdAt: '2026-01-01T00:00:00Z', targets: [{ jobId: 'a', receipts: {} }], basis: { actions: ['contact'] } }];
-  jobs.review('run'); assert.match(page(jobs), /disabled=""[^>]*>确认并执行本次范围/);
-  await jobs.run('run'); assert.deepEqual(calls, []);
-  jobs.approve(true); assert.doesNotMatch(page(jobs), /disabled=""[^>]*>确认并执行本次范围/);
-  await jobs.run('run'); assert.deepEqual(calls[0], ['applications/run', { id: 'run', expectedRevision: 1, confirmed: true }]);
+test('importing a resume reports its result beside the button that started it', () => {
+  const { jobs } = harness(); jobs.fit.assessments = [{ jobId: 'a', state: 'ready', result: { direction: 'primary', summary: '', reason: '', matches: [], gaps: [], cautions: [] }, outsourcing: { level: 'none', clues: [] }, basis: {} }];
+  jobs.resumes.message = '已导入并读出正文'; assert.match(page(jobs), /导入本地简历<\/button>.*已导入并读出正文/s);
+  jobs.resumes.error = '附件导入未确认'; assert.match(page(jobs), /role="alert">附件导入未确认/);
 });
 
 test('withdrawing a mark sends an empty choice with the latest revision', async () => {
@@ -103,4 +92,57 @@ test('a failed batch is reported even when the shown position has no greeting to
   const { jobs } = harness(); jobs.opening.error = '合成失败原因';
   assert.equal(page(jobs).split('合成失败原因').length, 2);
   jobs.opening.drafts = [draft({ state: 'sent' })]; assert.equal(page(jobs).split('合成失败原因').length, 2);
+});
+
+const pair = () => [draft({ id: 'da', jobId: 'a', text: '甲的全文' }), draft({ id: 'db', jobId: 'b', text: '乙的全文' })];
+const sends = calls => calls.filter(([endpoint]) => endpoint === 'openings/send').map(([, value]) => value);
+/** A Host that keeps drafts, so each reload shows what the previous send left behind. */
+function sendingHarness(respond, drafts = pair()) {
+  const h = harness((endpoint, payload) => {
+    if (endpoint === 'openings/send') { const item = drafts.find(row => row.id === payload.id); Object.assign(item, respond(payload), { revision: item.revision + 1 }); return item; }
+    if (endpoint === 'openings/list') return { drafts: structuredClone(drafts) };
+    if (endpoint === 'applications/list') return { jobs: h.jobs.application.jobs };
+    return endpoint === 'fit/list' ? { assessments: [], decisions: [] } : {};
+  });
+  h.jobs.opening.drafts = structuredClone(drafts); h.jobs.application.selected = ['a', 'b'];
+  return h;
+}
+
+test('one confirmation sends every reviewed text in list order, once each', async () => {
+  const { jobs, calls } = sendingHarness(() => ({ state: 'sent' }));
+  await jobs.sendBatch(); assert.deepEqual(sends(calls), [], 'nothing leaves before the review is open');
+  jobs.askBatch(); const html = page(jobs);
+  assert.match(html, /甲的全文.*乙的全文.*发出后无法撤回.*确认发送 2 条/s);
+  jobs.editOpening('db', ' 乙的改稿 ');
+  await Promise.all([jobs.sendBatch(), jobs.sendBatch()]);
+  assert.deepEqual(sends(calls), [{ id: 'da', expectedRevision: 3, text: '甲的全文', confirmed: true }, { id: 'db', expectedRevision: 3, text: '乙的改稿', confirmed: true }]);
+  assert.match(page(jobs), /已发送 2 条招呼语。/); assert.deepEqual(jobs.application.selected, []); assert.equal(jobs.isWorking(), false);
+});
+
+test('a batch stops at the first greeting without a receipt and leaves the rest unsent', async () => {
+  for (const respond of [() => ({ state: 'unknown', reason: '未见回执' }), () => ({ state: 'prepared', reason: '岗位已关闭。' }), () => { throw Error('浏览器正忙'); }]) {
+    const { jobs, calls } = sendingHarness(respond);
+    jobs.askBatch(); await jobs.sendBatch();
+    assert.equal(sends(calls).length, 1); assert.match(jobs.opening.outcome.text, /已发送 0 条招呼语后停止。合成公司 · Synthetic a：(未见回执|岗位已关闭。|浏览器正忙) 其余 1 条未发送。/);
+    assert.equal(jobs.opening.outcome.jobId, 'a'); assert.equal(jobs.isWorking(), false);
+  }
+});
+
+test('stopping a batch finishes the greeting in flight and sends no other', async () => {
+  const { jobs, calls } = sendingHarness(() => { jobs.stopBatch(); jobs.operate('collect'); assert.match(page(jobs), /发完当前这条后停止/); return { state: 'sent' }; });
+  jobs.askBatch(); await jobs.sendBatch();
+  assert.ok(!calls.some(([endpoint]) => endpoint === 'applications/collect'), 'reading positions must not take the browser from the queue');
+  assert.equal(sends(calls).length, 1); assert.equal(jobs.opening.outcome.text, '已发送 1 条招呼语。 其余 1 条未发送。'); assert.deepEqual(jobs.application.selected, ['b']);
+});
+
+test('a batch offers only finished greetings of selected positions, within the limit, and checks every text first', async () => {
+  const { jobs, calls } = sendingHarness(() => ({ state: 'sent' })), ids = () => jobs.sync().sendable.map(row => row.draft.id);
+  assert.deepEqual(ids(), ['da', 'db']);
+  jobs.plans.rules.maxBatch = 1; assert.deepEqual(ids(), ['da']); jobs.plans.rules.maxBatch = 10;
+  for (const state of ['sent', 'unknown', 'decision', 'generating', 'failed']) { jobs.opening.drafts[0].state = state; assert.deepEqual(ids(), ['db'], state); }
+  jobs.opening.drafts[0].state = 'prepared';
+  jobs.askBatch(); jobs.editOpening('db', ' '); await jobs.sendBatch();
+  assert.deepEqual(sends(calls), []); assert.match(page(jobs), /role="alert">合成公司 · Synthetic b：招呼语需为 1 至 500 字。/);
+  jobs.toggleTarget('b', false); assert.deepEqual(ids(), ['da']);
+  jobs.toggleTarget('a', false); assert.doesNotMatch(page(jobs), /确认发送/);
 });

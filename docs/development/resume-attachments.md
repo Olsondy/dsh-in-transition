@@ -1,6 +1,6 @@
 # 简历附件 Host 存储
 
-本模块只负责在 DSH Host 中保存工作台上传的简历附件版本，以及记录平台账号已有附件的可引用来源。它本身不解析 PDF、DOC 或 DOCX，不调用模型，不请求招聘平台，也不执行投递。独立的[正文与事实模块](personal-materials.md)通过 Host-only `readLocalContent()` 读取固定版本并重新校验摘要后解析；原附件不变。平台附件的读取和使用仍发生在用户在线发起的 Ego 前台会话中。
+本模块只负责在 DSH Host 中保存导入工作台的简历版本，供读取正文使用。它本身不解析 PDF、DOC 或 DOCX，不调用模型，不请求招聘平台，也不对外发送简历。独立的[正文与事实模块](personal-materials.md)通过 Host-only `readLocalContent()` 读取固定版本并重新校验摘要后解析；原附件不变。
 
 ## 存储边界
 
@@ -19,27 +19,22 @@
 
 上述格式检查只做签名准入，不证明 PDF 内部结构、OLE 中的 Word 流或 ZIP 中的 OOXML 正文完整可读；文件损坏、加密和正文解析错误留给独立解析能力报告。
 
-上传没有字节、只有文件名时会被拒绝。字节保存或验证失败时不会写入版本元数据；底层可能留下不可达的内容寻址对象，由 runtime 的保留策略处理。读取已保存版本发现对象缺失或摘要不符时返回明确的 `resumes/bytes-missing` 或 `resumes/integrity-failed`，不会静默换用较新版本、另一份工作台简历或平台附件。
+上传没有字节、只有文件名时会被拒绝。字节保存或验证失败时不会写入版本元数据；底层可能留下不可达的内容寻址对象，由 runtime 的保留策略处理。读取已保存版本发现对象缺失或摘要不符时返回明确的 `resumes/bytes-missing` 或 `resumes/integrity-failed`，不会静默换用较新版本或另一份简历。
 
 ## 主线程契约
 
-`resumesHandler(store, verifyPlatformAttachment?)` 复用现有 Host 认证路由的 `(endpoint, payload, signal, peer)` 签名。第二个参数由 Host 注入当前在线前台会话的账号/附件核对函数，不能由 Client JSON 提供。只有 `peer.principal.kind === 'owner'` 可以访问；未知或非本人身份返回 `resumes/forbidden`，错误内容不包含正文、base64 或宿主路径。
+`resumesHandler(store)` 复用现有 Host 认证路由的 `(endpoint, payload, signal, peer)` 签名。只有 `peer.principal.kind === 'owner'` 可以访问；未知或非本人身份返回 `resumes/forbidden`，错误内容不包含正文、base64 或宿主路径。
 
 | endpoint | 请求 | 成功结果 |
 | --- | --- | --- |
 | `resumes/list` | `{}` | 当前 profile 的元数据列表；不含原文、base64、宿主路径或底层 `attachment` 引用 |
 | `resumes/import` | `{ id, expectedVersion, name, mediaType, data, sha256 }` | 新版本元数据。`id` 是稳定 UUID，`expectedVersion` 必须是当前最高版本；没有 `data` 的请求不会形成上传 |
-| `resumes/check` | `{ reference: { id, version }, purpose, target: { platform, accountId } }` | 附件投递检查回执。`purpose` 为 `attachment-delivery` 时会重新验证工作台附件字节；`reply` 返回个人事实不足 |
 
-主线程在 `index.js` 中将 `ctx.attachments` 作为第三参传给 `openResumeStore`，把上述三个精确 endpoint 注册到已有认证 carrier；若要检查平台附件，构造 handler 时注入 Host 自己的前台观察函数。`resumes/import` 在解析 JSON 前需要限制请求体，模块导出 `MAX_RESUME_REQUEST_BYTES`（base64 上限加 8192 字节信封余量）；模块本身再次做规范 base64、格式、大小和 digest 校验。不要把 `@deepseek-ai/dsh-attachment-local` 的文件路径传给 Client，也不要把列表返回值当作正文已解析。
+主线程在 `index.js` 中将 `ctx.attachments` 作为第三参传给 `openResumeStore`，把上述两个精确 endpoint 注册到已有认证 carrier。`resumes/import` 在解析 JSON 前需要限制请求体，模块导出 `MAX_RESUME_REQUEST_BYTES`（base64 上限加 8192 字节信封余量）；模块本身再次做规范 base64、格式、大小和 digest 校验。不要把 `@deepseek-ai/dsh-attachment-local` 的文件路径传给 Client，也不要把列表返回值当作正文已解析。
 
 ## 平台附件
 
-平台附件不下载、不复制到工作台，也不伪造 runtime `FileAttachmentRef`。Host 内部可调用 `store.recordPlatformAttachment()` 保存一次在线前台观察到的 `{ id, expectedVersion, name, platform, accountId, attachmentId, version, observedAt }`。`accountId`、平台附件 ID 和版本均为必填；空账号和 `unknown`、`fake` 等常见占位身份会被拒绝。字符串校验无法证明真实账号，调用方必须从实际平台前台观察提供身份，不能用一个非空字符串伪造；本模块不会推断账号，也没有 Client 写入平台观察的 endpoint。因为平台附件正文没有进入工作台，`contentDigest`、`bytes` 和 `mediaType` 保持为空，不能凭文件名或“平台已登录”填充。
-
-使用平台来源前，主线程需要在同一次可见 Ego 会话中重新核对平台、账号、附件 ID 和版本，并通过 Host 的解析/检查 seam 返回 `available: true`。核对失败、账号不符或版本变化都会阻塞当前来源；不会改用工作台上传或另一个平台账号。平台附件可用于附件投递前提检查，不能因此满足辅助回复所需的正文与个人事实。
-
-Host 方法 `resolveAttachment(reference, target, signal?, verifyPlatformAttachment?)` 仅返回已核对的 runtime 文件引用或精确的平台附件引用；`check(payload, signal?, verifyPlatformAttachment?)` 只返回检查回执。平台核对函数收到记录副本和取消信号，返回 `{ available: true, platform, accountId, attachmentId, version }`，所有值必须与固定版本一致。该回执只是当次前提检查，不构成真实投递授权，也不保证稍后仍可用；实际执行前仍须绑定用户本次前台会话与范围，遵循 [ADR 0008](../decisions/0008-run-foreground-tasks-with-persistent-recovery.md)。
+早期版本保存过 BOSS 附件的引用。这类记录仍能随存储打开，但不再写入、列出或读取，见 [ADR 0013](../decisions/0013-replace-batch-applications-with-reviewed-greetings.md)。
 
 主线程复用一个 store 实例并在插件销毁时等待 `close()`；同一实例内的版本比较、附件保存和元数据写入串行化。DSH DomainFacility 只允许同名领域打开一次，元数据与附件服务分开关闭：本模块只关闭自己打开的领域，不关闭宿主共享的附件 capability。领域隔离是业务寻址边界，不是同一操作系统用户间的加密隔离。
 
@@ -50,11 +45,10 @@ Host 方法 `resolveAttachment(reference, target, signal?, verifyPlatformAttachm
 真实集成测试位于 `tests/resumes.test.mjs`，使用当前安装的 DSH Cordis、JSON domain storage、`@deepseek-ai/dsh-attachment` 和 `@deepseek-ai/dsh-attachment-local`，在系统临时目录中验证：
 
 - runtime 字节保存、读取、领域元数据落盘和新服务实例重开；
-- 同名不同内容的追加版本、旧引用稳定、跨平台复用和 profile 隔离；
+- 同名不同内容的追加版本、旧引用稳定和 profile 隔离；
 - 缺字节、摘要不符、runtime 不支持原文件、后端写入失败和取消；
 - magic、MIME、扩展名、大小、规范 base64 和摘要校验；
-- 附件投递和辅助回复的前提彼此独立；
-- 平台账号与平台附件版本的重新观察要求；
+- 早期平台附件引用的存储仍能打开，且不再列出；
 - 列表和未认证路由不泄露原文、base64、附件引用或宿主路径。
 
 PowerShell：

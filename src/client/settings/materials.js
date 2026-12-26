@@ -45,7 +45,7 @@ export function createMaterialsController({ callHost, render, loadToday }) {
 
   return {
     resumes, state, load, loadResumes, isDirty,
-    uploads: () => resumes.records.filter(item => item.origin === 'workbench-upload'),
+    uploads: () => [...resumes.records],
 
     /**
      * Store an original and try to read its text.

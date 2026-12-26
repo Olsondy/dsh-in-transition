@@ -20,7 +20,7 @@ async function fixture(t,generate,online){
     detail:async(_s,job)=>{reads++;if(broken===job.title)throw Error('page failed');return{foreground:true,identity:account.observation.displayName,detail:{platformId:job.platformId,url:job.url,title:job.title,company:job.company,salary:job.salary,companyMeta:{industry:'互联网',funding:null,size:'20-99人'},description:'负责 '+job.title+' 服务开发，熟悉 Node.js；'+(online?'本科及以上学历':'')}};},dispatch:async()=>{effects++;}};
   const plans=s.keep(await openPlanStore(s.facility,s.profile)),materials=s.keep(await openPersonalMaterials(s.facility,s.profile,{}));
   await materials.save({id:randomUUID(),expectedVersion:0,text:'使用 Node.js 开发服务\n13800000000 a@example.com',sourceLabel:'synthetic'});
-  const boss={list:()=>[account]},applications=s.keep(await openBossApplications(s.facility,s.profile,boss,{},plans,browser,browser));
+  const boss={list:()=>[account]},applications=s.keep(await openBossApplications(s.facility,s.profile,boss,browser,browser));
   await applications.collect({accountRecordId:account.id,environment:'live'});
   const jobs=applications.list().jobs.sort((a,b)=>a.title.localeCompare(b.title)),ctx={get:name=>name==='agentDefaultModel'?{currentSelection:()=>({provider:'synthetic',model:'default'})}:undefined};
   const open=async()=>s.keep(await openJobFit(s.facility,s.profile,applications,boss,browser,materials,plans,ctx,online,async(_ctx,input,_model,signal)=>{calls.push(input);return generate?generate(input,signal):answer();})),store=await open();

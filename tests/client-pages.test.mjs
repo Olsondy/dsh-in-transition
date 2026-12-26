@@ -6,7 +6,8 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createInboxController } from '../src/client/inbox/controller.js';
 import { createInterviewsController, isDirty, isOutdated } from '../src/client/interviews/controller.js';
-import { createPlansController } from '../src/client/plans/controller.js';
+import { createPlansController, daysLabel } from '../src/client/plans/controller.js';
+import { scheduleDue } from '../src/plan-schedule.js';
 import { createMaterialsController } from '../src/client/settings/materials.js';
 import { createAccountsController } from '../src/client/settings/accounts.js';
 import { createTodayController } from '../src/client/today/controller.js';
@@ -121,7 +122,7 @@ test('a sentence without a source blocks sending until it is kept, removed or ed
 test('an unknown result cannot be put off from Today', async () => {
   const items = [{ key: 'k:1', basis: '1', kind: 'unknown', title: '<b>结果未知</b>', description: '说明', source: '来源', tab: 'inbox', deferred: false }];
   const { page } = harness(createTodayController, () => items); await page.load();
-  const html = (await component('src/client/today/TodayPage.jsx', 'TodayPage'))({ today: page, accounts: { boss: { loaded: true, records: [{}] } } });
+  const html = (await component('src/client/today/TodayPage.jsx', 'TodayPage'))({ today: page, accounts: { boss: { loaded: true, records: [{}] } }, inbox: { state: {} }, planHold: () => null });
   assert.match(html, /&lt;b&gt;结果未知/); assert.match(html, /待核对/); assert.match(html, /去处理/); assert.doesNotMatch(html, />稍后<\/button>/);
 });
 
@@ -202,7 +203,7 @@ test('one hidden switch moves every page between the real account and test data'
   const replies = {
     'conversations/list': { records: [record('real'), record('test', { environment: 'controlled' })], drafts: [] },
     'today/list': [item('real', { environment: 'live' }), item('test', { environment: 'controlled' }), item('shared')],
-    'applications/list': { jobs: [], runs: [] }, 'tasks/list': [], 'plans/list': { rules: { exclusions: [], replyRules: [], greetings: [] }, plans: [] }, 'feedback/list': { records: [] }, 'materials/list': { materials: [], facts: [], reusable: [] }, 'resumes/list': { records: [] },
+    'applications/list': { jobs: [] }, 'tasks/list': [], 'plans/list': { rules: { exclusions: [], replyRules: [], greetings: [] }, plans: [] }, 'feedback/list': { records: [] }, 'materials/list': { materials: [], facts: [], reusable: [] }, 'resumes/list': { records: [] },
   };
   const calls = [], root = { querySelector: () => null }, call = async (_api, endpoint) => { calls.push(endpoint); const value = replies[endpoint.replace('jobWorkbench/', '')]; return value ? { ok: true, value } : { ok: false, error: { message: '无', code: 'none' } }; };
   const workbench = mountWorkbench(root, { connection: { rpc: { call } }, on: () => () => {} }, () => {}); t.after(() => workbench.dispose());
@@ -214,4 +215,45 @@ test('one hidden switch moves every page between the real account and test data'
   workbench.setTesting(true); assert.deepEqual(shown(), ['controlled', 'test', 'test,shared', true, true]);
   workbench.goTab('inbox'); workbench.goTab('jobs'); assert.equal(inbox.state.environment, 'controlled'); assert.ok(!calls.includes('jobWorkbench/conversations/collect'));
   workbench.setTesting(false); assert.deepEqual(shown(), real); assert.ok(plans.state.loaded);
+});
+
+const schedule = { enabled: false, days: [1, 2, 3, 4, 5], from: '09:00', to: '19:00', everyMinutes: 30 };
+const plan = extra => ({ id: 'p', name: '看回复', revision: 2, platformReferences: [{ platform: 'BOSS 直聘' }], materialReferences: [], schedule, prerequisiteStatus: 'unknown', missingReferences: [], ...extra });
+
+test('a schedule is saved switched off, needs BOSS and a valid window, and is switched on separately', async () => {
+  const { page, sent } = harness(createPlansController, (endpoint, payload) => endpoint === 'plans/list' ? { rules: { exclusions: [], replyRules: [] }, plans: [] } : endpoint === 'plans/save' ? { ...payload, revision: payload.expectedRevision + 1 } : {});
+  await page.load(); page.openForm(); page.editForm({ name: '看回复', useSchedule: true });
+  await page.savePlan(); assert.match(page.state.planNotice.text, /BOSS/); page.editForm({ platforms: ['BOSS 直聘'] });
+  page.editSchedule({ from: '19:00', to: '09:00' }); await page.savePlan(); assert.match(page.state.planNotice.text, /晚于/); assert.deepEqual(sent('plans/save'), []);
+  page.editSchedule({ from: '09:00', to: '19:00' }); await page.savePlan(); assert.deepEqual(sent('plans/save')[0].schedule, schedule); assert.deepEqual(page.enabled(), []);
+  const { id } = page.state.records[0]; await page.toggle(id); assert.deepEqual([sent('plans/save')[1].schedule.enabled, sent('plans/save')[1].expectedRevision], [true, 1]); assert.equal(page.enabled().length, 1);
+  page.openForm(id); page.editForm({ useSchedule: false }); await page.savePlan(); assert.equal('schedule' in sent('plans/save')[2], false);
+});
+
+test('a plan is due inside its window once per interval, and missed runs are not caught up', () => {
+  const on = { ...schedule, enabled: true }, monday = (hour, minute = 0) => new Date(2026, 0, 5, hour, minute), last = (hour, minute = 0) => monday(hour, minute).toISOString();
+  assert.deepEqual([[on, null, monday(9)], [schedule, null, monday(9)], [on, null, monday(8, 59)], [on, null, monday(19)], [on, null, new Date(2026, 0, 4, 12)], [on, last(9), monday(9, 29)], [on, last(9), monday(9, 30)], [on, last(9), monday(15)]].map(args => scheduleDue(...args)), [true, false, false, false, false, false, true, true]);
+  assert.deepEqual([[1, 2, 3, 4, 5], [6, 7], [1, 3, 5], [7, 1, 2, 3, 4, 5, 6]].map(daysLabel), ['周一至周五', '周六、周日', '周一、周三、周五', '每天']);
+});
+
+test('a timed run leaves the page free, pauses when the owner is needed and says so on Today and the plan', async () => {
+  let reply = { state: 'finished' };
+  const { page, sent } = harness(createInboxController, endpoint => endpoint === 'conversations/runPlan' ? reply : { records: [], drafts: [], planRuns: { p: { at: '2026-01-05T04:00:00.000Z', drafted: 2, failed: 0, reason: '' } } }, { latestBoss: () => ({ id: 'boss', observation: { login: 'observed' } }), browserReady: () => true });
+  const running = page.runPlan('p'); assert.deepEqual([page.state.busy, page.state.drafting, page.state.planning], [false, null, true]); await page.autoSync(60000); await running;
+  assert.equal(sent('conversations/collect').length, 0); assert.deepEqual([sent('conversations/runPlan')[0].planId, sent('conversations/runPlan')[0].accountRecordId], ['p', 'boss']);
+  reply = { state: 'failed', code: 'conversations/attention', reason: '登录已失效' }; await page.runPlan('p'); await page.runPlan('p'); assert.equal(page.state.paused, '登录已失效'); assert.equal(sent('conversations/runPlan').length, 2);
+  const { page: plans } = harness(createPlansController, endpoint => endpoint === 'plans/list' ? { rules: { exclusions: [], replyRules: [] }, plans: [plan({ schedule: { ...schedule, enabled: true } })] } : {}); await plans.load();
+  const plansPage = await component('src/client/plans/PlansPage.jsx', 'PlansPage'), view = hold => plansPage({ view: {}, plans, materials: { uploads: () => [] }, inbox: page, planHold: () => hold });
+  assert.match(view(null), /已开启[\s\S]*周一至周五 09:00–19:00 · 每 30 分钟[\s\S]*写好 2 条草稿[\s\S]*>停用</); assert.match(view({ reason: '登录已失效' }), /暂停中：[\s\S]*登录已失效/);
+  const { page: today } = harness(createTodayController, () => [{ key: 'm', basis: '1', kind: 'message', title: '新消息', description: '方便聊聊吗', source: 'BOSS · 合成公司', tab: 'inbox', conversationId: 'a', deferred: false }]); await today.load();
+  const html = (await component('src/client/today/TodayPage.jsx', 'TodayPage'))({ today, accounts: { boss: { loaded: true, records: [{}] } }, inbox: page, planHold: () => ({ reason: '登录已失效', reread: true }) });
+  assert.match(html, /计划已暂停读取回复：[\s\S]*重新读取/); assert.match(html, /方便聊聊吗[\s\S]*>不回复<[\s\S]*>去处理</); assert.doesNotMatch(html, />稍后</);
+});
+
+test('a draft written from the list cannot be sent until opening the chat has checked it', async () => {
+  const listed = draft('a', 'prepared', { contextDigest: 'list', basis: { messages: [], asks: [], listedAt: 't' } }), row = record('a', { previewChanged: true, previewSince: 't', preview: '新问题', messageAt: 'x' });
+  const { page, sent } = harness(createInboxController, endpoint => endpoint === 'conversations/list' ? { records: [row], drafts: [listed] } : { state: 'failed', reason: 'BOSS 没有加载完成', rows: [] }, { latestBoss: () => ({ id: 'boss', prerequisite: { ready: true } }) });
+  await page.load(); assert.equal(page.statusOf(row), 'prepared'); assert.equal(page.draftable(), 0); await page.send('a'); assert.deepEqual(sent('conversations/send'), []);
+  await page.select('a'); assert.equal(sent('conversations/generate')[0].auto, true); assert.equal(page.state.error, 'BOSS 没有加载完成');
+  const html = (await component('src/client/inbox/InboxPage.jsx', 'InboxPage'))({ inbox: page }); assert.match(html, /新问题/); assert.match(html, /原草稿/); assert.match(html, />核对完整对话</); assert.doesNotMatch(html, />发送给/);
 });

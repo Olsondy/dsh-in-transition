@@ -8,16 +8,6 @@ export const emptyFilters = () => ({ fit: '', education: '', experience: '', key
 // BOSS obfuscates digits with private-use glyphs; an unreadable salary is never shown as a value.
 export const jobSalary = value => /[\p{Co}\uFFFD\u25A1]/u.test(value || '') || !value ? '薪资待核对' : value;
 
-export const actionLabel = kind => ({ contact: '发起沟通', online: '发送在线简历', attachment: '发送附件' }[kind]);
-
-export const outcomeLabel = status => ({
-  'not-requested': '未请求', pending: '待执行', existing: '已有记录 · 未重发', success: '已核实', unknown: '结果未知', blocked: '未完成',
-  prepared: '待本人确认', running: '正在执行', paused: '已暂停', finished: '已完成', cancelled: '已取消',
-}[status] || status);
-
-export const runTone = state => state === 'finished' ? 'success' : ['unknown', 'blocked', 'paused'].includes(state) ? 'warning' : state === 'running' ? 'info' : 'neutral';
-export const receiptTone = status => status === 'success' ? 'success' : ['unknown', 'blocked'].includes(status) ? 'warning' : status === 'existing' ? 'info' : 'neutral';
-
 export function jobSourceForScope(job, account, intent) {
   if (!account || !intent || job.accountRecordId !== account.id) return undefined;
   return [...(job.querySources || [])].reverse().find(source =>

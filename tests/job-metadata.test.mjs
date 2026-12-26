@@ -38,11 +38,11 @@ test('verified detail selectors extract company fields, recruiter and activity w
   const online=observe(detail.replace('boss-active-time','boss-online-tag').replace('刚刚活跃','在线'),'detail').detail;assert.equal(online.activity,'在线');
 });
 
-test('legacy persisted rows reopen without metadata and detail enrichment preserves query provenance, salaries and receipts',async t=>{
-  const s=await applicationFixture(t);const old=(await s.collect()).jobs[0],proposal=await s.prepare([old]);
+test('legacy persisted rows reopen without metadata and detail enrichment preserves query provenance and salaries',async t=>{
+  const s=await applicationFixture(t);const old=(await s.collect()).jobs[0];
   assert.equal('education' in old,false);assert.equal('tags' in old,false);
   await s.store.close();
-  const store=s.keep(await openBossApplications(s.facility,s.profile,{list:()=>[s.account]},s.resumes,{list:()=>({rules:s.rules})},s.browser,s.browser));
+  const store=s.keep(await openBossApplications(s.facility,s.profile,{list:()=>[s.account]},s.browser,s.browser));
   assert.deepEqual(store.list().jobs.find(job=>job.id===old.id),old);
   const original=s.browser.detail;
   s.browser.detail=async(...args)=>{const observed=await original(...args);return{...observed,detail:{...observed.detail,salary:'25-35K',education:'本科',experience:'3-5年',tags:['React'],companyMeta:{industry:'软件开发',funding:'B轮',size:null},recruiter:{name:'Synthetic recruiter',title:'HR'},activity:'刚刚活跃'}};};
@@ -50,10 +50,9 @@ test('legacy persisted rows reopen without metadata and detail enrichment preser
   const readJobs=s.browser.jobs;s.browser.jobs=async(...args)=>{const value=await readJobs(...args);return{...value,jobs:value.jobs.map(job=>({...job,salary:'\ue031K',education:null,experience:null,tags:[],companyMeta:null,recruiter:null,activity:null}))};};
   const refreshed=await store.collect({accountRecordId:s.account.id,environment:'controlled'}),retained=refreshed.jobs.find(job=>job.id===old.id);
   assert.equal(retained.salary,'25-35K');assert.equal(retained.education,'本科');assert.deepEqual(retained.tags,['React']);assert.equal(retained.companyMeta.funding,'B轮');assert.equal(retained.querySources.length,2);
-  assert.deepEqual(refreshed.runs.find(run=>run.id===proposal.id),proposal);assert.equal(s.calls.length,0);
   s.browser.detail=async(...args)=>{const observed=await original(...args);return{...observed,detail:{...observed.detail,salary:'\ue031K',education:null,tags:[],companyMeta:{industry:null,funding:null,size:'100-499人'},recruiter:{name:'New synthetic recruiter',title:null},activity:null}};};
   const merged=await store.detail({jobId:old.id});assert.equal(merged.salary,'25-35K');assert.equal(merged.companyMeta.industry,'软件开发');assert.equal(merged.companyMeta.size,'100-499人');assert.equal(merged.recruiter.title,null);assert.equal(merged.activity,null);
-  await store.close();const reopened=s.keep(await openBossApplications(s.facility,s.profile,{list:()=>[s.account]},s.resumes,{list:()=>({rules:s.rules})},s.browser,s.browser));assert.deepEqual(reopened.list().jobs.find(job=>job.id===old.id),merged);
+  await store.close();const reopened=s.keep(await openBossApplications(s.facility,s.profile,{list:()=>[s.account]},s.browser,s.browser));assert.deepEqual(reopened.list().jobs.find(job=>job.id===old.id),merged);
 });
 
 test('malformed or unbounded observed metadata never mutates a persisted job',async t=>{

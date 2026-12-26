@@ -19,7 +19,7 @@ async function fixture(t,generator,choose,live){
   const base=()=>({foreground:true,identity:account.observation.displayName});
   const browser={account:()=>structuredClone(account),jobs:async(_session,query)=>({...base(),jobs:structuredClone(items),querySource:{query,source:'controlled',url:'http://localhost/fixture',observedAt:new Date().toISOString(),role:query.intent.role,city:query.intent.city,salary:{status:'not-applied',label:'',reason:'synthetic'}}}),detail:async(_session,job)=>{reads++;return{...base(),detail:{...job,salary,description:details[items.findIndex(item=>item.platformId===job.platformId)]}};},dispatch:async()=>{effects++;throw Error('outbound forbidden');},send:async()=>{effects++;throw Error('outbound forbidden');}};
   const plans=s.keep(await openPlanStore(s.facility,s.profile)),materials=s.keep(await openPersonalMaterials(s.facility,s.profile,{}));
-  const applications=s.keep(await openBossApplications(s.facility,s.profile,{list:()=>[account]}, {},plans,browser,browser));
+  const applications=s.keep(await openBossApplications(s.facility,s.profile,{list:()=>[account]},browser,browser));
   await applications.collect({accountRecordId:account.id,environment:'controlled'});
   const jobs=applications.list().jobs.sort((a,b)=>a.title.localeCompare(b.title)),facts=[];
   for(const job of jobs){const value=job.title==='alpha'?'使用 JavaScript 开发前端应用':'使用 Node.js 开发缓存服务';facts.push(await materials.remember({label:'技术经历 '+job.title,value,context:'job:'+job.id}));}

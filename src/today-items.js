@@ -2,20 +2,31 @@ import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import { z } from 'zod';
 import { bossApplicationPrerequisite } from './boss-account.js';
+import { conversationStatus, findDraft, lastIncoming } from './conversation-status.js';
 
-export function projectPendingItems(tasks, materials, boss, applications = { runs: [] }, conversations = { records: [], drafts: [] }) {
+/** Conversations that need the owner, in the order Today shows them. A reply still being written counts as a new message. */
+const CONVERSATION = { unknown: '消息发送结果未知，先只读核对', prepared: '草稿写好了，等你发送', ask: '回复需要你补充', stale: '对话有变化，请重新起草', failed: '回复草稿生成失败', pending: '新消息', withdrawn: '岗位已下架', blocked: '对话待处理' };
+const ORDER = Object.keys(CONVERSATION);
+
+function conversationItems({ records, drafts }) {
   const items = [];
-  for (const run of applications.runs) {
-    const unknown=run.targets.some(target=>Object.values(target.receipts).some(item=>item.status==='unknown'));
-    if (!unknown && ['finished','cancelled','running'].includes(run.state)) continue;
-    items.push({ key:'application:'+run.id,basis:String(run.revision),kind:unknown?'unknown':'application',title:unknown?'投递结果未知，先核对原页面':'岗位批次等待本人核对与继续',description:(run.environment==='controlled'?'受控合成 · ':'BOSS · ')+run.targets.length+' 个岗位 · '+run.reason,source:'岗位批次 '+run.id.slice(0,8),tab:'jobs',anchor:'application-'+run.id,environment:run.environment,runId:run.id });
+  for (const record of records) {
+    const draft = findDraft(drafts, record), found = conversationStatus(record, draft), status = found === 'generating' ? 'pending' : found;
+    // Chats that were already there at the first list read are no news; they wait in the inbox.
+    if (!CONVERSATION[status] || status === 'pending' && !record.previewChanged && !record.thread) continue;
+    const message = record.previewChanged ? record.preview : lastIncoming(record.thread?.messages)?.text;
+    const detail = { unknown: draft?.receipt, ask: draft?.claims?.length ? draft.claims.join(' ') : draft?.required.join(' ') }[status] || message;
+    items.push({
+      key: 'conversation:' + record.id, basis: [status, draft?.id, draft?.revision, record.previewSince || record.contextDigest].filter(Boolean).join(':'),
+      kind: status === 'unknown' ? 'unknown' : status === 'pending' ? 'message' : 'decision', title: status === 'ask' && draft.claims?.length ? '回复草稿有内容待核对' : CONVERSATION[status], description: detail || '', status,
+      source: (record.environment === 'controlled' ? '受控合成 · ' : 'BOSS · ') + record.descriptor.company, tab: 'inbox', anchor: 'conversation-' + record.id, environment: record.environment, conversationId: record.id, ...(draft ? { draftId: draft.id } : {}),
+    });
   }
-  for(const draft of conversations.drafts){
-    const waiting=draft.state==='decision'||draft.state==='prepared'&&draft.claims&&draft.required.length>0;if(!waiting&&!['unknown','stale','failed'].includes(draft.state))continue;
-    const record=conversations.records.find(item=>item.id===draft.conversationId);if(!record||record.ended||record.disposition?.skipped&&record.disposition.contextDigest===record.contextDigest&&draft.state!=='unknown')continue;
-    const newer=conversations.drafts.some(item=>item.conversationId===draft.conversationId&&item.at>draft.at);if(newer&&draft.state!=='unknown')continue;
-    items.push({key:'conversation:'+draft.id,basis:String(draft.revision),kind:draft.state==='unknown'?'unknown':'decision',title:draft.state==='unknown'?'消息发送结果未知，先只读核对':draft.state==='stale'?'对话消息已变化，请重新起草':draft.state==='failed'?'回复草稿生成失败':draft.claims?.length?'回复草稿有内容待核对':'回复需要你补充',description:[draft.required.join(' '),draft.receipt].filter(Boolean).join(' · '),source:(record.environment==='controlled'?'受控合成 · ':'BOSS · ')+record.descriptor.company,tab:'inbox',anchor:'conversation-'+record.id,environment:record.environment,conversationId:record.id,draftId:draft.id});
-  }
+  return items.sort((left, right) => ORDER.indexOf(left.status) - ORDER.indexOf(right.status));
+}
+
+export function projectPendingItems(tasks, materials, boss, conversations = { records: [], drafts: [] }) {
+  const items = conversationItems(conversations);
   for (const task of tasks) {
     if (task.status === 'running' || task.status === 'success') continue;
     for (let index = 0; index < task.targets.length; index++) {
@@ -34,12 +45,12 @@ export function projectPendingItems(tasks, materials, boss, applications = { run
   return items;
 }
 
-export async function openTodayItems(facility, profile, tasks, materials, boss, applications, conversations) {
+export async function openTodayItems(facility, profile, tasks, materials, boss, conversations) {
   const identity = createHash('sha256').update(resolve(profile.dir)).digest('hex').slice(0, 24);
   const schema = z.object({ basis: z.string(), deferred: z.boolean(), at: z.string().datetime() }).strict();
   const domain = await facility.open({ name: 'job_workbench_today_' + identity, version: 1, tables: { reminders: { valueSchema: schema } } });
   const table = domain.table('reminders');
-  const list = () => projectPendingItems(tasks.list(), materials.list(), boss.list(), applications?.list(), conversations?.list()).map(item => ({ ...item, deferred: item.kind !== 'unknown' && table.get(item.key)?.basis === item.basis && !!table.get(item.key)?.deferred }));
+  const list = () => projectPendingItems(tasks.list(), materials.list(), boss.list(), conversations?.list()).map(item => ({ ...item, deferred: item.kind !== 'unknown' && table.get(item.key)?.basis === item.basis && !!table.get(item.key)?.deferred }));
   return {
     list,
     async remind(payload) {
