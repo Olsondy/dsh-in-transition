@@ -1,3 +1,5 @@
+import { forBoss, scheduleDue } from '../../plan-schedule.js';
+
 const DEFAULT_RULES = { actionScope: 'confirm', maxBatch: 10, maxFollowUps: 2, exclusions: [], replyRules: [] };
 const DEFAULT_PREFERENCES = { tone: 'natural', openingLength: 'short', supplements: { screening: '', opening: '', reply: '', review: '', resume: '' } };
 const EFFORT = { off: '关闭', low: '低', medium: '中', high: '高', max: '最高' };
@@ -5,6 +7,16 @@ export const effortLabel = item => EFFORT[item.id] || item.name || item.id;
 
 export const SCOPES = [['collect', '只整理候选，不对外发送'], ['confirm', '整理并准备草稿，确认后操作'], ['scoped', '在本次允许范围内执行常规操作']];
 export const scopeLabel = scope => SCOPES.find(([value]) => value === scope)?.[1] || scope;
+
+const DEFAULT_SCHEDULE = { days: [1, 2, 3, 4, 5], from: '09:00', to: '19:00', everyMinutes: 30 }, DAY = '一二三四五六日';
+export const DAYS = [...DAY].map((name, index) => [index + 1, '周' + name]);
+export const INTERVALS = [10, 15, 30, 60, 120, 240];
+/** 周一至周五, or the single days when they do not follow each other. */
+export function daysLabel(days) {
+  const sorted = [...days].sort(), first = sorted[0], last = sorted.at(-1);
+  if (sorted.length === 7) return '每天';
+  return sorted.length > 2 && last - first === sorted.length - 1 ? `周${DAY[first - 1]}至周${DAY[last - 1]}` : sorted.map(day => '周' + DAY[day - 1]).join('、');
+}
 
 // Lists are edited as plain text, so separators survive typing; they are parsed on save.
 const limitsForm = rules => ({ actionScope: rules.actionScope, maxBatch: rules.maxBatch, maxFollowUps: rules.maxFollowUps, exclusions: rules.exclusions.join(', '), replyRules: rules.replyRules.join('\n') });
@@ -15,11 +27,17 @@ const parseLimits = form => ({
 });
 const rulesForm = rules => ({ ...limitsForm(rules), reasoningEffort: rules.reasoningEffort || '', greetings: structuredClone(rules.greetings || []), aiPreferences: structuredClone(rules.aiPreferences || DEFAULT_PREFERENCES) });
 
-/** Reusable plans and the global rules they inherit. Saving either never starts an execution. */
+/** Reusable plans and the global rules they inherit. Only a plan switched on reads replies on time. */
 export function createPlansController({ callHost, render }) {
   const state = { loaded: false, loading: false, saving: false, error: '', records: [], rules: null, principles: null, model: null, form: null, planNotice: null, rulesDraft: null, rulesNotice: null };
   const change = values => { Object.assign(state, values); render(); };
   const rulesFor = plan => ({ ...(state.rules || DEFAULT_RULES), ...plan?.overrides });
+
+  const request = plan => {
+    const { id, name, platformReferences, materialReferences, overrides, schedule, revision } = plan;
+    return { id, name, platformReferences, materialReferences, ...(overrides ? { overrides } : {}), ...(schedule ? { schedule } : {}), expectedRevision: revision, scopeConfirmed: true };
+  };
+  const keepPlan = record => { state.records = [record, ...state.records.filter(item => item.id !== record.id)]; };
 
   async function loadModel() {
     try { state.model = await callHost('rules/model', {}); } catch { state.model = null; }
@@ -38,30 +56,45 @@ export function createPlansController({ callHost, render }) {
 
   return {
     state, load, rulesFor,
+    enabled: () => state.records.filter(plan => plan.schedule?.enabled),
+    due: runs => state.records.find(plan => forBoss(plan) && scheduleDue(plan.schedule, runs[plan.id]?.at)),
+    async toggle(id) {
+      const plan = state.records.find(item => item.id === id);
+      if (!plan?.schedule || state.saving) return;
+      change({ saving: true, planNotice: null });
+      try { keepPlan(await callHost('plans/save', request({ ...plan, schedule: { ...plan.schedule, enabled: !plan.schedule.enabled } }))); }
+      catch (error) { state.planNotice = { tone: 'warn', text: error.message }; }
+      change({ saving: false });
+    },
 
     openForm(id) {
       const record = state.records.find(item => item.id === id);
       change({ planNotice: null, form: {
         record, name: record?.name || '', platforms: record?.platformReferences.map(item => item.platform) || [],
         materialReferences: structuredClone(record?.materialReferences || []), useOverrides: !!record?.overrides, ...limitsForm(rulesFor(record)),
+        useSchedule: !!record?.schedule, schedule: structuredClone(record?.schedule || { enabled: false, ...DEFAULT_SCHEDULE }),
       } });
     },
     closeForm() { change({ form: null, planNotice: null }); },
     editForm(values) { Object.assign(state.form, values); render(); },
+    editSchedule(values) { Object.assign(state.form.schedule, values); render(); },
     async savePlan() {
       const { form } = state;
       if (!form || !state.loaded || state.saving) return;
       if (!form.name.trim()) return change({ planNotice: { tone: 'warn', text: '请填写计划名称。' } });
+      const { useSchedule, schedule } = form, invalid = !useSchedule ? '' : !forBoss({ platformReferences: form.platforms.map(platform => ({ platform })) }) ? '定时读取目前只支持 BOSS 直聘，请在目标平台中勾选。'
+        : !schedule.days.length ? '请至少选择一天。' : !(schedule.from < schedule.to) ? '结束时间要晚于开始时间。' : '';
+      if (invalid) return change({ planNotice: { tone: 'warn', text: invalid } });
       change({ saving: true, planNotice: null });
       try {
         const { record: previous } = form;
-        const record = await callHost('plans/save', {
+        const record = await callHost('plans/save', request({
           id: previous?.id || crypto.randomUUID(), name: form.name,
           platformReferences: form.platforms.map(platform => previous?.platformReferences.find(item => item.platform === platform) || { platform, accountId: 'unknown', intentReference: 'unknown' }),
-          materialReferences: form.materialReferences, ...(form.useOverrides ? { overrides: parseLimits(form) } : {}),
-          expectedRevision: previous?.revision || 0, scopeConfirmed: true,
-        });
-        Object.assign(state, { records: [record, ...state.records.filter(item => item.id !== record.id)], form: null, planNotice: { tone: 'ok', text: '计划已保存，未发起执行' } });
+          materialReferences: form.materialReferences, overrides: form.useOverrides && parseLimits(form), schedule: useSchedule && schedule, revision: previous?.revision || 0,
+        }));
+        keepPlan(record);
+        Object.assign(state, { form: null, planNotice: { tone: 'ok', text: record.schedule && !record.schedule.enabled ? '计划已保存，点「开启」后按时间读取' : '计划已保存' } });
       } catch (error) { state.planNotice = { tone: 'warn', text: '计划保存未确认，表单已保留。' + error.message }; }
       change({ saving: false });
     },

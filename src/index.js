@@ -59,7 +59,7 @@ export async function apply(ctx) {
         ...Object.fromEntries(['list','assess','cancel','decide'].map(name => ['fit/' + name, fitHandler(fit)])),
         ...Object.fromEntries(['list','generate','edit','cancel','send','resolve'].map(name => ['openings/' + name, openingsHandler(openings)])),
         ...Object.fromEntries(['latest','inspect'].map(name => ['online/' + name, handleOnline])),
-        ...Object.fromEntries(['list','collect','read','draft','resolve','remember','decline','restore','say','send','reconcile','generate','progress','trace','models','chooseModel','syncDrafts','cancelDrafting','edit','skip'].map(name => ['conversations/' + name, handleConversations])),
+        ...Object.fromEntries(['list','collect','read','draft','resolve','remember','decline','restore','say','send','reconcile','generate','progress','trace','models','chooseModel','syncDrafts','runPlan','cancelDrafting','edit','skip'].map(name => ['conversations/' + name, handleConversations])),
         ...Object.fromEntries(['list','collect','detail','end','controlled'].map(name => ['applications/' + name, handleApplications])),
         'materials/list': handleMaterials,
         'materials/parse': handleMaterials,

@@ -6,7 +6,9 @@ import { messageTime, rowChanged } from '../src/boss-chat-list.js';
 import { acquireBrowser } from '../src/browser-coordinator.js';
 import { openBossConversations } from '../src/boss-conversations.js';
 import { openPersonalMaterials } from '../src/personal-materials.js';
+import { conversationStatus, findDraft } from '../src/conversation-status.js';
 import { openResumeStore } from '../src/resume-store.js';
+import { projectPendingItems } from '../src/today-items.js';
 
 const at = (...parts) => new Date(...parts).getTime();
 
@@ -23,16 +25,16 @@ test('a clock turning into a date is not a new message, while a later one is', (
 async function fixture(t) {
   const state = await runtime(t), account = { id: randomUUID(), revision: 1, state: 'observed', session: { spaceId: 1, page: 'p1' }, identityConfirmedAt: new Date().toISOString(), selectedIntent: 'one', observation: { login: 'observed', displayName: '合成本人', intentState: 'read', intents: [{ key: 'one', role: '合成职位', city: '合成城市', salary: '面议' }] } };
   const chat = (index, text, time) => ({ descriptor: { name: '合成招聘者' + index, company: '合成公司' + index, title: 'HR', avatar: 'https://example.invalid/' + index + '.png' }, messages: [{ direction: 'incoming', text, time, failed: false }], time, jobUrl: 'https://www.zhipin.com/job_detail/s' + index + '.html' });
-  const rows = [chat(0, '你好，方便聊聊吗', '10:00'), chat(1, '在考虑机会吗', '09:00')], base = () => ({ foreground: true, identity: '合成本人' }), bases = [], opened = [];
-  const box = { rows, chat, base, bases, opened, lists: 0, list: null, detail: async () => { throw Object.assign(Error('x'), { reason: 'job-withdrawn' }); } };
+  const rows = [chat(0, '你好，方便聊聊吗', '10:00'), chat(1, '在考虑机会吗', '09:00')], base = () => ({ foreground: true, identity: '合成本人' }), bases = [], opened = [], details = [];
+  const box = { rows, chat, base, bases, opened, details, plans: [], model: null, account, lists: 0, list: null, detail: async () => { throw Object.assign(Error('x'), { reason: 'job-withdrawn' }); } };
   const browser = {
     async conversations(_session, signal) { box.lists++; await box.list?.(signal); return { ...base(), rows: box.rows.map(row => ({ descriptor: row.descriptor, preview: row.messages.at(-1).text, time: row.time, outgoing: row.messages.at(-1).direction === 'outgoing' })) }; },
     async conversation(_session, target) { opened.push(target.name); const row = box.rows.find(item => item.descriptor.name === target.name); return { ...base(), selected: { descriptor: row.descriptor, positionTitle: '合成职位', messages: structuredClone(row.messages), ended: false }, jobUrl: row.jobUrl }; },
-    detail: (...args) => box.detail(...args),
+    detail: (...args) => { details.push(args[1].url); return box.detail(...args); },
   };
   const materials = state.keep(await openPersonalMaterials(state.facility, state.profile, state.keep(await openResumeStore(state.facility, state.profile, state.attachments))));
   const ctx = { get: name => name === 'agentDefaultModel' ? { currentSelection: () => ({ provider: 'p', model: 'm' }) } : undefined };
-  const store = state.keep(await openBossConversations(state.facility, state.profile, { list: () => [account] }, materials, { list: () => ({ rules: { actionScope: 'confirm', maxBatch: 4, maxFollowUps: 1, exclusions: [], replyRules: [], greetings: [] } }) }, { list: () => ({ jobs: [] }) }, browser, { account: () => null }, ctx, async (_ctx, basis) => { bases.push(basis); return { text: '您好，请问这个岗位还在招吗？', questions: [], citations: [] }; }));
+  const store = state.keep(await openBossConversations(state.facility, state.profile, { list: () => [account] }, materials, { list: () => ({ plans: box.plans, rules: { actionScope: 'confirm', maxBatch: 4, maxFollowUps: 1, exclusions: [], replyRules: [], greetings: [] } }) }, { list: () => ({ jobs: [] }) }, browser, { account: () => null }, ctx, async (_ctx, basis, _model, signal) => { bases.push(basis); await box.model?.(signal); return { text: '您好，请问这个岗位还在招吗？', questions: [], citations: [] }; }));
   const target = { accountRecordId: account.id, environment: 'live' }, of = index => store.list().records.find(item => item.descriptor.name === '合成招聘者' + index);
   return Object.assign(box, { store, target, of, sync: () => store.collect(target), batch: () => store.syncDrafts({ id: randomUUID(), ...target }), draft: id => store.generate({ id: randomUUID(), conversationId: id }) });
 }
@@ -72,4 +74,62 @@ test('a position page that merely failed to load is not treated as withdrawn', a
   const s = await fixture(t); s.detail = async () => { throw Error('timeout'); };
   assert.deepEqual((await s.batch()).rows.map(row => row.state), ['prepared', 'prepared']); assert.equal(s.of(0).jobWithdrawn, undefined);
   assert.equal(s.store.list().drafts[0].basis.jobUnread, true); assert.equal('jobWithdrawn' in s.bases[0], false);
+});
+
+/** Two known chats, one of them opened and answered before, on a Monday at noon with a plan that is switched on. */
+async function planned(t, overrides) {
+  t.mock.timers.enable({ apis: ['Date'], now: at(2026, 0, 5, 12, 0) });
+  const s = await fixture(t), planId = randomUUID(), later = minutes => t.mock.timers.setTime(Date.now() + minutes * 60_000);
+  s.detail = async (_session, { url }) => ({ ...s.base(), detail: { url, title: '合成职位', company: '合成公司0', description: '负责合成项目', closed: false } });
+  s.plans = [{ id: planId, platformReferences: [{ platform: 'BOSS 直聘' }], ...(overrides ? { overrides } : {}), schedule: { enabled: true, days: [1], from: '09:00', to: '19:00', everyMinutes: 30 } }];
+  await s.sync(); await s.draft(s.of(0).id); later(2);
+  for (const list of [s.bases, s.opened, s.details]) list.length = 0;
+  const says = (index, text, time) => { s.rows[index].messages.push({ direction: 'incoming', text, time, failed: false }); s.rows[index].time = time; };
+  return Object.assign(s, { later, says, run: () => s.store.runPlan({ id: randomUUID(), planId, accountRecordId: s.target.accountRecordId }), draftOf: index => findDraft(s.store.list().drafts, s.of(index)), log: () => s.store.list().planRuns[planId], today: () => projectPendingItems([], { materials: [], reusable: [] }, [], s.store.list()) });
+}
+
+test('a plan drafts known chats from the list alone; opening one confirms the draft without writing it again', async t => {
+  const s = await planned(t); s.says(0, '你做过合成项目吗', '11:50'); s.says(1, '方便发份简历吗', '11:51');
+  assert.equal((await s.run()).state, 'finished'); assert.deepEqual([s.opened, s.details, s.bases.length], [[], [], 1]);
+  assert.deepEqual(s.bases[0].messages.map(item => item.text), ['你好，方便聊聊吗', '你做过合成项目吗']); assert.equal(s.bases[0].job.description, '负责合成项目');
+  assert.deepEqual(s.today().map(item => [item.status, item.description]), [['prepared', '你做过合成项目吗'], ['pending', '方便发份简历吗']]); assert.deepEqual([s.log().drafted, s.log().failed], [1, 0]);
+  const listed = s.draftOf(0); assert.equal(conversationStatus(s.of(0), listed), 'prepared');
+  await assert.rejects(s.store.send({ id: listed.id, expectedRevision: listed.revision, confirmed: true }), { code: 'conversations/consent' });
+  await s.batch(); assert.deepEqual(s.opened, ['合成招聘者1']); s.opened.length = s.bases.length = 0;
+  await s.store.generate({ id: randomUUID(), conversationId: s.of(0).id, auto: true });
+  const checked = s.draftOf(0); assert.deepEqual([s.opened, s.bases.length, checked.id, checked.basis.listedAt, checked.contextDigest], [['合成招聘者0'], 0, listed.id, undefined, s.of(0).contextDigest]);
+});
+
+test('a draft that missed an earlier message is written again when the chat is opened', async t => {
+  const s = await planned(t); s.says(0, '我们在找做合成的人', '11:49'); s.says(0, '你做过吗', '11:50'); await s.run();
+  const listed = s.draftOf(0); assert.equal(listed.state, 'prepared'); await s.store.generate({ id: randomUUID(), conversationId: s.of(0).id, auto: true });
+  assert.notEqual(s.draftOf(0).id, listed.id); assert.deepEqual(s.bases.at(-1).messages.map(item => item.text), ['你好，方便聊聊吗', '我们在找做合成的人', '你做过吗']);
+});
+
+test('a newer message or an answer on BOSS retires a draft written from the list', async t => {
+  const s = await planned(t); s.says(0, '第一问', '11:50'); await s.run(); const first = s.draftOf(0).id;
+  s.later(31); s.says(0, '第二问', '12:20'); await s.run(); assert.notEqual(s.draftOf(0).id, first); assert.equal(s.bases.at(-1).messages.at(-1).text, '第二问');
+  s.rows[0].messages.push({ direction: 'outgoing', text: '本人已回', time: '12:40', failed: false }); s.rows[0].time = '12:40'; s.later(31); await s.run();
+  assert.equal(conversationStatus(s.of(0), s.draftOf(0)), 'waiting'); assert.deepEqual(s.today().filter(item => item.conversationId === s.of(0).id), []);
+});
+
+test('a failed draft stays on Today, is tried three times in all and leaves only when the owner decides', async t => {
+  const s = await planned(t); s.says(0, '在吗', '11:50'); s.model = async () => { throw Object.assign(Error('模型超时'), { code: 'conversations/model-timeout' }); };
+  for (let round = 0; round < 5; round++) { await s.run(); s.later(31); }
+  assert.equal(s.bases.length, 3); assert.deepEqual(s.today().map(item => [item.status, item.description]), [['failed', '在吗']]);
+  await s.store.skip({ id: s.of(0).id, expectedRevision: s.of(0).revision, skipped: true }); assert.deepEqual(s.today(), []);
+});
+
+test('a plan runs only when it is due and gives way to the owner without losing the message', async t => {
+  const s = await planned(t); s.says(0, '在吗', '11:50'); s.model = signal => new Promise((_, reject) => signal.addEventListener('abort', () => reject(Error('stopped'))));
+  const running = s.run(); while (!s.bases.length) await new Promise(setImmediate); assert.equal((await s.run()).state, 'busy');
+  s.model = null; await s.draft(s.of(1).id); assert.equal((await running).state, 'cancelled'); assert.equal(s.log(), undefined); assert.equal(s.today()[0].status, 'prepared');
+  assert.ok(s.today().some(item => item.status === 'pending' && item.description === '在吗'));
+  await s.run(); assert.equal(s.log().drafted, 1); assert.equal((await s.run()).state, 'waiting');
+  s.later(31); s.list = async () => { throw Object.assign(Error('x'), { reason: 'signed-out' }); }; assert.equal((await s.run()).code, 'conversations/attention');
+  s.later(600); assert.equal((await s.run()).state, 'waiting'); s.plans[0].schedule.enabled = false; await assert.rejects(s.run(), { code: 'conversations/plan' });
+});
+
+test('a plan limited to collecting reads the list and writes nothing', async t => {
+  const s = await planned(t, { actionScope: 'collect' }); s.says(0, '在吗', '11:50'); assert.equal((await s.run()).state, 'finished'); assert.deepEqual([s.bases.length, s.today()[0].status], [0, 'pending']);
 });

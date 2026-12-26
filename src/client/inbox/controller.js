@@ -2,7 +2,7 @@ import { controlledAccountId } from '../jobs/model.js';
 import { effortLabel } from '../plans/controller.js';
 import { conversationStatus, findDraft, hasDraft, isTodo, needsDraft, openAsks } from './model.js';
 
-const POLL = 1500, FOLLOW = 500, NOTICE = 5000, ADVANCE = 900;
+const POLL = 1500, FOLLOW = 500, WATCH = 5000, NOTICE = 5000, ADVANCE = 900;
 
 /**
  * Conversations, talking to the drafting assistant, and sending. One conversation is drafted at a time;
@@ -13,17 +13,19 @@ export function createInboxController({ callHost, render, latestBoss, browserRea
   const state = {
     loaded: false, busy: false, error: '', environment: 'live', records: [], drafts: [], generations: [], filter: 'todo', selected: null,
     edits: new Map(), says: new Map(), answers: new Map(), versions: new Set(), declined: {}, basis: new Set(), drafting: null, queued: null, live: null, trace: null, model: null, models: null, notice: null, mode: 'none',
-    syncedAt: null, syncing: false, paused: '',
+    syncedAt: null, syncing: false, planning: false, planRuns: {}, paused: '',
   };
   let noticeTimer, reloading = null;
 
   /** Reading on a timer cannot fix these; it waits until the owner has. */
   const NEEDS_OWNER = ['conversations/attention', 'conversations/identity', 'conversations/account'];
 
-  const draftOf = conversationId => findDraft(state.drafts, conversationId);
   const findRecord = id => state.records.find(item => item.id === id);
+  const draftOf = id => { const record = findRecord(id); return record && findDraft(state.drafts, record); };
   const working = id => state.drafting?.id === id ? state.drafting : state.queued?.id === id ? state.queued : state.drafting && state.live?.conversationId === id ? state.drafting : null;
   const statusOf = record => working(record.id) ? 'generating' : conversationStatus(record, draftOf(record.id));
+  /** Opening it reads the chat: to write the first draft, or to check one a plan wrote from the list. */
+  const needsRead = record => statusOf(record) === 'pending' || !!draftOf(record.id)?.basis?.listedAt;
   const change = values => { Object.assign(state, values); render(); };
   const draftText = draft => state.edits.get(draft.id) ?? draft.text;
   const accountReady = record => record.environment !== 'live' || !!latestBoss()?.prerequisite?.ready;
@@ -122,7 +124,7 @@ export function createInboxController({ callHost, render, latestBoss, browserRea
     const record = task.id && findRecord(task.id);
     change({ error: record && !task.said && statusOf(record) === 'failed' ? '' : reason });
     const waiting = queued && findRecord(queued.id);
-    if (waiting && (queued.said || !queued.payload?.auto || statusOf(waiting) === 'pending')) draft(queued);
+    if (waiting && (queued.said || !queued.payload?.auto || needsRead(waiting))) draft(queued);
     return done;
   }
 
@@ -133,19 +135,33 @@ export function createInboxController({ callHost, render, latestBoss, browserRea
     change({ selected: id, error: '' });
     const record = id && findRecord(id); if (!record) return;
     const status = statusOf(record);
-    if (status === 'pending') return generate(id, true);
+    if (needsRead(record)) return generate(id, true);
     if (!record.thread && status === 'waiting' && !state.drafting) return operate('read', { id });
   }
 
   /** Quiet list read: no drafting, no opened chats, and typing or other operations are never blocked. */
+  const idle = () => state.environment === 'live' && !state.syncing && !state.planning && !state.busy && !state.drafting && !state.paused && browserReady() && latestBoss()?.observation?.login === 'observed';
   async function autoSync(maxAge) {
-    const account = latestBoss();
-    if (state.environment !== 'live' || state.syncing || state.busy || state.drafting || state.paused || !browserReady() || account?.observation?.login !== 'observed') return;
-    change({ syncing: true });
+    if (!idle()) return;
+    const account = latestBoss(); change({ syncing: true });
     try { Object.assign(state, await callHost('conversations/collect', { accountRecordId: account.id, environment: 'live', maxAge })); }
     // Anything else is left to the next round.
     catch (error) { if (NEEDS_OWNER.includes(error.code)) state.paused = error.message; }
-    change({ syncing: false });
+    change({ syncing: false }); loadToday();
+  }
+
+  /** A plan's timed run. The Host decides whether it is due and gives way as soon as the owner starts anything. */
+  async function runPlan(planId) {
+    if (!idle()) return;
+    change({ planning: true });
+    // New messages reach Today before their drafts are written.
+    const watch = setInterval(() => { load(); loadToday(); }, WATCH); watch.unref?.();
+    try {
+      const run = await callHost('conversations/runPlan', { id: crypto.randomUUID(), planId, accountRecordId: latestBoss().id });
+      if (NEEDS_OWNER.includes(run.code)) state.paused = run.reason;
+    } catch (error) { state.error = error.message; }
+    clearInterval(watch); change({ planning: false });
+    await load(); await loadToday();
   }
 
   async function skip(id, skipped) {
@@ -154,7 +170,7 @@ export function createInboxController({ callHost, render, latestBoss, browserRea
   }
 
   return {
-    state, load, autoSync, draftOf, statusOf, working, generate, accountReady, select, draftText, openClaims, visible, skip,
+    state, load, autoSync, runPlan, draftOf, statusOf, working, generate, accountReady, select, draftText, openClaims, visible, skip,
     pendingCount: () => visible().filter(record => isTodo(statusOf(record))).length,
     draftable: () => visible().filter(record => needsDraft(statusOf(record))).length,
     /** Rows of the current filter. An unsettled send comes first; the open conversation never disappears under the owner. */
@@ -233,7 +249,7 @@ export function createInboxController({ callHost, render, latestBoss, browserRea
     editDraft(draftId, text) { state.edits.set(draftId, text); },
     /** The owner vouches for one flagged sentence, or takes it out. */
     resolve(id, sentence, keep) { const draft = draftOf(id); if (draft) return operate('resolve', { id: draft.id, expectedRevision: draft.revision, sentence, keep, text: draftText(draft) }); },
-    canSend(record) { const draft = draftOf(record.id); return hasDraft(statusOf(record)) && !!draftText(draft).trim() && !openClaims(draft).length && accountReady(record); },
+    canSend(record) { const draft = draftOf(record.id); return hasDraft(statusOf(record)) && !draft.basis?.listedAt && !!draftText(draft).trim() && !openClaims(draft).length && accountReady(record); },
     /** One click sends one visible draft; Host rechecks the recipient and the latest message. */
     async send(id) {
       const draft = draftOf(id), record = findRecord(id); if (!draft || !record || !this.canSend(record)) return;

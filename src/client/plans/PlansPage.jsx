@@ -1,5 +1,5 @@
 import { Banner, Button, Checkbox, Disclosure, Empty, Field, Hint, IconButton, Input, PageHead, Panel, Select, Tag, TextArea } from '../ui/index.jsx';
-import { SCOPES, scopeLabel } from './controller.js';
+import { DAYS, INTERVALS, SCOPES, daysLabel, scopeLabel } from './controller.js';
 import { taskLabel, taskTone } from './tasks.js';
 
 const PLATFORMS = ['BOSS 直聘', '智联招聘'];
@@ -19,12 +19,37 @@ export function LimitFields({ value, onChange, prefix = '' }) {
   </div>;
 }
 
+const every = minutes => minutes < 60 ? `每 ${minutes} 分钟` : `每 ${minutes / 60} 小时`;
+
+function ScheduleFields({ plans }) {
+  const { schedule } = plans.state.form, edit = plans.editSchedule;
+  return <>
+    <fieldset><legend>读取日期</legend><div className="row-wrap">{DAYS.map(([day, label]) => <Checkbox key={day} checked={schedule.days.includes(day)} onChange={on => edit({ days: toggle(schedule.days, day, on, Object.is).sort() })}>{label}</Checkbox>)}</div></fieldset>
+    <div className="field-grid three">
+      <Field label="开始时间"><Input type="time" required value={schedule.from} onChange={event => edit({ from: event.target.value })} /></Field>
+      <Field label="结束时间"><Input type="time" required value={schedule.to} onChange={event => edit({ to: event.target.value })} /></Field>
+      <Field label="读取间隔"><Select aria-label="读取间隔" value={schedule.everyMinutes} onChange={everyMinutes => edit({ everyMinutes })} options={INTERVALS.map(minutes => [minutes, every(minutes)])} /></Field>
+    </div>
+  </>;
+}
+
+/** When a plan reads replies and how its last run went. */
+function ScheduleLine({ schedule, run, hold }) {
+  const result = run && (run.reason || [run.drafted ? `写好 ${run.drafted} 条草稿` : '没有要起草的回复', run.failed > 0 && `${run.failed} 条失败`].filter(Boolean).join('，'));
+  return <>
+    <p className="sub">{daysLabel(schedule.days)} {schedule.from}–{schedule.to} · {every(schedule.everyMinutes)}读取回复</p>
+    {schedule.enabled && hold ? <p className="field-error">暂停中：{hold}</p> : run && <p className="sub">上次 {time(run.at)} · {result}</p>}
+  </>;
+}
+
 function PlanForm({ plans, uploads }) {
   const { state } = plans, { form } = state;
   return <form className="surface-pad stack" onSubmit={event => { event.preventDefault(); plans.savePlan(); }}>
     <Field label="计划名称"><Input autoFocus maxLength={160} value={form.name} onChange={event => plans.editForm({ name: event.target.value })} /></Field>
     <fieldset><legend>目标平台</legend><div className="row-wrap">{PLATFORMS.map(name => <Checkbox key={name} checked={form.platforms.includes(name)} onChange={on => plans.editForm({ platforms: toggle(form.platforms, name, on, Object.is) })}>{name}</Checkbox>)}</div></fieldset>
     {uploads.length > 0 && <fieldset><legend>使用的简历版本</legend><div className="stack-sm">{uploads.map(({ id, version, name }) => <Checkbox key={id + version} checked={form.materialReferences.some(item => sameVersion(item, { id, version }))} onChange={on => plans.editForm({ materialReferences: toggle(form.materialReferences, { id, version: String(version) }, on, sameVersion) })}>{name} · v{version}</Checkbox>)}</div></fieldset>}
+    <Checkbox checked={form.useSchedule} onChange={useSchedule => plans.editForm({ useSchedule })}>定时读取回复并写好草稿</Checkbox>
+    {form.useSchedule && <ScheduleFields plans={plans} />}
     <Checkbox checked={form.useOverrides} onChange={useOverrides => plans.editForm({ useOverrides })}>为此计划单独设置规则</Checkbox>
     {form.useOverrides && <><LimitFields prefix="本计划" value={form} onChange={plans.editForm} /><Field label="回复规则（每行一条）"><TextArea aria-label="本计划回复规则" value={form.replyRules} onChange={event => plans.editForm({ replyRules: event.target.value })} /></Field></>}
     {state.planNotice && <p className="field-error" role="alert">{state.planNotice.text}</p>}
@@ -32,18 +57,18 @@ function PlanForm({ plans, uploads }) {
   </form>;
 }
 
-function Plans({ plans, uploads }) {
+function Plans({ plans, uploads, runs, hold }) {
   const { state } = plans, { form } = state;
   return <Panel title={form ? form.record ? '编辑计划' : '新建计划' : '已保存的计划'}
-    hint={<Hint label="计划的保存与执行">计划保存至当前 DSH 配置，跨工作空间共享。平台意向从平台读取，不在此填写；保存不会执行。</Hint>}
-    aside={!form && <Tag>执行尚未接入</Tag>}>
+    hint={<Hint label="计划的保存与执行">计划保存至当前 DSH 配置，跨工作空间共享。平台意向从平台读取，不在此填写。开启后，电脑未休眠、工作台页面和 Ego 都开着时，按时间读取 BOSS 消息列表并写好草稿；不打开对话，不会自动发送。</Hint>}>
     {form ? <PlanForm plans={plans} uploads={uploads} /> : <>
       {state.planNotice && <p className="panel-note" role="status">{state.planNotice.text}</p>}
       <ul className="item-list">{state.records.map(plan => { const rules = plans.rulesFor(plan); return <li key={plan.id} className="item-row">
-        <div className="grow"><strong>{plan.name}</strong>
+        <div className="grow"><div className="row-wrap"><strong>{plan.name}</strong>{plan.schedule && <Tag tone={plan.schedule.enabled ? 'success' : 'neutral'}>{plan.schedule.enabled ? '已开启' : '未开启'}</Tag>}</div>
+          {plan.schedule && <ScheduleLine schedule={plan.schedule} run={runs[plan.id]} hold={hold} />}
           <p className="sub">{plan.platformReferences.map(item => item.platform).join('、') || '未选择平台'} · {scopeLabel(rules.actionScope)}</p>
           <p className="sub">单次 {rules.maxBatch} 个 · 同岗跟进 {rules.maxFollowUps} 次{plan.overrides && ' · 单独规则'}</p></div>
-        <Button onClick={() => plans.openForm(plan.id)}>编辑</Button>
+        <div className="row-wrap"><Button onClick={() => plans.openForm(plan.id)}>编辑</Button>{plan.schedule && <Button variant={plan.schedule.enabled ? 'outline' : 'primary'} disabled={state.saving} onClick={() => plans.toggle(plan.id)}>{plan.schedule.enabled ? '停用' : '开启'}</Button>}</div>
       </li>; })}</ul>
       {!state.records.length && <Empty title={state.loading ? '正在载入…' : '还没有求职计划'} />}
     </>}
@@ -104,13 +129,13 @@ function Tasks({ tasks, records }) {
   </Panel>;
 }
 
-export function PlansPage({ workbench: { view, plans, tasks, materials } }) {
+export function PlansPage({ workbench: { view, plans, tasks, materials, inbox, planHold } }) {
   return <>
     <PageHead title="求职计划">
       <IconButton icon="refresh" label="重新载入" onClick={() => { plans.load(); tasks.load(); }} />
       <Button variant={plans.state.form ? 'outline' : 'primary'} icon="plus" onClick={() => plans.openForm()}>新建计划</Button>
     </PageHead>
     {plans.state.error && <Banner role="alert">{plans.state.error}</Banner>}
-    <div className="split"><Plans plans={plans} uploads={materials.uploads()} />{view.testing && <Tasks tasks={tasks} records={plans.state.records} />}</div>
+    <div className="split"><Plans plans={plans} uploads={materials.uploads()} runs={inbox.state.planRuns} hold={planHold()?.reason} />{view.testing && <Tasks tasks={tasks} records={plans.state.records} />}</div>
   </>;
 }

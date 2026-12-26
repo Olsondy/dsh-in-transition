@@ -89,7 +89,7 @@ function Draft({ inbox, record, draft, onAccount, onMaterials }) {
       <Button variant="ghost" disabled={busy} onClick={() => inbox.skip(record.id, true)}>不回复</Button>
       <Button variant="ghost" aria-expanded={open} onClick={() => inbox.toggleBasis(record.id)}>依据</Button>
       {!ready && <Button variant="link" onClick={onAccount}>核对账号与意向后发送</Button>}
-      <Button variant="primary" title={SEND_NOTE} aria-description={SEND_NOTE} disabled={busy || !inbox.canSend(record)} onClick={() => inbox.send(record.id)}>发送给{name}</Button>
+      {draft.basis.listedAt ? <Button variant="primary" disabled={busy} onClick={() => inbox.select(record.id)}>核对完整对话</Button> : <Button variant="primary" title={SEND_NOTE} aria-description={SEND_NOTE} disabled={busy || !inbox.canSend(record)} onClick={() => inbox.send(record.id)}>发送给{name}</Button>}
     </div>
     {open && <Basis record={record} draft={draft} onMaterials={onMaterials} />}
   </div>;
@@ -131,9 +131,9 @@ function Outcome({ inbox, record, draft, status }) {
 export function Reply({ inbox, record, onAccount, onMaterials }) {
   const status = inbox.statusOf(record), draft = inbox.draftOf(record.id), writing = status === 'generating';
   // The assistant's questions stand under the draft while they are open; the log shows them only with their answer.
-  const talk = (record.talk || []).filter(turn => turn.kind !== 'asked'), live = status !== 'waiting' && !isDone(status);
-  const turns = talk.filter(turn => live && turn.contextDigest === record.contextDigest), earlier = talk.filter(turn => !turns.includes(turn));
-  const current = live ? replyLog(turns, inbox.state.drafts.filter(item => item.conversationId === record.id), record.contextDigest, !writing && draft ? draft.text : null) : [];
+  const talk = (record.talk || []).filter(turn => turn.kind !== 'asked'), live = status !== 'waiting' && !isDone(status), round = draft?.basis.listedAt ? draft.contextDigest : record.contextDigest;
+  const turns = talk.filter(turn => live && turn.contextDigest === round), earlier = talk.filter(turn => !turns.includes(turn));
+  const current = live ? replyLog(turns, inbox.state.drafts.filter(item => item.conversationId === record.id), round, !writing && draft ? draft.text : null) : [];
   // The run answers the owner's last words, so it stands before what the assistant said in return.
   const answered = writing ? current.length : current.findLastIndex(turn => turn.role !== 'assistant') + 1;
   return <>

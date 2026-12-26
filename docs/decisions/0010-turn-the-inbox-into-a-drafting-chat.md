@@ -94,7 +94,7 @@ date: 2026-12-26
 
 - 助手仍是无工具的隔离 Agent，没有浏览器与发送能力。每次发言新建一个 Agent，只传入本对话的必要记录，沿用 [ADR 0006](0006-propose-inherited-model-selection.md) 的模型快照。
 - 发送前核对账号、接收方、岗位与最新消息，以页面回执认定成功，结果未知时先核对，见 [ADR 0004](0004-scope-outbound-actions-and-record-observed-results.md)。
-- 定时读取只更新列表，不打开对话、不起草，见 [ADR 0008](0008-run-foreground-tasks-with-persistent-recovery.md)。新消息到达后也不自动起草：那需要在本人没有操作时打开对话并调用模型，对方还可能看到已读却没有回复。
+- 定时读取只更新列表，不打开对话、不起草，见 [ADR 0008](0008-run-foreground-tasks-with-persistent-recovery.md)。新消息到达后默认不自动起草。2026-12-26 起，本人可以开启求职计划，在不打开对话的前提下按时间起草，对方不会因此看到已读。
 
 ## 备选
 

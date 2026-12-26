@@ -1,6 +1,6 @@
 # 求职计划与工作台规则持久化
 
-求职计划由 DSH Host 保存为当前 profile 范围内的可复用配置。保存、载入和修改规则只保存配置，不启动 Agent、Ego 浏览器或招聘平台动作；每次真实执行仍须由用户在线主动发起。计划可以先保存为待完善草稿，平台账号、求职意向或资料引用未知时不会由工作台伪造前提。
+求职计划由 DSH Host 保存为当前 profile 范围内的可复用配置。保存、载入和修改规则只保存配置，不启动 Agent、Ego 浏览器或招聘平台动作。带有时间安排的计划由本人开启后，才[按时间读取回复](#按时间读取回复)。计划可以先保存为待完善草稿，平台账号、求职意向或资料引用未知时不会由工作台伪造前提。
 
 Host 使用独立的 `job_workbench_plans_<profile-directory-hash>` 领域，避免与面试手记领域重复打开同一个 DSH domain。规则和计划写入共用串行队列，并在持久化写入前执行修订号 CAS。后端拒绝写入时不发布新内存版本，保留上一个成功版本；响应中断时则须先载入核对结果，再使用对应的 `expectedRevision` 重试。CAS 覆盖同一 DSH Host 存储实例的并发页面，不承诺跨多个宿主进程的分布式锁。
 
@@ -77,15 +77,32 @@ Host 使用独立的 `job_workbench_plans_<profile-directory-hash>` 领域，避
 
 `materialReferences` 最多 100 项，目前契约简化为仅 `{ id, version }`：两个值都是最多 160 字符的稳定非空字符串，不能使用 `unknown` / `missing` 代替真实版本。尚无真实附件时提交空数组；不使用文件名伪造版本，不保存简历原件、解析正文、凭证或浏览器资料。`name` 为最多 160 字符的非空名称；空白仅用于有效性检查，已保存文本不会被修剪。
 
-计划的 `overrides` 只允许覆盖工作台规则字段，并与全局规则和其他计划独立保存。临时筛选不属于持久化计划。接口没有 `frequency` 或 `enabled` 语义；达到跟进日期、重新登录、读取历史或保存草稿都不会派发动作。
+计划的 `overrides` 只允许覆盖工作台规则字段，并与全局规则和其他计划独立保存。临时筛选不属于持久化计划。达到跟进日期、重新登录、读取历史或保存草稿都不会派发动作。
 
 省略 `overrides` 表示继承全局规则；覆盖字段按字段替换，数组整体替换。保存接口是整条记录替换：再次保存时省略某项覆盖即可恢复继承。修改全局规则不改写计划覆盖；未来的单次执行仍须另外保存实际使用规则快照，本模块不创建执行任务。
 
 返回值使用 `{ ok: true, value }`，失败使用 `{ ok: false, error: { code, message, details: {} } }`。`rules` 返回规则字段及 `id: "global"`、`revision`、`updatedAt`、`scopeConfirmedAt`；默认未落盘规则的修订号为 0，时间为 `null`。计划返回保存字段、独立 `revision`、`createdAt`、`updatedAt`、`scopeConfirmedAt`，另带上述只读前提信息。首次成功保存的修订号为 1，后续每次成功增加 1；各计划和全局规则分别比较修订号。
 
-Client 应从响应填充编辑表单，只提交请求定义的字段；只读元数据不回传给保存接口。嵌套对象也严格拒绝未知字段，避免将执行频率、启用开关、临时筛选或手填平台意向混入配置。`plans/invalid` 表示输入或范围确认无效，`plans/conflict` 表示修订号冲突，`plans/storage-failed` 表示存储结果未确认；另有 `plans/forbidden`、`plans/cancelled`、`plans/unavailable`、`plans/scope-unavailable`、`plans/not-found`。错误不带回私人草稿或底层存储诊断。
+Client 应从响应填充编辑表单，只提交请求定义的字段；只读元数据不回传给保存接口。嵌套对象也严格拒绝未知字段，避免将临时筛选或手填平台意向混入配置。`plans/invalid` 表示输入或范围确认无效，`plans/conflict` 表示修订号冲突，`plans/storage-failed` 表示存储结果未确认；另有 `plans/forbidden`、`plans/cancelled`、`plans/unavailable`、`plans/scope-unavailable`、`plans/not-found`。错误不带回私人草稿或底层存储诊断。
 
 保存成功前 Client 保留本地草稿，失败不得用旧列表覆盖编辑内容。网络断开后不能从错误推断一定未落盘，应重新载入核对 ID、修订号及字段，再决定重试。输入拒绝或 CAS 冲突不会写入；后端写入拒绝时不会发布新内存版本，也不会改变其他计划。
+
+## 按时间读取回复
+
+对应 [#35](https://github.com/Olsondy/dsh-in-transition/issues/35)，边界见 [ADR 0008](../decisions/0008-run-foreground-tasks-with-persistent-recovery.md)。计划可带 `schedule`，省略即没有时间安排：
+
+```json
+{ "enabled": true, "days": [1, 2, 3, 4, 5], "from": "09:00", "to": "19:00", "everyMinutes": 30 }
+```
+
+`days` 中 1 为周一、7 为周日，不能为空或重复；时间为本机时间，`from` 须早于 `to`，不跨午夜；`everyMinutes` 为 10–240 的整数。
+
+- **触发：** 工作台页面每分钟用 `plan-schedule.js` 检查一次，到时调用 `conversations/runPlan`。Host 重新核对计划、时段和间隔，未到时返回 `waiting`，因此同时打开两个页面不会重复运行。关闭页面即停止，最多只有一次到期，不补跑。
+- **过程：** 静默读取一次对话列表（1 分钟内读过则沿用），再依次起草，数量上限取计划或全局规则。计划的动作范围为「只整理候选」时只读取。
+- **让出：** 本人发起起草时中止本次运行，未完成的草稿不保存；本人占用浏览器时返回 `busy`。两种情况都不计为已运行，下一分钟再试。
+- **记录：** 每个计划只保留最近一次的时间、草稿数、失败数和原因，存入对话领域 `settings` 表的 `plan-runs`。
+- **暂停：** 登录失效、安全验证或账号变化时，计划页与今日推进显示原因，由本人重新读取后恢复。Ego 未打开时每次到期重新检测。
+- **范围：** 只处理真实账号；目标平台须包含 BOSS。起草规则见[不打开对话的起草](inbox-ai-queue.md#不打开对话的起草)。
 
 ## 验证
 
@@ -97,6 +114,6 @@ node --test ./tests/plans.test.mjs
 node --test ./tests/plans.test.mjs ./tests/feedback.test.mjs
 ```
 
-测试覆盖真实落盘重开、未知前提草稿、计划与规则失败写入后的保留与重试、CAS 冲突、规则和引用隔离、返回值防篡改、profile 隔离、非法限值、禁止调度字段、取消/关闭，以及真实 Connection 的 owner 访问、信封方法一致性和核心 Gateway 共存。计划与规则的读写不进入核心 dispatcher；本模块只依赖 Host 存储，不引入 Agent、Ego、网络平台调用或定时器。
+测试覆盖真实落盘重开、未知前提草稿、计划与规则失败写入后的保留与重试、CAS 冲突、规则和引用隔离、返回值防篡改、profile 隔离、非法限值与时间安排、取消/关闭，以及真实 Connection 的 owner 访问、信封方法一致性和核心 Gateway 共存。计划与规则的读写不进入核心 dispatcher；本模块只依赖 Host 存储，不引入 Agent、Ego、网络平台调用或定时器。
 
 Host 集成验证使用真实存储和 Connection，用后端写入拒绝控制失败。Client 已接入 `0.1.7`；实际安装后的保存、回读、规则隔离、拒绝非法限值及冲突保留编辑的点击证据见原工单。测试只使用临时目录和虚构引用，结束后清理，不启动招聘平台或模型。语法检查使用 `node --check`；快照安装与 live Host/Client 核对沿用[面试手记开发说明](feedback-persistence.md)的原生插件管理器流程。没有有效截图和实际操作证据时，不能宣称界面或已安装工作台流程已验收。

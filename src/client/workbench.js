@@ -9,6 +9,8 @@ import { createTodayController } from './today/controller.js';
 
 /** How often an open workbench reads the BOSS chat list, and how fresh it must be when the inbox opens. */
 const SYNC_EVERY = 600_000, SYNC_ON_OPEN = 60_000;
+/** How often an open workbench looks whether a plan is due. */
+const PLAN_CHECK = 60_000;
 
 /** Where a Today item leads inside 平台与规则. */
 const SECTION_OF = { 'sec-accounts': 'accounts', 'sec-resumes': 'materials' };
@@ -69,6 +71,21 @@ export function mountWorkbench(root, ctx, publish) {
     showToast(text, tone = 'info') { view.toast = { text, tone }; },
   });
 
+  /** Why the plans that are switched on cannot read right now, or null. */
+  function planHold() {
+    const { browser, boss } = accounts, { paused } = inbox.state;
+    if (view.testing || !plans.enabled().length || !boss.loaded || !browser.result && !browser.error) return null;
+    if (paused) return { reason: paused, reread: true };
+    if (!accounts.browserReady()) return browser.loading ? null : { reason: 'Ego 没有连接，请打开 Ego。' };
+    return accounts.latest()?.observation?.login === 'observed' ? null : { reason: '请先登录并核对 BOSS 账号。' };
+  }
+  /** Time passes only while this page is open. Ego may have been opened after the workbench, so it is looked for again. */
+  async function runDuePlan() {
+    const plan = !view.testing && plans.due(inbox.state.planRuns); if (!plan) return;
+    if (!accounts.browserReady()) await accounts.probe();
+    inbox.runPlan(plan.id);
+  }
+
   /** An operation in progress belongs to the data it started with. */
   const isBusy = () => !!(jobs.isWorking() || inbox.state.busy || inbox.state.drafting || tasks.state.running);
   /** The only switch between the real account and synthetic test data. It moves every page together and is not saved. */
@@ -88,10 +105,10 @@ export function mountWorkbench(root, ctx, publish) {
   const stopReset = ctx.on('connection/reset', load);
   load(); accounts.probe().then(() => { if (view.tab === 'inbox') inbox.autoSync(SYNC_ON_OPEN); });
   // Slightly under the interval, so a second open workbench does not double the reads.
-  const timer = setInterval(() => inbox.autoSync(SYNC_EVERY - 10_000), SYNC_EVERY);
+  const timer = setInterval(() => inbox.autoSync(SYNC_EVERY - 10_000), SYNC_EVERY), planTimer = setInterval(runDuePlan, PLAN_CHECK);
 
   return {
-    view, today, accounts, materials, plans, tasks, interviews, inbox, jobs, goTab, isBusy, setTesting,
+    view, today, accounts, materials, plans, tasks, interviews, inbox, jobs, goTab, isBusy, setTesting, planHold,
     closeToast() { view.toast = null; render(); },
     openConversation(record) { inbox.select(record.id); goTab('inbox'); showRow(record.id); },
     /** Open the original record behind a Today item. */
@@ -102,6 +119,6 @@ export function mountWorkbench(root, ctx, publish) {
       goTab(item.tab, SECTION_OF[item.anchor]);
       if (item.conversationId) showRow(item.conversationId); else scrollTo(root.querySelector('#' + CSS.escape(item.anchor)));
     },
-    dispose() { disposed = true; clearInterval(timer); stopReset(); for (const request of requests) request.abort(); },
+    dispose() { disposed = true; clearInterval(timer); clearInterval(planTimer); stopReset(); for (const request of requests) request.abort(); },
   };
 }

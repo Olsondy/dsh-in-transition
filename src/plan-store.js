@@ -45,12 +45,22 @@ const materialReference = z.object({
   version: nonEmptyText.refine(value => !['unknown', 'missing'].includes(value)),
 }).strict();
 const overrides = z.object(rulesFields).partial().strict();
+const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+// When to read replies and prepare drafts while the workbench is open. It never permits sending.
+const schedule = z.object({
+  enabled: z.boolean(),
+  days: z.array(z.number().int().min(1).max(7)).min(1).max(7).refine(days => new Set(days).size === days.length),
+  from: clock,
+  to: clock,
+  everyMinutes: z.number().int().min(10).max(240),
+}).strict().refine(value => value.from < value.to);
 const planFields = {
   id: z.string().uuid(),
   name: nonEmptyText,
   platformReferences: z.array(platformReference).max(20),
   materialReferences: z.array(materialReference).max(100),
   overrides: overrides.optional(),
+  schedule: schedule.optional(),
 };
 const savedPlan = z.object({
   ...planFields,
@@ -185,10 +195,11 @@ export async function openPlanStore(facility, profile) {
         throw new PlanError('plans/conflict', '这份求职计划已被另一页面修改。请重新载入并核对已保存版本。');
       }
       const now = new Date().toISOString();
-      const { id, name, platformReferences, materialReferences, overrides, expectedRevision } = request;
+      const { id, name, platformReferences, materialReferences, overrides, schedule, expectedRevision } = request;
       const record = savedPlan.parse({
         id, name, platformReferences, materialReferences,
         ...(overrides === undefined ? {} : { overrides }),
+        ...(schedule === undefined ? {} : { schedule }),
         revision: expectedRevision + 1,
         createdAt: previous?.createdAt ?? now,
         updatedAt: now,
@@ -211,7 +222,7 @@ export async function openPlanStore(facility, profile) {
   };
 }
 
-/** Authenticated DSH Connection RPC seam; plans remain configuration only. */
+/** Authenticated DSH Connection RPC seam; saving or loading a plan runs nothing. */
 export function plansHandler(store, describeModel) {
   return async (endpoint, payload, signal, peer) => {
     const failure = (code, message) => ({ ok: false, error: { code, message, details: {} } });

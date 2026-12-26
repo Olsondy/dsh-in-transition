@@ -231,6 +231,14 @@ test('returned copies and caller mutations cannot modify stored rules or referen
   assert.equal(store.list().plans[0].platformReferences.length, 1);
 });
 
+const schedule = { enabled: true, days: [1, 5], from: '09:00', to: '19:00', everyMinutes: 30 };
+
+test('a schedule is kept with its plan and removed by saving the plan without it', async t => {
+  const { open } = await fixture(t), store = await open(), saved = await store.savePlan(request({ schedule }));
+  assert.deepEqual(store.list().plans[0].schedule, schedule);
+  await store.savePlan(request({ id: saved.id, expectedRevision: saved.revision })); assert.equal('schedule' in store.list().plans[0], false);
+});
+
 test('invalid limits, reserved scheduling fields, and private access are rejected', async t => {
   const { open } = await fixture(t);
   const store = await open();
@@ -265,6 +273,12 @@ test('invalid limits, reserved scheduling fields, and private access are rejecte
     request({ overrides: { maxBatch: 0 } }),
     request({ overrides: { maxFollowUps: -1 } }),
     request({ overrides: { enabled: true } }),
+    request({ schedule: { ...schedule, days: [] } }),
+    request({ schedule: { ...schedule, days: [1, 1] } }),
+    request({ schedule: { ...schedule, from: '19:00', to: '09:00' } }),
+    request({ schedule: { ...schedule, to: '24:00' } }),
+    request({ schedule: { ...schedule, everyMinutes: 5 } }),
+    request({ schedule: { ...schedule, autoSend: true } }),
     request({ platformReferences: [{ platform: 'boss', city: 'Invented intent' }] }),
     request({ materialReferences: [{ id: 'resume-main' }] }),
     request({ materialReferences: [{ id: 'resume-main', version: 'unknown' }] }),
