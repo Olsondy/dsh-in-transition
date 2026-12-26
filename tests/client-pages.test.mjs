@@ -10,6 +10,7 @@ import { createPlansController } from '../src/client/plans/controller.js';
 import { createMaterialsController } from '../src/client/settings/materials.js';
 import { createOnlineController } from '../src/client/settings/online.js';
 import { createTodayController } from '../src/client/today/controller.js';
+import { mountWorkbench } from '../src/client/workbench.js';
 
 function harness(create, reply = () => ({}), extra = {}) {
   const calls = [];
@@ -181,18 +182,37 @@ test('a quiet list read never blocks the page, pauses when the owner is needed a
   failure = null; await page.refresh(); assert.equal(page.state.paused, ''); assert.deepEqual(sent('conversations/collect').at(-1), { accountRecordId: 'boss', environment: 'live' });
 });
 
-test('the inbox shows new text, answers sent on BOSS and withdrawn positions as what they are, and drops test data on leaving', async () => {
+test('the inbox shows new text, answers sent on BOSS and withdrawn positions as what they are', async () => {
   const thread = { messages: [message('incoming', '旧消息')] };
   const { page } = harness(createInboxController, () => ({ records: [record('new', { thread, messageAt: 'x', preview: '最新的话', previewChanged: true }), record('mine', { thread: null, messageAt: 'x', preview: '我先发的', previewOutgoing: true }), record('gone', { messageAt: 'x', jobWithdrawn: 'c' })], drafts: [draft('gone', 'decision', { text: '', contextDigest: 'older' })] }));
   await page.load(); assert.equal(page.pendingCount(), 2);
   assert.deepEqual(page.state.records.map(page.statusOf), ['pending', 'waiting', 'stale']);
   const render = await component('src/client/inbox/InboxPage.jsx', 'InboxPage'); page.setFilter('all'); page.state.selected = 'new';
   const html = render({ inbox: page, goTab() {} }); assert.match(html, /新消息/); assert.equal(html.match(/最新的话/g).length, 2); assert.match(html, /我先发的/); assert.match(html, /等待对方/);
-  page.setEnvironment('controlled'); assert.match(render({ inbox: page, goTab() {} }), /读取测试消息/); page.leave(); assert.equal(page.state.environment, 'live');
 });
 
 test('a withdrawn position offers a reply, and an empty decision from before is drafted again', async () => {
   const { page } = harness(createInboxController, () => ({ records: [record('gone', { jobWithdrawn: 'c' }), record('old')], drafts: [draft('old', 'decision', { text: '', required: ['到岗'] })] }));
   await page.load(); assert.deepEqual(page.state.records.map(page.statusOf), ['withdrawn', 'pending']);
   page.select('gone'); assert.match((await component('src/client/inbox/InboxPage.jsx', 'InboxPage'))({ inbox: page }), /仍要回复/);
+});
+
+test('one hidden switch moves every page between the real account and test data', async t => {
+  const task = (id, environment) => ({ id, environment, state: 'prepared', revision: 1, operations: [] }), item = (key, extra) => ({ key, basis: '1', kind: 'decision', title: key, description: '', source: '', tab: 'inbox', anchor: key, deferred: false, ...extra });
+  const replies = {
+    'conversations/list': { records: [record('real'), record('test', { environment: 'controlled' })], drafts: [] },
+    'online/list': { preferences: { live: { revision: 1 }, controlled: { revision: 2 } }, tasks: [task('real', 'live'), task('test', 'controlled')], mappings: [] },
+    'today/list': [item('real', { environment: 'live' }), item('test', { environment: 'controlled' }), item('shared')],
+    'applications/list': { jobs: [], runs: [] }, 'tasks/list': [], 'plans/list': { rules: { exclusions: [], replyRules: [], greetings: [] }, plans: [] }, 'feedback/list': { records: [] }, 'materials/list': { materials: [], facts: [], reusable: [] }, 'resumes/list': { records: [] },
+  };
+  const calls = [], root = { querySelector: () => null }, call = async (_api, endpoint) => { calls.push(endpoint); const value = replies[endpoint.replace('jobWorkbench/', '')]; return value ? { ok: true, value } : { ok: false, error: { message: '无', code: 'none' } }; };
+  const workbench = mountWorkbench(root, { connection: { rpc: { call } }, on: () => () => {} }, () => {}); t.after(() => workbench.dispose());
+  for (let round = 0; round < 20; round++) await new Promise(setImmediate);
+  const { today, jobs, inbox, online, plans } = workbench, plansPage = await component('src/client/plans/PlansPage.jsx', 'PlansPage'), shell = await component('src/client/Shell.jsx', 'Shell');
+  const shown = () => [jobs.application.environment, inbox.visible().map(row => row.id).join(), online.task().id, today.pending().map(row => row.key).join(), /前台任务/.test(plansPage(workbench)), /测试环境/.test(shell(workbench))];
+  const real = ['live', 'real', 'real', 'real,shared', false, false]; assert.deepEqual(shown(), real);
+  inbox.state.busy = true; workbench.setTesting(true); assert.deepEqual(shown(), real); assert.match(workbench.view.toast.text, /完成后再切换/); inbox.state.busy = false;
+  workbench.setTesting(true); assert.deepEqual(shown(), ['controlled', 'test', 'test', 'test,shared', true, true]);
+  workbench.goTab('inbox'); workbench.goTab('jobs'); assert.equal(inbox.state.environment, 'controlled'); assert.ok(!calls.includes('jobWorkbench/conversations/collect'));
+  workbench.setTesting(false); assert.deepEqual(shown(), real); assert.ok(plans.state.loaded);
 });

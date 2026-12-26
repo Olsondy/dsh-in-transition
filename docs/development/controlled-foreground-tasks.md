@@ -4,6 +4,8 @@
 
 ## 明确范围
 
+任务面板只在[测试环境](boss-core-business.md#测试环境)打开时显示在计划页。
+
 新建任务只保存配置；本人点击「在线发起 / 继续」才启动有界 CLI 调用。首版固定操作为 `controlled-receipt-write`，目标、账号、来源均为明确标记的合成夹具。可选择已保存计划作为规则快照，但不发送该计划的附件。最多处理两个受控目标，并服从保存时的有限 maxBatch；规则、计划和旧任务此后独立。
 
 页面只挂载在当前本机 DSH 的 `/api/jobWorkbench/controlled`，不接受任意外部 URL、脚本、命令或文件路径。Connection 的 `request.url` 使用内部 origin，实际同源地址取经过本机校验的 Origin/Host 头；只允许 http(s) 的 localhost／回环地址。页面和回执 POST 同样要求本人认证。

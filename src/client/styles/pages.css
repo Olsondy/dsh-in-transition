@@ -10,7 +10,7 @@
 .action-list li { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
 .action-list .jw-button { flex-shrink: 0; }
 
-/* 计划与任务 */
+/* 求职计划 */
 .task-record > summary { display: flex; gap: 8px; min-height: 52px; padding: 8px 20px; }
 .task-record > summary:hover { background: var(--dsw-alias-interactive-bg-hover); }
 .task-record > summary:focus-visible { outline-offset: -2px; }

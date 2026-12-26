@@ -34,7 +34,7 @@ function PlanForm({ plans, uploads }) {
 
 function Plans({ plans, uploads }) {
   const { state } = plans, { form } = state;
-  return <Panel title={form ? form.record ? '编辑计划' : '新建计划' : '求职计划'}
+  return <Panel title={form ? form.record ? '编辑计划' : '新建计划' : '已保存的计划'}
     hint={<Hint label="计划的保存与执行">计划保存至当前 DSH 配置，跨工作空间共享。平台意向从平台读取，不在此填写；保存不会执行。</Hint>}
     aside={!form && <Tag>执行尚未接入</Tag>}>
     {form ? <PlanForm plans={plans} uploads={uploads} /> : <>
@@ -96,7 +96,7 @@ function Task({ tasks, task }) {
 function Tasks({ tasks, records }) {
   const { state } = tasks;
   return <Panel title="前台任务" hint={<Hint label="任务的保存与执行">仅操作本机受控页面，不连接招聘平台。新建只保存依据，另点「在线发起 / 继续」才执行；离开前台停止新派发。</Hint>}
-    aside={<><Tag>受控环境</Tag>{!state.formOpen && <Button onClick={() => tasks.edit({ formOpen: true })}>新建任务</Button>}</>}>
+    aside={!state.formOpen && <Button onClick={() => tasks.edit({ formOpen: true })}>新建任务</Button>}>
     {state.error && <p className="panel-note field-error" role="alert">{state.error}</p>}
     {state.formOpen && <TaskForm tasks={tasks} records={records} />}
     <ul className="item-list">{state.records.map(task => <Task key={task.id} tasks={tasks} task={task} />)}</ul>
@@ -104,13 +104,13 @@ function Tasks({ tasks, records }) {
   </Panel>;
 }
 
-export function PlansPage({ workbench: { plans, tasks, materials } }) {
+export function PlansPage({ workbench: { view, plans, tasks, materials } }) {
   return <>
-    <PageHead title="计划与任务">
-      <IconButton icon="refresh" label="重新载入计划与任务" onClick={() => { plans.load(); tasks.load(); }} />
+    <PageHead title="求职计划">
+      <IconButton icon="refresh" label="重新载入" onClick={() => { plans.load(); tasks.load(); }} />
       <Button variant={plans.state.form ? 'outline' : 'primary'} icon="plus" onClick={() => plans.openForm()}>新建计划</Button>
     </PageHead>
     {plans.state.error && <Banner role="alert">{plans.state.error}</Banner>}
-    <div className="split"><Plans plans={plans} uploads={materials.uploads()} /><Tasks tasks={tasks} records={plans.state.records} /></div>
+    <div className="split"><Plans plans={plans} uploads={materials.uploads()} />{view.testing && <Tasks tasks={tasks} records={plans.state.records} />}</div>
   </>;
 }

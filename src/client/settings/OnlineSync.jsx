@@ -119,7 +119,7 @@ export function OnlineSync({ workbench: { online, materials } }) {
   const { state } = online, controlled = state.environment === 'controlled', records = { materials: materials.state.materials, resumes: materials.resumes.records };
   return <div className="stack-lg" id="sec-sync">
     <Panel title="同步来源" hint={<Hint label="在线同步边界">仅更新本次确认的在线字段与条目；不替换附件、不改意向、不向招聘方发送。来源与映射变更仅用于新尝试。</Hint>}
-      aside={<><Tag tone="warning">{controlled ? '合成环境' : 'BOSS 只读比较'}</Tag><IconButton icon="refresh" label="重新载入在线同步记录" onClick={() => online.reload()} /></>}>
+      aside={<>{!controlled && <Tag tone="warning">BOSS 只读比较</Tag>}<IconButton icon="refresh" label="重新载入在线同步记录" onClick={() => online.reload()} /></>}>
       <div className="surface-pad stack">
         {state.error && <p className="field-error" role="alert">{state.error}</p>}
         {state.draft ? <Source online={online} records={records} /> : <Empty title="正在载入…" />}
@@ -128,9 +128,8 @@ export function OnlineSync({ workbench: { online, materials } }) {
       </div>
     </Panel>
     <Comparison online={online} records={records} />
-    <div className="page-extra"><Disclosure summary="测试环境" reveal={controlled}><div className="surface surface-pad row-end">
-      <Field label="数据环境"><Select aria-label="在线同步验收环境" disabled={state.busy} value={state.environment} onChange={online.setEnvironment} options={[['live', 'BOSS 实号只读'], ['controlled', '受控合成']]} /></Field>
-      {controlled && <><Field label="受控情形"><Select aria-label="在线同步受控情形" value={state.mode} onChange={online.setMode} options={SITUATIONS} /></Field><Button disabled={state.busy} onClick={online.applyMode}>应用</Button></>}
-    </div></Disclosure></div>
+    {controlled && <div className="row-end">
+      <Field label="受控情形"><Select aria-label="在线同步受控情形" value={state.mode} onChange={online.setMode} options={SITUATIONS} /></Field><Button disabled={state.busy} onClick={online.applyMode}>应用</Button>
+    </div>}
   </div>;
 }

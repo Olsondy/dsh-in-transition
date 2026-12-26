@@ -8,7 +8,7 @@ function Item({ item, workbench }) {
   const company = item.conversationId && item.source.replace(/^.*? · /, '');
   return <li className="item-row" title={item.source}>
     <div className="grow">
-      <div className="row-wrap"><strong>{item.title}</strong>{item.kind === 'unknown' && <Tag tone="warning">待核对</Tag>}{/受控/.test(item.source) && <Tag>合成环境</Tag>}</div>
+      <div className="row-wrap"><strong>{item.title}</strong>{item.kind === 'unknown' && <Tag tone="warning">待核对</Tag>}</div>
       <p className="sub">{[company, item.description].filter(Boolean).join(' · ')}</p>
     </div>
     <div className="row-wrap">
@@ -20,7 +20,7 @@ function Item({ item, workbench }) {
 }
 
 export function TodayPage({ workbench }) {
-  const { today, accounts, goTab } = workbench, { state } = today, pending = today.pending(), later = state.items.filter(item => item.deferred);
+  const { today, accounts, goTab } = workbench, { state } = today, pending = today.pending(), later = today.later();
   const fresh = accounts.boss.loaded && !accounts.boss.records.length;
   const groups = COLUMNS.map(column => column.map(([tab, label]) => ({ tab, label, items: pending.filter(item => item.tab === tab).sort(unknownFirst) })).filter(group => group.items.length)).filter(column => column.length);
   return <>
