@@ -8,7 +8,7 @@ import { createInboxController } from '../src/client/inbox/controller.js';
 import { createInterviewsController, isDirty, isOutdated } from '../src/client/interviews/controller.js';
 import { createPlansController } from '../src/client/plans/controller.js';
 import { createMaterialsController } from '../src/client/settings/materials.js';
-import { createOnlineController } from '../src/client/settings/online.js';
+import { createAccountsController } from '../src/client/settings/accounts.js';
 import { createTodayController } from '../src/client/today/controller.js';
 import { mountWorkbench } from '../src/client/workbench.js';
 
@@ -159,14 +159,14 @@ test('the owner list is written directly and an entry is removed only after a se
   await page.remove(kept); assert.deepEqual(sent('materials/withdraw'), [{ id: 'k', expectedVersion: 3 }]);
 });
 
-test('online sync runs only after approval, which any mapping edit withdraws', async () => {
-  const preferences = Object.fromEntries(['live', 'controlled'].map(key => [key, { revision: 1, preferWorkbench: true, bossOverride: 'default', workbench: null, platform: null }]));
-  const { page, sent } = harness(createOnlineController, endpoint => endpoint === 'online/list' ? { preferences, tasks: [{ id: 't', revision: 9, environment: 'controlled', state: 'prepared', operations: [] }] } : { id: 't' });
-  await page.load(); page.setEnvironment('controlled'); page.state.mapping = { reviewed: true, content: { fields: {}, work: [], projects: [] } };
-  await page.run('t'); page.confirm(true); page.editField('name', '甲'); assert.equal(page.state.mapping.reviewed, false);
-  await page.run('t'); assert.deepEqual(sent('online/run'), []);
-  page.confirm(true); await page.run('t'); assert.deepEqual(sent('online/run'), [{ id: 't', expectedRevision: 9, confirmed: true }]);
-  assert.equal(page.state.confirmed, false);
+test('the owner can read the online resume again and sees when it was last read', async () => {
+  let account = { id: 'boss', revision: 1, observedAt: '2026-01-01', observation: { login: 'observed', displayName: '合成', intentState: 'read', intents: [], attachmentState: 'missing', attachments: [] } }, broken = false;
+  const { page, sent } = harness(createAccountsController, endpoint => { if (endpoint === 'boss/list') return [account]; if (broken) throw new Error('没有完整读出'); return { observedAt: endpoint === 'online/latest' ? null : '2026-01-02T00:00:00.000Z' }; });
+  const render = await component('src/client/settings/Accounts.jsx', 'Accounts');
+  await page.load(); assert.match(render({ accounts: page }), /尚未读取[\s\S]*>读取在线简历</);
+  await Promise.all([page.readResume(), page.readResume()]); assert.deepEqual(sent('online/inspect'), [{ accountRecordId: 'boss' }]); assert.match(render({ accounts: page }), />重新读取在线简历</);
+  broken = true; await page.readResume(); assert.equal(page.boss.resumeAt, '2026-01-02T00:00:00.000Z'); assert.match(render({ accounts: page }), /没有完整读出/);
+  broken = false; account = { ...account, observation: { login: 'signed-out' } }; await page.load(); assert.equal(page.boss.resumeAt, null); assert.doesNotMatch(render({ accounts: page }), /取在线简历</);
 });
 
 test('a quiet list read never blocks the page, pauses when the owner is needed and resumes after a manual read', async () => {
@@ -198,21 +198,20 @@ test('a withdrawn position offers a reply, and an empty decision from before is 
 });
 
 test('one hidden switch moves every page between the real account and test data', async t => {
-  const task = (id, environment) => ({ id, environment, state: 'prepared', revision: 1, operations: [] }), item = (key, extra) => ({ key, basis: '1', kind: 'decision', title: key, description: '', source: '', tab: 'inbox', anchor: key, deferred: false, ...extra });
+  const item = (key, extra) => ({ key, basis: '1', kind: 'decision', title: key, description: '', source: '', tab: 'inbox', anchor: key, deferred: false, ...extra });
   const replies = {
     'conversations/list': { records: [record('real'), record('test', { environment: 'controlled' })], drafts: [] },
-    'online/list': { preferences: { live: { revision: 1 }, controlled: { revision: 2 } }, tasks: [task('real', 'live'), task('test', 'controlled')], mappings: [] },
     'today/list': [item('real', { environment: 'live' }), item('test', { environment: 'controlled' }), item('shared')],
     'applications/list': { jobs: [], runs: [] }, 'tasks/list': [], 'plans/list': { rules: { exclusions: [], replyRules: [], greetings: [] }, plans: [] }, 'feedback/list': { records: [] }, 'materials/list': { materials: [], facts: [], reusable: [] }, 'resumes/list': { records: [] },
   };
   const calls = [], root = { querySelector: () => null }, call = async (_api, endpoint) => { calls.push(endpoint); const value = replies[endpoint.replace('jobWorkbench/', '')]; return value ? { ok: true, value } : { ok: false, error: { message: '无', code: 'none' } }; };
   const workbench = mountWorkbench(root, { connection: { rpc: { call } }, on: () => () => {} }, () => {}); t.after(() => workbench.dispose());
   for (let round = 0; round < 20; round++) await new Promise(setImmediate);
-  const { today, jobs, inbox, online, plans } = workbench, plansPage = await component('src/client/plans/PlansPage.jsx', 'PlansPage'), shell = await component('src/client/Shell.jsx', 'Shell');
-  const shown = () => [jobs.application.environment, inbox.visible().map(row => row.id).join(), online.task().id, today.pending().map(row => row.key).join(), /前台任务/.test(plansPage(workbench)), /测试环境/.test(shell(workbench))];
-  const real = ['live', 'real', 'real', 'real,shared', false, false]; assert.deepEqual(shown(), real);
+  const { today, jobs, inbox, plans } = workbench, plansPage = await component('src/client/plans/PlansPage.jsx', 'PlansPage'), shell = await component('src/client/Shell.jsx', 'Shell');
+  const shown = () => [jobs.application.environment, inbox.visible().map(row => row.id).join(), today.pending().map(row => row.key).join(), /前台任务/.test(plansPage(workbench)), /测试环境/.test(shell(workbench))];
+  const real = ['live', 'real', 'real,shared', false, false]; assert.deepEqual(shown(), real);
   inbox.state.busy = true; workbench.setTesting(true); assert.deepEqual(shown(), real); assert.match(workbench.view.toast.text, /完成后再切换/); inbox.state.busy = false;
-  workbench.setTesting(true); assert.deepEqual(shown(), ['controlled', 'test', 'test', 'test,shared', true, true]);
+  workbench.setTesting(true); assert.deepEqual(shown(), ['controlled', 'test', 'test,shared', true, true]);
   workbench.goTab('inbox'); workbench.goTab('jobs'); assert.equal(inbox.state.environment, 'controlled'); assert.ok(!calls.includes('jobWorkbench/conversations/collect'));
   workbench.setTesting(false); assert.deepEqual(shown(), real); assert.ok(plans.state.loaded);
 });

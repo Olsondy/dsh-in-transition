@@ -33,6 +33,7 @@ function Identity({ accounts, observation, confirmed }) {
     <dl className="facts">
       <dt>当前身份</dt><dd>{observation.displayName}</dd>
       <dt>求职意向</dt><dd>{saved ? intentText(saved) : '尚未选择'}</dd>
+      <dt>在线简历</dt><dd className="num">{boss.resumeAt ? '读取于 ' + new Date(boss.resumeAt).toLocaleString() : '尚未读取'}</dd>
       <dt>平台附件</dt><dd>{attachments}</dd>
     </dl>
     {confirmed && saved ? <Disclosure className="content-disclosure" summary="更换求职意向">{form}</Disclosure> : form}
@@ -43,7 +44,7 @@ function Boss({ accounts }) {
   const { boss } = accounts, current = accounts.latest(), observation = current?.observation, error = boss.error || current?.error, seen = observation?.login === 'observed';
   const tone = current?.error || ['missing', 'failed'].includes(observation?.intentState) ? 'warning' : observation?.intentState === 'read' ? 'success' : 'neutral';
   return <Panel title="BOSS 直聘"
-    hint={<Hint label="账号核对说明">在官方页面完成扫码或验证后返回读取身份、求职意向及附件名称。此处只读，不发送、不投递；重新读取会清除本次选择。补齐意向请在官方页面进入「我的简历 → 期望职位」。</Hint>}
+    hint={<Hint label="账号核对说明">在官方页面完成扫码或验证后返回读取身份、求职意向及附件名称。此处只读，不发送、不投递；「读取当前页面」会清除本次选择。AI 回复和判断岗位都参考在线简历，在 BOSS 改过后请重新读取。补齐意向请在官方页面进入「我的简历 → 期望职位」。</Hint>}
     aside={<>{current && <Tag tone={current.identityConfirmedAt ? 'success' : 'warning'}>{current.identityConfirmedAt ? '身份已核对' : '身份待核对'}</Tag>}<Tag tone={tone}>{current?.error ? '读取失败' : '意向' + intentLabel(observation?.intentState).replace(/^意向/, '')}</Tag></>}>
     <div className="surface-pad stack">
       {error && <p className="field-error" role="alert">{error}</p>}
@@ -51,6 +52,7 @@ function Boss({ accounts }) {
       <div className="row-wrap">
         <Button variant={current ? 'outline' : 'primary'} disabled={boss.busy} onClick={accounts.open}>打开 BOSS 官方登录</Button>
         <Button variant={current && !seen ? 'primary' : 'outline'} disabled={!current || boss.busy} onClick={accounts.read}>读取当前页面</Button>
+        {seen && <Button disabled={boss.busy} onClick={accounts.readResume}>{boss.resumeAt ? '重新读取在线简历' : '读取在线简历'}</Button>}
         <span className="sub num" role="status">{boss.busy ? '正在操作可见的 Ego 页面…' : current?.observedAt && '读取于 ' + new Date(current.observedAt).toLocaleString()}</span>
       </div>
     </div>

@@ -70,9 +70,8 @@
 | `src/boss-greeting.js` | 本人确认后向单个岗位发送一条招呼语：发送前核对、逐步停止与回执 |
 | `src/boss-salary.js`、`src/job-openings.js` | 混淆薪资识别、详情明文展示与独立的逐岗位首句草稿及历史 |
 | `src/job-fit.js` | 岗位合适度判断、疑似外包线索、收藏比较与本人决定；只读，不联系招聘方 |
-| `src/online-resume.js` | 在线同步来源、映射、比较、本人决定、持久任务与逐项核对 |
-| `src/online-resume-browser.js`、`online-resume-dom.js`、`online-resume-fixture.js` | 官方页面只读观察与有界合成同步验收，不猜测未核实保存入口 |
 | `src/boss-live-browser.js`、`src/boss-live-operations.js`、`src/boss-fixture.js` | 可见 Ego 平台操作与隔离的合成受控页面；未核实简历入口保持阻断 |
+| `src/online-resume.js`、`online-resume-browser.js`、`online-resume-dom.js` | 只读读取 BOSS 在线简历并保存最近内容，不填写平台表单 |
 | `src/personal-materials.js`、`src/resume-parser.js`、`src/resume-parser-worker.js` | 简历正文版本、「关于我」清单与有界解析 |
 | `src/today-items.js` | 原记录投影与独立提醒偏好，不复制任务完成状态 |
 | `src/client/index.jsx`、`App.jsx`、`Shell.jsx` | Client 入口、Shadow DOM 挂载、顶栏与分区导航 |

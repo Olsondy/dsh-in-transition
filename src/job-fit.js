@@ -131,7 +131,7 @@ export async function openJobFit(facility,profile,applications,boss,controlled,m
     const {account}=current(job),saved=online.latestResume(account.observation.displayName);
     // Versions saved before education was read are refreshed once.
     if(saved?.snapshot.education&&Date.now()-Date.parse(saved.observedAt)<86400000)return;
-    try{await online.inspect({environment:'live',accountRecordId:account.id},signal);}
+    try{await online.inspect({accountRecordId:account.id},signal);}
     catch(error){if(signal.aborted)throw error;return '未能重新读取 BOSS 在线简历，'+(saved?'使用 '+saved.observedAt.slice(0,10)+' 保存的版本。':'改用工作台资料。');}
   }
 

@@ -33,6 +33,6 @@ profile 专属 `job_workbench_materials_<hash>` 分别保存追加式 `materials
 
 ## 页面与 API
 
-「平台与规则 → 关于我」依次为清单、简历附件和资料正文；没有正文时不显示最后一块。没有简历附件时，提示 AI 参考的是 BOSS 在线简历；平台附件只用于投递与在线同步，AI 不读取其内容。移除需要再次确认。
+「平台与规则 → 关于我」依次为清单、简历附件和资料正文；没有正文时不显示最后一块。没有简历附件时，提示 AI 参考的是 BOSS 在线简历；平台附件只记录名称供投递选择，AI 不读取其内容。移除需要再次确认。
 
 本人认证的精确 `materials/list|parse|save|fact|withdraw` 路由复用 DSH Connection，不另建服务。解析在导入或显式点击后启动，载入和重开不调用解析器、模型或平台。验证见 `tests/materials.test.mjs`。

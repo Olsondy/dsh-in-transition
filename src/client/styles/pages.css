@@ -30,22 +30,10 @@
 /* 岛内的分段不是卡片，只靠标题和间距区分。 */
 .settings-main .surface { border-radius: 0; background: none; box-shadow: none; overflow: visible; }
 .settings-main :is(.panel-head, .panel-note, .panel-foot, .surface-pad, .item-row) { padding-inline: 0; }
-.settings-main :is(th, td):first-child { padding-left: 0; }
-.settings-main :is(th, td):last-child { padding-right: 0; }
 .settings .row-end .jw-field { min-width: 0; }
 .jw-textarea.material-text { min-height: 200px; padding: 8px 12px; }
-.sync-entry { padding-top: 12px; }
 .greeting { list-style: none; }
 .save-bar { position: sticky; bottom: -28px; z-index: 1; display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: -28px; padding: 12px 0 16px; background: var(--dsw-alias-bg-layer-1); }
-.table-wrap { margin-top: 12px; overflow-x: auto; border-block: 1px solid var(--jw-border-divider); }
-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-th, td { padding: 12px; text-align: left; vertical-align: top; }
-th:first-child, td:first-child { padding-left: 20px; }
-th:last-child, td:last-child { padding-right: 20px; }
-th { min-width: 112px; font-weight: 600; }
-thead th { padding-block: 8px; color: var(--dsw-alias-label-secondary); font-size: 12px; font-weight: 500; white-space: nowrap; }
-tbody tr { border-top: 1px solid var(--jw-border-divider); }
-td { min-width: 160px; max-width: 280px; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 @container page (max-width: 900px) {
   .settings { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }

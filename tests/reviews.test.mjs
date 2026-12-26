@@ -144,7 +144,7 @@ test('installed Host entry authenticates the new exact routes and reports unavai
   await apply(ctx);
   const carrier = connection.createSharedFetchHandler('/api');
   const wire = (endpoint, payload = {}) => new Request('http://127.0.0.1/api/jobWorkbench/' + endpoint, { method: 'POST', headers: { 'content-type': 'application/json', origin: 'http://127.0.0.1' }, body: JSON.stringify({ type: 'client-request', rpcId: randomUUID(), method: 'jobWorkbench/' + endpoint, payload }) });
-  for (const endpoint of ['reviews/list','reviews/generate','reviews/adopt','reviews/cancel','tasks/list','tasks/create','tasks/run','tasks/reconcile','tasks/resolve','tasks/pause','tasks/cancel','materials/list','materials/parse','materials/save','materials/fact','materials/withdraw','boss/list','boss/open','boss/read','boss/select','today/list','today/remind','conversations/generate','conversations/syncDrafts','conversations/edit','conversations/send','conversations/skip','conversations/cancelDrafting','online/list','online/prepare','online/run','online/source','online/mapping','online/savePreferences','online/configure','online/catalog','online/inspect','online/decide','online/recompare','online/reconcile','online/resolveUnknown','online/stop']) {
+  for (const endpoint of ['reviews/list','reviews/generate','reviews/adopt','reviews/cancel','tasks/list','tasks/create','tasks/run','tasks/reconcile','tasks/resolve','tasks/pause','tasks/cancel','materials/list','materials/parse','materials/save','materials/fact','materials/withdraw','boss/list','boss/open','boss/read','boss/select','today/list','today/remind','conversations/generate','conversations/syncDrafts','conversations/edit','conversations/send','conversations/skip','conversations/cancelDrafting','online/latest','online/inspect']) {
     assert.equal((await carrier.fetch(wire(endpoint), { principal: { kind: 'api' } })).status, 403);
   }
   for (const endpoint of ['reviews/list','tasks/list','materials/list','boss/list','today/list']) assert.equal((await (await carrier.fetch(wire(endpoint), owner)).json()).result.ok, true);
@@ -152,5 +152,4 @@ test('installed Host entry authenticates the new exact routes and reports unavai
   assert.equal(result.result.value.status, 'failed'); assert.equal(result.result.value.model, null);
   assert.equal(coreDispatches, 0);
   assert.equal((await carrier.fetch(new Request('http://127.0.0.1/api/jobWorkbench/controlled?id=' + randomUUID() + '&index=0'), { principal: { kind: 'api' } })).status, 403);
-  assert.equal((await carrier.fetch(new Request('http://127.0.0.1/api/jobWorkbench/online-fixture'), { principal: { kind: 'api' } })).status,403);
 });

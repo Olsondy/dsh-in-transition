@@ -2,11 +2,12 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 
-export const principleScenarios = Object.freeze({ screening: '岗位筛选与解读', opening: '首次沟通开场白', reply: '收件箱多轮回复', review: '面试复盘分析', resume: '在线简历映射与同步辅助' });
+export const principleScenarios = Object.freeze({ screening: '岗位筛选与解读', opening: '首次沟通开场白', reply: '收件箱多轮回复', review: '面试复盘分析' });
 export const aiPreferencesSchema = z.object({
   tone: z.enum(['natural', 'direct', 'formal']).default('natural'),
   openingLength: z.enum(['short', 'standard']).default('short'),
-  supplements: z.object(Object.fromEntries(Object.keys(principleScenarios).map(key => [key, z.string().trim().max(800).default('')]))).strict().prefault({}),
+  // `resume` belonged to the removed resume sync; saved rules and snapshots still carry it.
+  supplements: z.object(Object.fromEntries([...Object.keys(principleScenarios), 'resume'].map(key => [key, z.string().trim().max(800).default('')]))).strict().prefault({}),
 }).strict();
 export const defaultAiPreferences = () => aiPreferencesSchema.parse({});
 
