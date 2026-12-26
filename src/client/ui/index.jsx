@@ -97,6 +97,13 @@ export function Checkbox({ checked, onChange, disabled, label, children }) {
   return <label className="jw-checkbox"><input type="checkbox" checked={checked} disabled={disabled} aria-label={label} onChange={event => onChange(event.target.checked)} />{children && <span>{children}</span>}</label>;
 }
 
+/** Any of a few short values, such as weekdays. @param items - [value, label]. */
+export function ToggleChips({ label, items, value, onChange }) {
+  return <div className="jw-chips" role="group" aria-label={label}>
+    {items.map(([item, text]) => { const on = value.includes(item); return <button key={item} type="button" aria-pressed={on} onClick={() => onChange(on ? value.filter(other => other !== item) : [...value, item])}>{text}</button>; })}
+  </div>;
+}
+
 /** One-of-many filter with counts. Buttons, not tabs: it narrows one list and owns no panels. */
 export function SegmentedFilter({ label, items, value, onChange }) {
   return <div className="jw-segmented" role="group" aria-label={label}>

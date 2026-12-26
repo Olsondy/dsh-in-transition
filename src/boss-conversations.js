@@ -13,7 +13,7 @@ import { chosenModel, modelCatalog, modelChoiceSchema, workbenchModel } from './
 import { FACT_LENGTH, factsFor } from './personal-materials.js';
 import { snapshotPrinciples } from './workbench-principles.js';
 import { draftFits, senderUnknown } from './conversation-status.js';
-import { forBoss, scheduleDue } from './plan-schedule.js';
+import { MAX_DRAFTS, forBoss, scheduleDue } from './plan-schedule.js';
 
 const id=z.string().uuid(),revision=z.number().int().positive();
 const fail=(code,message)=>{const error=new Error(message);error.code='conversations/'+code;throw error;};
@@ -213,7 +213,7 @@ export async function openBossConversations(facility,profile,boss,materials,plan
         return !skipped&&(changed||!record.thread||!previous||!['prepared','success'].includes(previous.state)&&!(previous.state==='decision'&&previous.claims));
       }):[find(input.conversationId)];
       if(target&&!candidates.length)job.reason='BOSS 近期聊天中没有找到这个岗位的对话。';
-      const limit=Math.max(1,Math.min(20,rules.maxBatch));
+      const limit=Math.max(1,Math.min(MAX_DRAFTS,rules.maxBatch));
       for(const record of candidates.slice(0,limit)){controller.signal.throwIfAborted();try{job.rows.push(await generateRow(record.id,job,controller.signal,plan?{listed:true,replyRules:rules.replyRules}:{force:!batch&&!input.auto,say:input.text,question:input.question,draftText:input.draftText}));}catch(error){job.rows.push({conversationId:record.id,state:'failed',reason:error.code?.startsWith('conversations/')?error.message:'该行起草未完成。'});if(controller.signal.aborted||!['conversations/model-failed','conversations/model-timeout','conversations/invalid-output','conversations/unknown'].includes(error.code))throw error;}await keep();}
       job.state='finished';
     }catch(error){job.state=controller.signal.aborted?'cancelled':'failed';job.reason=controller.signal.aborted?'本批起草已停止。':'同步或起草未完成，请核对各行状态。';if(plan&&job.state==='failed'&&error.code?.startsWith('conversations/')){job.reason=error.message;job.code=error.code;}}await keep();return structuredClone(job);})();

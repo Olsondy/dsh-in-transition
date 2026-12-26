@@ -11,6 +11,12 @@
 .action-list .jw-button { flex-shrink: 0; }
 
 /* 求职计划 */
+.plan-form { display: flex; flex-direction: column; gap: 24px; max-width: 520px; }
+.plan-name { max-width: 360px; }
+.plan-times { display: flex; flex-wrap: wrap; gap: 16px 24px; }
+.plan-times .jw-field { min-width: 146px; }
+.plan-rules { display: flex; flex-direction: column; gap: 12px; padding-left: 24px; }
+.plan-rules .jw-textarea { min-height: 72px; }
 .task-record > summary { display: flex; gap: 8px; min-height: 52px; padding: 8px 20px; }
 .task-record > summary:hover { background: var(--dsw-alias-interactive-bg-hover); }
 .task-record > summary:focus-visible { outline-offset: -2px; }
