@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Button, ButtonLink, Disclosure, Icon, IconButton, Input, Select, Tag, TextArea, useDraftText } from '../ui/index.jsx';
 import { JobReply } from '../inbox/Reply.jsx';
 import { FitTags } from './JobList.jsx';
-import { actionLabel, jobSalary, outcomeLabel, receiptTone, runTone } from './model.js';
+import { jobSalary } from './model.js';
 
 const DIRECTION = { primary: '主攻方向', adjacent: '可衔接主攻', fallback: '备选方向', unrelated: '方向无关' };
 const DRAFT_STATE = { generating: '正在准备', decision: '待本人补充', failed: '未完成', cancelled: '已停止' };
@@ -48,7 +48,7 @@ function JobLinks({ jobs, title, items }) {
 }
 
 function FitReasons({ jobs, job, onImport }) {
-  const record = jobs.fitOf(job), result = record?.result, all = jobs.application.jobs, resume = record?.basis?.resume;
+  const record = jobs.fitOf(job), result = record?.result, all = jobs.application.jobs, resume = record?.basis?.resume, { resumes } = jobs;
   const siblings = all.filter(item => item.id !== job.id && item.environment === job.environment && item.accountRecordId === job.accountRecordId && item.company && item.company === job.company && !item.ended);
   const better = (record?.better || []).map(id => all.find(item => item.id === id)).filter(Boolean);
   if (!result && !record?.reason && !siblings.length && !better.length) return null;
@@ -66,7 +66,8 @@ function FitReasons({ jobs, job, onImport }) {
         ]} />
       </div>
       {resume && <p className="muted">对照：{resume.name}{resume.at && ' · ' + new Date(resume.at).toLocaleDateString()}{result.omitted ? ` · ${result.omitted} 条缺少原文依据，已略去` : ''}</p>}
-      {!resume && !record.basis.facts?.length && <div className="row-wrap"><p className="field-error">没有可读的简历正文，未比较经历。</p><Button size="sm" onClick={onImport}>导入本地简历</Button></div>}
+      {!resume && !record.basis.facts?.length && <div className="row-wrap"><p className="field-error">没有可读的简历正文，未比较经历。</p><Button size="sm" disabled={resumes.importing || !resumes.loaded} onClick={onImport}>{resumes.importing ? '正在导入…' : '导入本地简历'}</Button>
+        {resumes.error ? <p className="field-error" role="alert">{resumes.error}</p> : resumes.message && <p className="sub" role="status">{resumes.message}</p>}</div>}
       {record.stale && <p className="field-error">岗位描述已变化，请重新判断。</p>}
     </> : record?.reason && <p className="field-error">{record.reason}</p>}
     <JobLinks jobs={jobs} title="更合适的" items={better} />
@@ -137,31 +138,11 @@ function Opening({ jobs, job, chatted, replyBlock }) {
   </div>;
 }
 
-function RunReceipt({ jobs, job, run }) {
-  const target = run.targets.find(item => item.jobId === job.id);
-  return <div id={'application-' + run.id} className="stack-sm">
-    <div className="row-wrap"><Tag tone={runTone(run.state)}>{outcomeLabel(run.state)}</Tag><span className="muted num">{time(run.createdAt)}</span></div>
-    <div className="receipt-grid">{Object.entries(target.receipts).map(([kind, result]) => <div key={kind} className="receipt-cell stack-sm">
-      <strong>{actionLabel(kind)}</strong><div><Tag tone={receiptTone(result.status)}>{outcomeLabel(result.status)}</Tag></div><p className="muted">{result.reason}</p>
-    </div>)}</div>
-    <p className="sub">{run.reason}</p>
-    <div className="row-wrap">
-      {run.state === 'unknown' && <Button size="sm" onClick={() => jobs.operate('reconcile', { id: run.id })}>只读核对未知结果</Button>}
-      {['prepared', 'paused'].includes(run.state) && <Button size="sm" onClick={() => jobs.review(run.id)}>核对后继续</Button>}
-      {!['finished', 'cancelled'].includes(run.state) && <>
-        <Button size="sm" onClick={() => jobs.operate('stop', { id: run.id, cancel: false })}>暂停</Button>
-        <Button size="sm" onClick={() => jobs.operate('stop', { id: run.id, cancel: true })}>取消后续动作</Button>
-      </>}
-    </div>
-  </div>;
-}
-
 export function JobDetail({ jobs, view, inbox, onImport, onConversation, onAccount }) {
   const { job } = view, s = jobs.application, title = useRef(null);
   // In the narrow layout the list, and the row that had focus, is gone.
   useEffect(() => { if (view.opened && !title.current.closest('.island').querySelector('.island-side').offsetParent) title.current.focus(); }, [job?.id, view.opened]);
   if (!job) return <section className="island-main job-detail" aria-label="岗位详情"><p className="job-empty">{view.allJobs.length ? '此分类下没有岗位' : '读取岗位后，在这里查看判断并准备招呼语'}</p></section>;
-  const receipts = view.runs.filter(run => run.targets.some(target => target.jobId === job.id));
   // Keyed by position: scroll offset and opened sections belong to one job.
   return <section key={job.id} className="island-main job-detail" aria-label="岗位详情">
     <div><IconButton icon="back" className="island-back" label="返回岗位列表" onClick={() => jobs.select(null)} /></div>
@@ -174,10 +155,9 @@ export function JobDetail({ jobs, view, inbox, onImport, onConversation, onAccou
     <Opening jobs={jobs} job={job} chatted={inbox.forJob(job).chatted} replyBlock={<JobReply inbox={inbox} jobs={jobs} job={job} onOpen={onConversation} onAccount={onAccount} />} />
     <FitReasons jobs={jobs} job={job} onImport={onImport} />
     <div className="job-block"><Disclosure className="content-disclosure" summary="岗位描述"><p className="job-description">{job.detail?.description || '详情尚未读取'}</p></Disclosure></div>
-    {receipts.length > 0 && <div className="job-block stack"><h4>执行记录</h4>{receipts.map(run => <RunReceipt key={run.id} jobs={jobs} job={job} run={run} />)}</div>}
     <div className="job-block row-wrap">
-      <Button size="sm" disabled={s.busy} onClick={() => jobs.operate('detail', { jobId: job.id })}>重新读取岗位</Button>
-      <Button size="sm" onClick={() => jobs.operate('end', { jobId: job.id, ended: !job.ended })}>{job.ended ? '恢复此机会' : '结束此机会'}</Button>
+      <Button size="sm" disabled={view.working} onClick={() => jobs.operate('detail', { jobId: job.id })}>重新读取岗位</Button>
+      <Button size="sm" disabled={s.busy || !!jobs.opening.running || !!jobs.opening.sending} onClick={() => jobs.operate('end', { jobId: job.id, ended: !job.ended })}>{job.ended ? '恢复此机会' : '结束此机会'}</Button>
     </div>
   </section>;
 }

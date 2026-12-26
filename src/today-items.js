@@ -3,13 +3,8 @@ import { resolve } from 'node:path';
 import { z } from 'zod';
 import { bossApplicationPrerequisite } from './boss-account.js';
 
-export function projectPendingItems(tasks, materials, boss, applications = { runs: [] }, conversations = { records: [], drafts: [] }) {
+export function projectPendingItems(tasks, materials, boss, conversations = { records: [], drafts: [] }) {
   const items = [];
-  for (const run of applications.runs) {
-    const unknown=run.targets.some(target=>Object.values(target.receipts).some(item=>item.status==='unknown'));
-    if (!unknown && ['finished','cancelled','running'].includes(run.state)) continue;
-    items.push({ key:'application:'+run.id,basis:String(run.revision),kind:unknown?'unknown':'application',title:unknown?'投递结果未知，先核对原页面':'岗位批次等待本人核对与继续',description:(run.environment==='controlled'?'受控合成 · ':'BOSS · ')+run.targets.length+' 个岗位 · '+run.reason,source:'岗位批次 '+run.id.slice(0,8),tab:'jobs',anchor:'application-'+run.id,environment:run.environment,runId:run.id });
-  }
   for(const draft of conversations.drafts){
     const waiting=draft.state==='decision'||draft.state==='prepared'&&draft.claims&&draft.required.length>0;if(!waiting&&!['unknown','stale','failed'].includes(draft.state))continue;
     const record=conversations.records.find(item=>item.id===draft.conversationId);if(!record||record.ended||record.disposition?.skipped&&record.disposition.contextDigest===record.contextDigest&&draft.state!=='unknown')continue;
@@ -34,12 +29,12 @@ export function projectPendingItems(tasks, materials, boss, applications = { run
   return items;
 }
 
-export async function openTodayItems(facility, profile, tasks, materials, boss, applications, conversations) {
+export async function openTodayItems(facility, profile, tasks, materials, boss, conversations) {
   const identity = createHash('sha256').update(resolve(profile.dir)).digest('hex').slice(0, 24);
   const schema = z.object({ basis: z.string(), deferred: z.boolean(), at: z.string().datetime() }).strict();
   const domain = await facility.open({ name: 'job_workbench_today_' + identity, version: 1, tables: { reminders: { valueSchema: schema } } });
   const table = domain.table('reminders');
-  const list = () => projectPendingItems(tasks.list(), materials.list(), boss.list(), applications?.list(), conversations?.list()).map(item => ({ ...item, deferred: item.kind !== 'unknown' && table.get(item.key)?.basis === item.basis && !!table.get(item.key)?.deferred }));
+  const list = () => projectPendingItems(tasks.list(), materials.list(), boss.list(), conversations?.list()).map(item => ({ ...item, deferred: item.kind !== 'unknown' && table.get(item.key)?.basis === item.basis && !!table.get(item.key)?.deferred }));
   return {
     list,
     async remind(payload) {

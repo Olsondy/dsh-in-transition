@@ -22,7 +22,7 @@ export function FitTags({ jobs, job }) {
 }
 
 function JobRow({ jobs, view, job }) {
-  const s = jobs.application, active = job.id === view.job?.id;
+  const s = jobs.application, active = !jobs.opening.review && job.id === view.job?.id;
   return <li className={'job-row' + (active ? ' selected' : '')}>
     <div className="job-check"><Checkbox label={'选择 ' + job.title} checked={s.selected.includes(job.id)} disabled={!!job.ended || view.past} onChange={on => jobs.toggleTarget(job.id, on)} /></div>
     <button type="button" className="job-open" aria-current={active} title={view.sourceOf(job)?.salary?.status === 'not-applied' ? '平台未按薪资筛选此岗位' : undefined} onClick={() => jobs.select(job.id)}>
@@ -64,6 +64,7 @@ export function JobList({ jobs, view }) {
       <strong>已选 {s.selected.length}</strong>
       <Button size="sm" disabled={view.working || !view.targets.length} onClick={jobs.assessSelected}>判断</Button>
       <Button size="sm" disabled={view.working} onClick={() => jobs.generateOpenings([...s.selected])}>准备招呼语</Button>
+      <Button size="sm" title={view.sendable.length ? `单次最多 ${view.sendLimit} 条` : '所选岗位还没有可发送的招呼语'} disabled={view.working || !view.sendable.length} onClick={jobs.askBatch}>批量发送{view.sendable.length ? ' · ' + view.sendable.length : ''}</Button>
       <Button size="sm" variant="ghost" onClick={jobs.clearTargets}>取消选择</Button>
     </div>}
   </section>;

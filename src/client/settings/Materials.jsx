@@ -16,7 +16,7 @@ function Resumes({ materials }) {
   const { resumes } = materials, picker = useRef(null), previous = useRef(null);
   const pick = record => { previous.current = record; picker.current.click(); };
   const all = materials.uploads().sort((left, right) => right.version - left.version), latest = all.filter((item, index) => all.findIndex(other => other.id === item.id) === index), older = all.filter(item => !latest.includes(item));
-  return <Panel title="简历附件" hint={<Hint label="附件的保存与用途">PDF / DOC / DOCX，最多 10 MiB。原件保存至当前 DSH 配置，跨工作空间共享；导入不会发送到招聘平台。附件投递无需读出正文。</Hint>}
+  return <Panel title="简历附件" hint={<Hint label="附件的保存与用途">PDF / DOC / DOCX，最多 10 MiB。原件保存至当前 DSH 配置，跨工作空间共享；导入不会发送到招聘平台。</Hint>}
     aside={<><IconButton icon="refresh" label="重新载入简历与资料" onClick={() => { materials.loadResumes(); materials.load(); }} /><Button variant={latest.length ? 'outline' : 'primary'} disabled={resumes.importing || !resumes.loaded} onClick={() => pick()}>{resumes.importing ? '正在导入…' : '导入简历'}</Button></>}>
     {resumes.error ? <p className="panel-note field-error" role="alert">{resumes.error}</p> : resumes.message && <p className="panel-note" role="status">{resumes.message}</p>}
     <ul className="item-list">{latest.map(record => <ResumeRow key={record.id} materials={materials} record={record} onReplace={pick} />)}</ul>

@@ -7,7 +7,7 @@ export function readBossJobsDOM(kind) {
   const identity = text(nodes('.nav-figure .label-text')[0]);
   // Reading works in a minimized window; only outbound actions require focus.
   const foreground = document.visibilityState === 'visible';
-  const result = { foreground, identity, verification: false, jobs: [], slots: [], detail: null };
+  const result = { foreground, identity, verification: false, jobs: [], detail: null };
   if (!foreground) { result.identity = ''; return result; }
   result.verification = /安全验证|请完成验证|访问异常|行为异常/.test(document.body.innerText);
   if (result.verification || !identity) return result;
@@ -26,9 +26,6 @@ export function readBossJobsDOM(kind) {
       const tags = [...new Set(labels.filter(value => !experienceLabel(value) && !educationLabel(value)))].slice(0, 6).map(value => value.slice(0, 160));
       result.jobs.push({ platformId: new URL(url).pathname.split('/').at(-1).slice(0, -5), url, title: text(nodes('.job-name', card)[0]), company: text(company), salary: text(nodes('.job-salary, .salary', card)[0]), location: text(nodes('.company-location, .job-area', card)[0]), education, experience, tags, companyMeta: null, recruiter: null, activity: null, closed: /职位已关闭|停止招聘/.test(text(card)) });
     }
-  }
-  if (kind === 'attachments') {
-    result.slots = nodes('.resume-attachment .annex-content').slice(0, 20).map((element, ordinal) => ({ ordinal, name: text(nodes('.basis > a', element)[0]), description: text(nodes('.desc', element)[0]) })).filter(item => item.name && item.description && /\.(pdf|docx?)$/i.test(item.name));
   }
   if (kind === 'detail') {
     const url = canonical(location.href); if (!url) return result;

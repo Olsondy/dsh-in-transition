@@ -202,7 +202,7 @@ test('one hidden switch moves every page between the real account and test data'
   const replies = {
     'conversations/list': { records: [record('real'), record('test', { environment: 'controlled' })], drafts: [] },
     'today/list': [item('real', { environment: 'live' }), item('test', { environment: 'controlled' }), item('shared')],
-    'applications/list': { jobs: [], runs: [] }, 'tasks/list': [], 'plans/list': { rules: { exclusions: [], replyRules: [], greetings: [] }, plans: [] }, 'feedback/list': { records: [] }, 'materials/list': { materials: [], facts: [], reusable: [] }, 'resumes/list': { records: [] },
+    'applications/list': { jobs: [] }, 'tasks/list': [], 'plans/list': { rules: { exclusions: [], replyRules: [], greetings: [] }, plans: [] }, 'feedback/list': { records: [] }, 'materials/list': { materials: [], facts: [], reusable: [] }, 'resumes/list': { records: [] },
   };
   const calls = [], root = { querySelector: () => null }, call = async (_api, endpoint) => { calls.push(endpoint); const value = replies[endpoint.replace('jobWorkbench/', '')]; return value ? { ok: true, value } : { ok: false, error: { message: '无', code: 'none' } }; };
   const workbench = mountWorkbench(root, { connection: { rpc: { call } }, on: () => () => {} }, () => {}); t.after(() => workbench.dispose());

@@ -31,7 +31,7 @@ test('Today projects real persisted blocked/unknown tasks, links originals and n
   assert.ok(reopened.list().some(item => item.kind === 'unknown'));
 });
 
-test('Today links application unknowns and conversation decisions without inventing an execution result',()=>{
-  const applicationId=randomUUID(),conversationId=randomUUID(),draftId=randomUUID(),jobs={runs:[{id:applicationId,revision:2,state:'cancelled',environment:'controlled',reason:'Synthetic unknown',targets:[{receipts:{contact:{status:'unknown'}}}]}]},conversations={records:[{id:conversationId,environment:'controlled',ended:false,descriptor:{company:'Synthetic company'}}],drafts:[{id:draftId,revision:1,conversationId,state:'decision',at:'2026-01-01',required:['薪资'],receipt:'Synthetic pending'}]};
-  const items=projectPendingItems([],{materials:[],reusable:[]},[],jobs,conversations);assert.equal(items.length,2);assert.equal(items[0].kind,'unknown');assert.equal(items[0].runId,applicationId);assert.equal(items[0].environment,'controlled');assert.equal(items[1].draftId,draftId);assert.equal(items[1].tab,'inbox');assert.equal(conversations.drafts[0].state,'decision');conversations.records[0].ended=true;assert.equal(projectPendingItems([],{materials:[],reusable:[]},[],jobs,conversations).length,1);
+test('Today links conversation decisions without inventing an execution result',()=>{
+  const conversationId=randomUUID(),draftId=randomUUID(),conversations={records:[{id:conversationId,environment:'controlled',ended:false,descriptor:{company:'Synthetic company'}}],drafts:[{id:draftId,revision:1,conversationId,state:'decision',at:'2026-01-01',required:['薪资'],receipt:'Synthetic pending'}]};
+  const items=projectPendingItems([],{materials:[],reusable:[]},[],conversations);assert.equal(items.length,1);assert.equal(items[0].draftId,draftId);assert.equal(items[0].tab,'inbox');assert.equal(items[0].environment,'controlled');assert.equal(conversations.drafts[0].state,'decision');conversations.records[0].ended=true;assert.equal(projectPendingItems([],{materials:[],reusable:[]},[],conversations).length,0);
 });

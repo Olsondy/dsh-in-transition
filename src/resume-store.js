@@ -1,8 +1,5 @@
 import { createHash } from 'node:crypto';
 import { extname, resolve } from 'node:path';
-import { join, sep } from 'node:path';
-import { mkdtemp, writeFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { z } from 'zod';
 
 export const MAX_RESUME_BYTES = 10 * 1024 * 1024;
@@ -20,7 +17,6 @@ const mediaTypes = {
 };
 const referenceSchema = z.object({ id: uuid, version: version.refine(value => value > 0) }).strict();
 const visibleSelectionSchema = z.object({ kind: z.literal('visible-slot'), ordinal: z.number().int().nonnegative().max(19), description: z.string().min(1).max(500), catalogDigest: digest, selectionKey: digest }).strict();
-const targetSchema = z.object({ platform: label, accountId }).strict();
 const fileRefSchema = z.object({
   attachmentId: z.string().regex(/^sha256:[a-f0-9]{64}$/), name: label,
   bytes: z.number().int().positive().max(MAX_RESUME_BYTES),
@@ -35,6 +31,7 @@ const recordSchema = z.discriminatedUnion('origin', [
     mediaType: z.enum(Object.values(mediaTypes)), bytes: z.number().int().positive().max(MAX_RESUME_BYTES),
     contentDigest: z.string().regex(/^sha256:[a-f0-9]{64}$/), attachment: fileRefSchema,
   }).strict(),
+  // No longer written. Kept so a domain holding earlier references still opens.
   z.object({
     ...baseFields, origin: z.literal('platform-attachment'), platform: label, accountId,
     platformAttachmentId: label.nullable(), platformVersion: label.nullable(), selection: visibleSelectionSchema.optional(),
@@ -46,16 +43,6 @@ const importSchema = z.object({
   mediaType: z.enum(Object.values(mediaTypes)),
   data: z.string().min(1).max(4 * Math.ceil(MAX_RESUME_BYTES / 3)), sha256: digest,
 }).strict();
-const platformSchema = z.object({
-  id: uuid, expectedVersion: version, name: label, platform: label, accountId,
-  attachmentId: label, version: label, observedAt: z.string().datetime(),
-}).strict();
-const checkSchema = z.object({
-  reference: referenceSchema,
-  purpose: z.enum(['attachment-delivery', 'reply']),
-  target: targetSchema,
-}).strict();
-
 export class ResumeError extends Error {
   constructor(code, message) {
     super(message);
@@ -128,13 +115,10 @@ export async function openResumeStore(facility, profile, attachmentCapability) {
     return [...table.entries()].map(([, record]) => record).filter(record => record.id === id)
       .sort((a, b) => b.version - a.version)[0];
   }
-  function predecessor(input, origin) {
+  function predecessor(input) {
     const previous = latest(input.id);
     if ((previous?.version ?? 0) !== input.expectedVersion) fail('conflict', '简历版本已变化，请载入最新版本后明确导入新版本。');
-    if (previous && (previous.origin !== origin || origin === 'platform-attachment' &&
-      (previous.platform !== input.platform || previous.accountId !== input.accountId))) {
-      fail('source-mismatch', '同一简历标识不能更换来源或平台账号，请使用新的标识。');
-    }
+    if (previous && previous.origin !== 'workbench-upload') fail('source-mismatch', '同一简历标识不能更换来源，请使用新的标识。');
     return previous;
   }
   function enqueue(operation) {
@@ -171,13 +155,13 @@ export async function openResumeStore(facility, profile, attachmentCapability) {
   const store = {
     list() {
       available();
-      return { scope: { ...scope }, records: [...table.entries()].map(([, value]) => metadata(value))
+      return { scope: { ...scope }, records: [...table.entries()].map(([, value]) => value).filter(value => value.origin === 'workbench-upload').map(metadata)
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.version - a.version) };
     },
     async readLocalContent(reference, signal) {
       available();
       const record = find(reference);
-      if (record.origin !== 'workbench-upload') fail('local-required', '平台附件正文必须另经可见页面读取；不能从引用推断内容。');
+      if (record.origin !== 'workbench-upload') fail('local-required', '只能读取导入工作台的简历原件。');
       const chunks = [];
       let bytes = 0;
       const hash = createHash('sha256');
@@ -194,28 +178,13 @@ export async function openResumeStore(facility, profile, attachmentCapability) {
       cancelled(signal);
       return { record: metadata(record), data: Buffer.concat(chunks) };
     },
-    async withLocalFile(reference, signal, operation) {
-      const { record, data } = await store.readLocalContent(reference, signal);
-      const directory = await mkdtemp(join(tmpdir(), 'job-workbench-delivery-'));
-      try {
-        const filename = record.name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_');
-        const path = resolve(directory, filename);
-        if (!path.startsWith(resolve(directory) + sep)) fail('invalid-name', '附件临时文件名无效，未写入。');
-        await writeFile(path, data, { mode: 0o600 }); cancelled(signal);
-        return await operation(path);
-      } finally {
-        const absolute = resolve(directory), root = resolve(tmpdir()) + sep;
-        if (!absolute.startsWith(root) || !absolute.includes('job-workbench-delivery-')) throw new Error('invalid attachment temporary directory');
-        await rm(absolute, { recursive: true, force: true });
-      }
-    },
     import(payload, signal) {
       const input = parse(importSchema, payload);
       // Decode only after schema's encoded-length bound has passed.
       const { data, contentDigest } = validateUpload(input);
       return enqueue(async () => {
         cancelled(signal);
-        predecessor(input, 'workbench-upload');
+        predecessor(input);
         let attachment;
         try { attachment = await capability().saveFile({ data, name: input.name }); }
         catch (error) { attachmentFailure(error, signal); }
@@ -237,75 +206,6 @@ export async function openResumeStore(facility, profile, attachmentCapability) {
         return metadata(record);
       });
     },
-    /** Host-only: input must originate in a real foreground account observation, never Client JSON. */
-    recordPlatformAttachment(observation, signal) {
-      const input = parse(platformSchema, observation);
-      return enqueue(async () => {
-        cancelled(signal);
-        predecessor(input, 'platform-attachment');
-        if (Date.parse(input.observedAt) > Date.now()) fail('invalid', '平台附件观察时间不能晚于当前时间。');
-        const record = recordSchema.parse({
-          id: input.id, version: input.expectedVersion + 1, name: input.name,
-          origin: 'platform-attachment', platform: input.platform, accountId: input.accountId,
-          platformAttachmentId: input.attachmentId, platformVersion: input.version,
-          observedAt: input.observedAt, createdAt: new Date().toISOString(),
-          contentDigest: null, bytes: null, mediaType: null,
-        });
-        await table.put(`${record.id}:${record.version}`, record);
-        return metadata(record);
-      });
-    },
-    recordPlatformSelection(observation, signal) {
-      const input = parse(z.object({ id: uuid, expectedVersion: version, name: label, platform: label, accountId, observedAt: z.string().datetime(), selection: visibleSelectionSchema }).strict(), observation);
-      return enqueue(async () => {
-        cancelled(signal);
-        const previous = predecessor(input, 'platform-attachment');
-        if (previous?.selection?.selectionKey === input.selection.selectionKey) return metadata(previous);
-        const record = recordSchema.parse({ id: input.id, version: input.expectedVersion + 1, name: input.name, origin: 'platform-attachment', platform: input.platform, accountId: input.accountId, observedAt: input.observedAt, createdAt: new Date().toISOString(), platformAttachmentId: null, platformVersion: null, selection: input.selection, contentDigest: null, bytes: null, mediaType: null });
-        await table.put(record.id + ':' + record.version, record); return metadata(record);
-      });
-    },
-    /** Host-only resolution returns a verified reference, never a path or parsed content.
-     * A platform verifier must freshly observe the exact account/version in the visible browser.
-     */
-    async resolveAttachment(reference, target, signal, verifyPlatformAttachment) {
-      available();
-      cancelled(signal);
-      const record = find(reference);
-      const destination = parse(targetSchema, target);
-      if (record.origin === 'workbench-upload') {
-        await verify(record, signal);
-        return { reference: { id: record.id, version: record.version }, origin: record.origin,
-          attachment: structuredClone(record.attachment) };
-      }
-      if (record.platform !== destination.platform || record.accountId !== destination.accountId) {
-        fail('account-mismatch', '所选平台附件不属于目标平台账号，不能跨账号替换。');
-      }
-      if (typeof verifyPlatformAttachment !== 'function') fail('platform-observation-required', '平台附件需要在本次在线前台会话中重新核对账号、附件和版本。');
-      const observed = await verifyPlatformAttachment(structuredClone(record), signal);
-      cancelled(signal);
-      if (record.selection) {
-        if (observed?.available !== true || observed.platform !== record.platform || observed.accountId !== record.accountId || observed.selectionKey !== record.selection.selectionKey || observed.catalogDigest !== record.selection.catalogDigest) fail('platform-source-unavailable', '本次页面附件目录或所选位置已变化，请重新读取选择；未自动替换来源。');
-        return { reference: { id: record.id, version: record.version }, origin: record.origin, platform: record.platform, accountId: record.accountId, name: record.name, selection: structuredClone(record.selection) };
-      }
-      if (observed?.available !== true || observed.platform !== record.platform || observed.accountId !== record.accountId ||
-        observed.attachmentId !== record.platformAttachmentId || observed.version !== record.platformVersion) {
-        fail('platform-source-unavailable', '本次未确认所选平台附件版本可用，不能改用其他来源。');
-      }
-      return { reference: { id: record.id, version: record.version }, origin: record.origin,
-        platform: record.platform, accountId: record.accountId,
-        attachmentId: record.platformAttachmentId, version: record.platformVersion };
-    },
-    async check(payload, signal, verifyPlatformAttachment) {
-      available();
-      cancelled(signal);
-      const input = parse(checkSchema, payload);
-      find(input.reference);
-      if (input.purpose === 'reply') fail('facts-required', '辅助回复需要独立的已确认个人事实，不能把附件存在视为内容已确认。');
-      await store.resolveAttachment(input.reference, input.target, signal, verifyPlatformAttachment);
-      return { reference: input.reference, purpose: input.purpose, target: input.target,
-        ready: true, checkedAt: new Date().toISOString() };
-    },
     close() {
       if (!closePromise) {
         closing = true;
@@ -318,7 +218,7 @@ export async function openResumeStore(facility, profile, attachmentCapability) {
 }
 
 /** The main Host owns authenticated exact routes, envelope validation and request byte limits. */
-export function resumesHandler(store, verifyPlatformAttachment) {
+export function resumesHandler(store) {
   return async (endpoint, payload, signal, peer) => {
     const failure = (code, message) => ({ ok: false, error: { code, message, details: {} } });
     if (peer?.principal?.kind !== 'owner') return failure('resumes/forbidden', '只有此 DSH 环境的本人可以访问简历附件。');
@@ -326,7 +226,6 @@ export function resumesHandler(store, verifyPlatformAttachment) {
       cancelled(signal);
       if (endpoint === 'resumes/list') return { ok: true, value: store.list() };
       if (endpoint === 'resumes/import') return { ok: true, value: await store.import(payload, signal) };
-      if (endpoint === 'resumes/check') return { ok: true, value: await store.check(payload, signal, verifyPlatformAttachment) };
       return failure('resumes/not-found', '简历操作不存在。');
     } catch (error) {
       if (error instanceof ResumeError) return failure(error.code, error.message);

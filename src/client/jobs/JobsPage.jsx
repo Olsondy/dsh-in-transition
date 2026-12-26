@@ -1,16 +1,16 @@
 import { useRef } from 'react';
-import { Banner, Button, Checkbox, Disclosure, Field, FilePicker, IconButton, PageHead, Select, Tag } from '../ui/index.jsx';
+import { Banner, Button, Field, FilePicker, IconButton, PageHead, Select, Tag } from '../ui/index.jsx';
 import { JobDetail } from './JobDetail.jsx';
 import { JobList } from './JobList.jsx';
-import { actionLabel } from './model.js';
+import { SendReview } from './SendReview.jsx';
 
-const FAULTS = [['none', '正常'], ['lost-ack', '回执丢失'], ['lost-ack-no-save', '未保存且回执丢失'], ['failure', '动作失败'], ['account-change', '账号变化']];
-const resumeLabel = item => `${item.origin === 'workbench-upload' ? '工作台' : 'BOSS 账号'} · ${item.name} · v${item.version}`;
+const FAULTS = [['none', '正常'], ['account-change', '账号变化']];
 
 function Progress({ jobs }) {
   const { fit, opening, application } = jobs;
   if (fit.running) return <><span className="sub" role="status">正在逐个判断岗位</span><Button onClick={jobs.cancelAssess}>停止判断</Button></>;
   if (opening.running) return <><span className="sub" role="status">正在准备招呼语</span><Button onClick={jobs.cancelOpenings}>停止</Button></>;
+  if (opening.batch) return <><span className="sub" role="status">{opening.batch.stopping ? '发完当前这条后停止' : `正在发送 ${opening.batch.done + 1} / ${opening.batch.total}，请保持 Ego 页面可见`}</span><Button disabled={opening.batch.stopping} onClick={jobs.stopBatch}>停止发送</Button></>;
   if (opening.sending) return <span className="sub" role="status">正在 Ego 中发送，请保持页面可见</span>;
   return application.busy && <span className="sub" role="status">正在处理，请保持 Ego 页面可见</span>;
 }
@@ -23,60 +23,25 @@ function Head({ jobs, view, onSettings }) {
   </>}>
     <Progress jobs={jobs} />
     <IconButton icon="refresh" label="刷新记录" onClick={jobs.refresh} />
-    <Button variant={unread.length ? 'outline' : 'primary'} disabled={s.busy} onClick={() => jobs.operate('collect')}>读取 BOSS 岗位</Button>
+    <Button variant={unread.length ? 'outline' : 'primary'} disabled={view.working} onClick={() => jobs.operate('collect')}>读取 BOSS 岗位</Button>
     {unread.length > 0 && <Button variant="primary" disabled={view.working} onClick={jobs.assessUnread}>判断未看岗位 · {unread.length}</Button>}
   </PageHead>;
 }
 
-function Confirmation({ jobs, view }) {
-  const s = jobs.application, { proposal } = view, { attachment, actions } = proposal.basis;
-  const source = jobs.resumes.records.find(item => item.id === attachment?.id && item.version === attachment?.version);
-  return <div className="stack-sm" id="application-confirm">
-    <h3>确认本次具体岗位与动作</h3>
-    <p>{proposal.environment === 'controlled' ? '受控合成环境' : '真实 BOSS 招聘方'} · {proposal.targets.length} 个岗位</p>
-    <ul>{proposal.targets.map(target => { const item = s.jobs.find(value => value.id === target.jobId); return <li key={target.jobId}>{item?.company} · {item?.title} · {item?.salary}</li>; })}</ul>
-    <p>允许动作：{actions.map(actionLabel).join('、') || '仅收集，不发送'}</p>
-    <p>附件：{source ? resumeLabel(source) : attachment ? '所选附件版本未载入' : '未请求附件'}</p>
-    <Checkbox checked={s.approved} onChange={jobs.approve}>我已核对以上具体目标、动作与来源，同意本次在线执行</Checkbox>
-    <div className="row-wrap"><Button variant="primary" disabled={!s.approved || s.busy || !['prepared', 'paused'].includes(proposal.state)} onClick={() => jobs.run(proposal.id)}>确认并执行本次范围</Button></div>
-    <p className="field-error">确认后将向以上岗位执行所选动作；已发送内容无法撤回。</p>
-  </div>;
-}
-
-function BatchApply({ jobs, view, onImport }) {
-  const s = jobs.application, { resumes } = jobs;
-  return <Disclosure summary="附件与批量投递" reveal={!!view.proposal}><div className="surface surface-pad stack">
-    <div className="stack-sm">
-      <h3>本次投递 · {s.selected.length} 个岗位</h3>
-      <div className="row-wrap">{['contact', 'online', 'attachment'].map(kind => <Checkbox key={kind} checked={s.actions.includes(kind)} onChange={on => jobs.toggleAction(kind, on)}>{actionLabel(kind)}</Checkbox>)}</div>
-      <Field label="附件版本" className="field-compact"><Select aria-label="附件版本" value={s.attachment} onChange={jobs.setAttachment} options={[['', '请选择，不自动替换'], ...view.sources.map(item => [item.id + ':' + item.version, resumeLabel(item) + (item.selection ? ' · ' + item.selection.description : '')])]} /></Field>
-      <div className="row-wrap">
-        <Button disabled={resumes.importing || !resumes.loaded} onClick={onImport}>{resumes.importing ? '正在导入…' : '导入本地简历'}</Button>
-        <Button disabled={s.busy} onClick={() => jobs.operate('attachments')}>读取 BOSS 附件</Button>
-        <Button disabled={s.busy || !s.selected.length || !s.actions.length} onClick={jobs.prepare}>核对本次投递范围</Button>
-      </div>
-      {resumes.error ? <p className="field-error" role="alert">{resumes.error}</p> : resumes.message && <p className="sub" role="status">{resumes.message}</p>}
-      {s.environment === 'live' && <p className="field-error">真实 BOSS 暂不支持批量投递，请在岗位右侧逐条发送招呼语。</p>}
-    </div>
-    {view.proposal && <Confirmation jobs={jobs} view={view} />}
-  </div></Disclosure>;
-}
-
 export function JobsPage({ workbench }) {
-  const { jobs, inbox, goTab, openConversation, importForJobs } = workbench, view = jobs.sync(), file = useRef(null);
+  const { jobs, inbox, goTab, openConversation, materials } = workbench, view = jobs.sync(), { outcome, review } = jobs.opening, file = useRef(null);
   const pickFile = () => file.current.click(), openAccounts = () => goTab('settings', 'accounts');
   return <>
     <Head jobs={jobs} view={view} onSettings={openAccounts} />
     {jobs.application.error && <Banner role="alert">{jobs.application.error}</Banner>}
     {jobs.fit.message && <Banner>{jobs.fit.message}</Banner>}
+    {outcome && <Banner tone={outcome.jobId ? 'warn' : 'ok'} onClose={jobs.closeOutcome} action={outcome.jobId && <Button size="sm" onClick={() => jobs.select(outcome.jobId)}>查看岗位</Button>}>{outcome.text}</Banner>}
     <div className="surface island jobs" data-view={view.opened ? 'pane' : 'list'}>
       <JobList jobs={jobs} view={view} />
-      <JobDetail jobs={jobs} view={view} inbox={inbox} onImport={pickFile} onConversation={openConversation} onAccount={openAccounts} />
+      {review ? <SendReview jobs={jobs} view={view} />
+        : <JobDetail jobs={jobs} view={view} inbox={inbox} onImport={pickFile} onConversation={openConversation} onAccount={openAccounts} />}
     </div>
-    <div className="page-extra">
-      <BatchApply jobs={jobs} view={view} onImport={pickFile} />
-      {jobs.application.environment === 'controlled' && <Field label="受控故障"><Select aria-label="受控故障" value={jobs.application.mode} onChange={jobs.setMode} options={FAULTS} /></Field>}
-    </div>
-    <FilePicker ref={file} accept=".pdf,.doc,.docx" onPick={importForJobs} />
+    {jobs.application.environment === 'controlled' && <div className="page-extra"><Field label="受控故障"><Select aria-label="受控故障" value={jobs.application.mode} onChange={jobs.setMode} options={FAULTS} /></Field></div>}
+    <FilePicker ref={file} accept=".pdf,.doc,.docx" onPick={file => materials.importFile(file)} />
   </>;
 }

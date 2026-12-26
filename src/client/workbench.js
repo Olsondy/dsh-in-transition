@@ -58,12 +58,15 @@ export function mountWorkbench(root, ctx, publish) {
   const plans = createPlansController(base);
   const tasks = createTasksController(base);
   const interviews = createInterviewsController(base);
-  const inbox = createInboxController({ ...base, latestBoss: accounts.latest, browserReady: accounts.browserReady, loadMaterials: materials.load });
+  const inbox = createInboxController({
+    ...base, latestBoss: accounts.latest,
+    // A timed read must not take the browser between two greetings.
+    browserReady: () => accounts.browserReady() && !jobs.opening.batch, loadMaterials: materials.load,
+  });
   const jobs = createJobsController({
     ...base, isDisposed: () => disposed, latestBoss: accounts.latest, plansState: plans.state, resumesState: materials.resumes,
-    loadConversations: inbox.load, loadResumes: materials.loadResumes,
+    loadConversations: inbox.load, isChatted: job => inbox.forJob(job).chatted,
     showToast(text, tone = 'info') { view.toast = { text, tone }; },
-    revealConfirmation() { scrollTo(root.querySelector('#application-confirm')); },
   });
 
   /** An operation in progress belongs to the data it started with. */
@@ -90,11 +93,9 @@ export function mountWorkbench(root, ctx, publish) {
   return {
     view, today, accounts, materials, plans, tasks, interviews, inbox, jobs, goTab, isBusy, setTesting,
     closeToast() { view.toast = null; render(); },
-    async importForJobs(file) { const record = await materials.importFile(file); if (record) { jobs.adoptResume(record); render(); } },
     openConversation(record) { inbox.select(record.id); goTab('inbox'); showRow(record.id); },
     /** Open the original record behind a Today item. */
     openItem(item) {
-      if (item.runId) jobs.openRun(item.runId);
       if (item.conversationId) inbox.select(item.conversationId);
       if (item.materialId) materials.selectLatest(item.materialId);
       if (item.tab === 'tasks') tasks.edit({ focus: item.anchor });
