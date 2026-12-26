@@ -28,4 +28,5 @@ date: 2026-12-26
 ## 影响
 
 - 替代 ADR 0007 中「在线简历同步的来源规则」与「字段与经历条目的更新」两节，以及用途表中的在线简历同步一行；附件来源、版本与投递规则不变。
+- 以后是否重新接入填写仍待定，由 [#11](https://github.com/Olsondy/dsh-in-transition/issues/11)（BOSS）与 [#12](https://github.com/Olsondy/dsh-in-transition/issues/12)（智联）跟踪；重新接入需要新的决策记录。
 - 以前的只读记录继续可用；受控同步留下的合成任务、映射与来源不再读取。
