@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { z } from 'zod';
 import { digest } from './boss-applications.js';
 import { acquireBrowser, freeBrowser } from './browser-coordinator.js';
-import { messageTime, rowChanged } from './boss-chat-list.js';
+import { isNotice, lastSpoken, messageTime, rowChanged } from './boss-chat-list.js';
 import { bossApplicationPrerequisite } from './boss-account.js';
 import { runReplyAgent } from './reply-agent.js';
 import { checkReply, ownerOnly, withoutSentence, wordingOnly } from './reply-sources.js';
@@ -64,7 +64,7 @@ export async function openBossConversations(facility,profile,boss,materials,plan
     const current=account(record),observed=await driver(record.environment).conversation(current.session,record.descriptor,signal).catch(error=>unread(error,signal));check(observed,current);
     if(!observed.selected||digest(observed.selected.descriptor)!==digest(record.descriptor))fail('recipient','没有唯一核对到原对话对象，未采用其他同名联系人。');
     let jobUrl=null;try{const url=new URL(observed.jobUrl);if(url.origin==='https://www.zhipin.com'&&/^\/job_detail\/[A-Za-z0-9_-]+\.html$/.test(url.pathname)&&!url.search&&!url.hash)jobUrl=url.href;}catch{}
-    record.thread=observed.selected;record.preview=observed.selected.messages.at(-1)?.text||record.preview;record.previewChanged=false;record.previewOutgoing=observed.selected.messages.at(-1)?.direction==='outgoing';record.jobUrl=jobUrl;record.contextDigest=digest({descriptor:record.descriptor,messages:observed.selected.messages,jobUrl});record.ended=!!observed.selected.ended;record.observedAt=stamp();record.revision++;await queue(()=>threads.put(record.id,record));return record;
+    record.thread=observed.selected;record.preview=observed.selected.messages.at(-1)?.text||record.preview;record.previewChanged=false;record.previewOutgoing=lastSpoken(observed.selected.messages)?.direction==='outgoing';record.jobUrl=jobUrl;record.contextDigest=digest({descriptor:record.descriptor,messages:observed.selected.messages,jobUrl});record.ended=!!observed.selected.ended;record.observedAt=stamp();record.revision++;await queue(()=>threads.put(record.id,record));return record;
   };
   const latestDraft=key=>entries(drafts).filter(item=>item.conversationId===key&&draftFits(item,threads.get(key))).sort((a,b)=>b.at.localeCompare(a.at)||b.revision-a.revision)[0];
   // What the owner already wrote for recruiters: saved greetings and the resume published on this account.
@@ -204,10 +204,10 @@ export async function openBossConversations(facility,profile,boss,materials,plan
       const candidates=plan?rules.actionScope==='collect'?[]:store.list().records.filter(record=>answerable(record,input)):target?store.list().records.filter(record=>record.accountRecordId===input.accountRecordId&&record.environment===input.environment&&!['unknown','sending','generating'].includes(latestDraft(record.id)?.state)&&(record.jobUrl?record.jobUrl===target.url:record.descriptor.name===target.recruiter?.name&&sameCompany(record.descriptor.company,target.company))):batch?store.list().records.filter(record=>{
         if(record.accountRecordId!==input.accountRecordId||record.environment!==input.environment||record.ended)return false;
         const previous=latestDraft(record.id),last=record.thread?.messages.at(-1)?.text||'';
-        if(['unknown','sending','generating'].includes(previous?.state)||record.previewOutgoing)return false;
+        if(['unknown','sending','generating'].includes(previous?.state)||record.previewOutgoing||!record.thread&&isNotice(record.preview))return false;
         if(previous?.basis.listedAt&&['prepared','decision'].includes(previous.state))return false;
         const contextual=previous&&(previous.state==='success'?record.thread?.messages.at(-1)?.direction==='incoming'&&digest(record.thread.messages.filter(item=>item.direction==='incoming').at(-1))!==digest(previous.basis.messages.filter(item=>item.direction==='incoming').at(-1)):previous.contextDigest!==record.contextDigest);
-        const changed=record.previewChanged||contextual||!record.messageAt&&record.preview&&last&&!record.preview.startsWith(last)&&!last.startsWith(record.preview);
+        const changed=record.previewChanged||contextual||!record.messageAt&&!isNotice(record.preview)&&record.preview&&last&&!record.preview.startsWith(last)&&!last.startsWith(record.preview);
         if(!changed&&record.jobWithdrawn&&record.jobWithdrawn===record.contextDigest)return false;
         const skipped=record.disposition?.skipped&&!changed&&record.disposition.contextDigest===record.contextDigest;
         return !skipped&&(changed||!record.thread||!previous||!['prepared','success'].includes(previous.state)&&!(previous.state==='decision'&&previous.claims));
@@ -236,8 +236,11 @@ export async function openBossConversations(facility,profile,boss,materials,plan
       if(counts.get(digest(row.descriptor))!==1)continue;
       const key=stableId([input.environment,current.id,digest(current.observation.displayName),row.descriptor]);
       await queue(async()=>{
-        const previous=threads.get(key),time=messageTime(row.time,seenAt),outgoing=!!row.outgoing,preview=row.preview||'';
-        const news=!outgoing&&(previous?rowChanged(previous,{...row,preview},seenAt):known),previewChanged=!outgoing&&(news||!!previous?.previewChanged);
+        const previous=threads.get(key),time=messageTime(row.time,seenAt),preview=row.preview||'',notice=!row.outgoing&&isNotice(preview);
+        // A notice says nothing about whose turn it is, and must not hide a message that still waits.
+        if(notice&&previous?.previewChanged&&!isNotice(previous.preview)){await threads.put(key,{...previous,observedAt:seenAt});return;}
+        const outgoing=notice?!!previous?.previewOutgoing:!!row.outgoing;
+        const news=!notice&&!outgoing&&(previous?rowChanged(previous,{...row,preview},seenAt):known),previewChanged=!notice&&!outgoing&&(news||!!previous?.previewChanged);
         const previewSince=!previewChanged?undefined:news||!previous?.previewSince?seenAt:previous.previewSince;
         const same=previous&&previous.rowPreview===preview&&!!previous.previewChanged===previewChanged&&!!previous.previewOutgoing===outgoing&&(!previewChanged||previous.previewSince===previewSince);
         const record=schema.parse({...(previous||{thread:null,jobUrl:null,contextDigest:null,ended:false}),id:key,revision:same?previous.revision:(previous?.revision||0)+1,accountRecordId:current.id,environment:input.environment,identityDigest:digest(current.observation.displayName),descriptor:row.descriptor,preview,rowPreview:preview,previewTime:row.time||'',previewChanged,...(previewSince?{previewSince}:{}),previewOutgoing:outgoing,observedAt:seenAt});

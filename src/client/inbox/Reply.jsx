@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Button, Icon, IconButton, Select, TextArea, useDraftText } from '../ui/index.jsx';
-import { duration, hasDraft, isDone, lastIncoming, replyLog, stepLabel } from './model.js';
+import { duration, hasDraft, isDone, lastIncoming, lastSpoken, replyLog, stepLabel } from './model.js';
 
 const SEND_NOTE = '发出后无法撤回', SHORTCUTS = ['短一点', '换个说法'];
 
@@ -179,7 +179,7 @@ export function Composer({ inbox, record }) {
 export function JobReply({ inbox, jobs, job, onOpen, onAccount }) {
   const { record } = inbox.forJob(job), { state } = inbox;
   if (!record && !jobs.openingDispatched(job.id)) return null;
-  const last = record?.thread?.messages.at(-1), incoming = lastIncoming(record?.thread?.messages), reading = state.drafting?.payload?.jobId === job.id;
+  const last = lastSpoken(record?.thread?.messages), incoming = lastIncoming(record?.thread?.messages), reading = state.drafting?.payload?.jobId === job.id;
   const answered = incoming && last.direction === 'outgoing' && !['unknown', 'sending', 'generating'].includes(inbox.statusOf(record));
   return <div className="job-block stack-sm">
     <div className="between row-wrap"><h4>对方回复</h4><div className="row-wrap">

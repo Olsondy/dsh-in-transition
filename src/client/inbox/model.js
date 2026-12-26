@@ -1,6 +1,9 @@
 /** Pure conversation rules of the inbox: which filter shows a row and how it reads. */
 
+import { isNotice, lastSpoken } from '../../boss-chat-list.js';
+
 export { conversationStatus, findDraft, lastIncoming } from '../../conversation-status.js';
+export { lastSpoken };
 
 export const isDone = status => ['success', 'skipped', 'ended'].includes(status);
 export const hasDraft = status => ['prepared', 'ask'].includes(status);
@@ -63,6 +66,7 @@ export function messageLabel(record, now = new Date()) {
 export function shownMessages(record, status) {
   const messages = record.thread?.messages || [], preview = direction => [...messages, { direction, text: record.preview, time: record.previewTime || '' }];
   if (!record.preview) return messages;
-  if (status === 'waiting' && messages.at(-1)?.direction !== 'outgoing') return preview('outgoing');
+  if (isNotice(record.preview)) return messages.at(-1)?.text === record.preview ? messages : preview('system');
+  if (status === 'waiting' && lastSpoken(messages)?.direction !== 'outgoing') return preview('outgoing');
   return !messages.length || record.previewChanged ? preview('incoming') : messages;
 }

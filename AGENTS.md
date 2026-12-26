@@ -62,7 +62,7 @@
 | `src/boss-applications.js`、`src/boss-jobs-dom.js` | 岗位读取、来源记录与机会结束 |
 | `src/boss-conversations.js`、`src/boss-messages-dom.js` | 近期对话、助手起草与对话内交谈、本人决定、发送与回执 |
 | `src/conversation-status.js` | 对话适用哪份草稿、处于什么状态，收件箱与今日共用 |
-| `src/boss-chat-list.js` | 对话列表的消息时间与新消息判断 |
+| `src/boss-chat-list.js` | 对话列表的消息时间、系统提示与新消息判断 |
 | `src/reply-agent.js` | 固定默认模型快照的隔离起草 Agent、提示词与工具门禁 |
 | `src/reply-trace.js` | 一次起草的步骤、用时与思考文字 |
 | `src/reply-sources.js` | 草稿中本人信息的来源检查与逐句处理 |

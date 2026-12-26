@@ -2,11 +2,12 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import test from 'node:test';
 import { runtime } from './helpers/runtime.mjs';
-import { messageTime, rowChanged } from '../src/boss-chat-list.js';
+import { isNotice, messageTime, rowChanged } from '../src/boss-chat-list.js';
 import { acquireBrowser } from '../src/browser-coordinator.js';
 import { openBossConversations } from '../src/boss-conversations.js';
 import { openPersonalMaterials } from '../src/personal-materials.js';
 import { conversationStatus, findDraft } from '../src/conversation-status.js';
+import { shownMessages } from '../src/client/inbox/model.js';
 import { openResumeStore } from '../src/resume-store.js';
 import { projectPendingItems } from '../src/today-items.js';
 
@@ -132,4 +133,30 @@ test('a plan runs only when it is due and gives way to the owner without losing 
 
 test('a plan limited to collecting reads the list and writes nothing', async t => {
   const s = await planned(t, { actionScope: 'collect' }); s.says(0, '在吗', '11:50'); assert.equal((await s.run()).state, 'finished'); assert.deepEqual([s.bases.length, s.today()[0].status], [0, 'pending']);
+});
+
+test('lines BOSS writes itself are never taken for a message, and never hide one', async t => {
+  for (const text of ['您正在与Boss合成女士沟通', '对方已同意，您的附件简历已发送给对方', '您的附件简历 合成.pdf 已发送给Boss点击查看附件', '附件简历请求已发送', '对方已查看了您的附件简历']) assert.equal(isNotice(text), true, text);
+  for (const text of ['您正在与Boss沟通吗？我是HR', '您的附件简历我看了，方便聊聊吗', '对方已同意', '']) assert.equal(isNotice(text), false, text);
+  const s = await planned(t), notice = '对方已同意，您的附件简历已发送给对方', status = index => conversationStatus(s.of(index), s.draftOf(index));
+  const system = (index, text, time) => { s.rows[index].messages.push({ direction: 'system', text, time, failed: false }); s.rows[index].time = time; };
+
+  // A new chat that only holds a notice, and a known chat that ends with one.
+  s.rows.push({ ...s.chat(2, '您正在与Boss合成女士沟通', '11:40') }); s.rows[2].messages[0].direction = 'system'; system(0, notice, '11:41');
+  await s.run(); assert.deepEqual([s.bases, s.of(0).previewChanged, s.of(2).previewChanged, status(2)], [[], false, false, 'waiting']);
+  assert.deepEqual(s.today().map(item => item.conversationId), [s.of(0).id]); assert.equal(status(0), 'prepared');
+  assert.deepEqual(shownMessages(s.of(2), 'waiting').map(item => item.direction), ['system']); assert.deepEqual(shownMessages(s.of(0), 'prepared').map(item => item.direction), ['incoming', 'system']);
+
+  // The first real message is news, even with a text seen before; a notice after it leaves it waiting.
+  s.says(2, '你好', '12:10'); s.says(0, '你好，方便聊聊吗', '12:11'); s.later(31); await s.run();
+  assert.deepEqual([s.of(2).preview, status(2), s.bases.length], ['你好', 'pending', 1]);
+  const listed = s.draftOf(0).id; system(2, notice, '12:40'); system(0, notice, '12:41'); s.later(31); await s.run();
+  assert.deepEqual([s.of(2).preview, status(2), s.draftOf(0).id, status(0), s.bases.length], ['你好', 'pending', listed, 'prepared', 1]);
+});
+
+test('a chat the owner answered keeps waiting when it ends with a notice', async t => {
+  const s = await fixture(t); s.rows[0].messages.push({ direction: 'outgoing', text: '在的', time: '10:01', failed: false }, { direction: 'system', text: '附件简历请求已发送', time: '10:01', failed: false });
+  await s.sync(); await s.store.read({ id: s.of(0).id }); await s.sync();
+  assert.equal(conversationStatus(s.of(0)), 'waiting'); assert.deepEqual(shownMessages(s.of(0), 'waiting').map(item => item.direction), ['incoming', 'outgoing', 'system']);
+  s.bases.length = 0; s.detail = async () => { throw Error('timeout'); }; await s.batch(); assert.equal(s.bases.some(basis => basis.messages.some(item => item.text === '在的')), false);
 });
