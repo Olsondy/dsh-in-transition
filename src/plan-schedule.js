@@ -1,5 +1,8 @@
 /** When a plan may read replies. Shared by the page that keeps the time and the Host that decides. */
 
+/** Drafts one run writes at most, whatever the rules allow. */
+export const MAX_DRAFTS = 20;
+
 const clock = date => String(date.getHours()).padStart(2, '0') + ':' + String(date.getMinutes()).padStart(2, '0');
 
 /** Whether the plan is switched on and `now` lies in its window. Monday is 1. */

@@ -227,14 +227,23 @@ test('one hidden switch moves every page between the real account and test data'
 const schedule = { enabled: false, days: [1, 2, 3, 4, 5], from: '09:00', to: '19:00', everyMinutes: 30 };
 const plan = extra => ({ id: 'p', name: '看回复', revision: 2, platformReferences: [{ platform: 'BOSS 直聘' }], materialReferences: [], schedule, prerequisiteStatus: 'unknown', missingReferences: [], ...extra });
 
-test('a schedule is saved switched off, needs BOSS and a valid window, and is switched on separately', async () => {
+test('a plan is ready to start as opened, needs days and a valid window, and starts only when asked to', async () => {
   const { page, sent } = harness(createPlansController, (endpoint, payload) => endpoint === 'plans/list' ? { rules: { exclusions: [], replyRules: [] }, plans: [] } : endpoint === 'plans/save' ? { ...payload, revision: payload.expectedRevision + 1 } : {});
-  await page.load(); page.openForm(); page.editForm({ name: '看回复', useSchedule: true });
-  await page.savePlan(); assert.match(page.state.planNotice.text, /BOSS/); page.editForm({ platforms: ['BOSS 直聘'] });
+  await page.load(); page.openForm(); page.editSchedule({ days: [] }); await page.savePlan(); assert.match(page.state.planNotice.text, /一天/); page.editSchedule({ days: [1, 2, 3, 4, 5] });
   page.editSchedule({ from: '19:00', to: '09:00' }); await page.savePlan(); assert.match(page.state.planNotice.text, /晚于/); assert.deepEqual(sent('plans/save'), []);
-  page.editSchedule({ from: '09:00', to: '19:00' }); await page.savePlan(); assert.deepEqual(sent('plans/save')[0].schedule, schedule); assert.deepEqual(page.enabled(), []);
+  page.editSchedule({ from: '09:00', to: '19:00' }); await page.savePlan(); assert.deepEqual([sent('plans/save')[0].schedule, sent('plans/save')[0].platformReferences.map(item => item.platform)], [schedule, ['BOSS 直聘']]); assert.deepEqual(page.enabled(), []);
   const { id } = page.state.records[0]; await page.toggle(id); assert.deepEqual([sent('plans/save')[1].schedule.enabled, sent('plans/save')[1].expectedRevision], [true, 1]); assert.equal(page.enabled().length, 1);
-  page.openForm(id); page.editForm({ useSchedule: false }); await page.savePlan(); assert.equal('schedule' in sent('plans/save')[2], false);
+  page.openForm(id); await page.savePlan(); assert.equal(sent('plans/save')[2].schedule.enabled, true);
+  page.openForm(); await page.savePlan(true); assert.equal(sent('plans/save')[3].schedule.enabled, true); assert.ok(sent('plans/save')[3].name);
+});
+
+test('the plan form offers only what a timed run uses and keeps what it no longer shows', async () => {
+  const saved = plan({ platformReferences: [{ platform: '智联招聘' }, { platform: 'boss', accountId: 'a' }], materialReferences: [{ id: 'r', version: '1' }], overrides: { actionScope: 'confirm', maxBatch: 50, maxFollowUps: 1, exclusions: ['外包'], replyRules: [] } });
+  const { page, sent } = harness(createPlansController, (endpoint, payload) => endpoint === 'plans/list' ? { rules: { actionScope: 'confirm', maxBatch: 10, maxFollowUps: 2, exclusions: [], replyRules: [] }, plans: [saved] } : { ...payload, revision: 3 });
+  await page.load(); page.openForm('p'); const view = await component('src/client/plans/PlansPage.jsx', 'PlansPage'), html = view({ view: {}, plans: page, inbox: { state: { planRuns: {} } }, planHold: () => null });
+  assert.match(html, /保存并开启[\s\S]*只保存/); assert.doesNotMatch(html, /智联|新建计划|跟进上限|排除条件/); assert.equal(html.match(/aria-pressed="true"/g).length, 5);
+  page.editForm({ replyRules: '先问薪资\n' }); await page.savePlan(); const [request] = sent('plans/save');
+  assert.deepEqual([request.platformReferences, request.materialReferences, request.overrides], [[{ platform: 'boss', accountId: 'a' }], [{ id: 'r', version: '1' }], { actionScope: 'confirm', maxBatch: 20, maxFollowUps: 1, exclusions: ['外包'], replyRules: ['先问薪资'] }]);
 });
 
 test('a plan is due inside its window once per interval, and missed runs are not caught up', () => {
