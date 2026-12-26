@@ -25,7 +25,7 @@ export function createInboxController({ callHost, render, latestBoss, browserRea
   const working = id => state.drafting?.id === id ? state.drafting : state.queued?.id === id ? state.queued : state.drafting && state.live?.conversationId === id ? state.drafting : null;
   const statusOf = record => working(record.id) ? 'generating' : conversationStatus(record, draftOf(record.id));
   /** Opening it reads the chat: to write the first draft, or to check one a plan wrote from the list. */
-  const needsRead = record => statusOf(record) === 'pending' || !!draftOf(record.id)?.basis?.listedAt;
+  const needsRead = record => ['pending', 'unread'].includes(statusOf(record)) || !!draftOf(record.id)?.basis?.listedAt;
   const change = values => { Object.assign(state, values); render(); };
   const draftText = draft => state.edits.get(draft.id) ?? draft.text;
   const accountReady = record => record.environment !== 'live' || !!latestBoss()?.prerequisite?.ready;
