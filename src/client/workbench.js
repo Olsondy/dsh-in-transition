@@ -37,7 +37,8 @@ export function mountWorkbench(root, ctx, publish) {
   }
 
   function scrollTo(target) {
-    const scroll = root.querySelector('#main-scroll');
+    // The right side of an island scrolls on its own.
+    const scroll = target?.closest('.island-main') || root.querySelector('#main-scroll');
     // scrollIntoView also scrolls hidden flex ancestors and can displace the header.
     if (target && scroll) scroll.scrollTop += target.getBoundingClientRect().top - scroll.getBoundingClientRect().top - 16;
   }
@@ -62,8 +63,6 @@ export function mountWorkbench(root, ctx, publish) {
     ...base, isDisposed: () => disposed, latestBoss: accounts.latest, plansState: plans.state, resumesState: materials.resumes,
     loadConversations: inbox.load, loadResumes: materials.loadResumes,
     showToast(text, tone = 'info') { view.toast = { text, tone }; },
-    // In the single-column layout the detail sits below the list.
-    revealDetail() { const detail = root.querySelector('.job-detail'), list = root.querySelector('.jobs-pane'); if (detail && detail.offsetTop > list.offsetTop) scrollTo(detail); },
     revealConfirmation() { scrollTo(root.querySelector('#application-confirm')); },
   });
 

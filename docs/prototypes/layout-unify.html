@@ -1,0 +1,926 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-layout="island">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>工作台布局统一原型</title>
+<style>
+/* 颜色、圆角与阴影取自 DSH 主题 */
+:root {
+  color-scheme: light;
+  --dsw-alias-bg-base: #fff;
+  --dsw-alias-bg-layer-1: #fff;
+  --dsw-alias-bg-layer-3: #fff;
+  --dsw-alias-bg-module-platform: #f5f6f7;
+  --dsw-alias-border-l2: #0000001a;
+  --dsw-alias-border-l3: #0000001f;
+  --dsw-alias-border-l4: #00000029;
+  --dsw-alias-brand-primary: #0f1115;
+  --dsw-alias-button-info-fill: #4176e6;
+  --dsw-alias-button-info-hover: #7aaaff;
+  --dsw-alias-button-primary-dimmed: #ebeef2;
+  --dsw-alias-button-primary-fill: #0f1115;
+  --dsw-alias-button-primary-hover: #43454a;
+  --dsw-alias-interactive-bg-active: #2631481a;
+  --dsw-alias-interactive-bg-hover: #2631480f;
+  --dsw-alias-label-primary: #0f1115;
+  --dsw-alias-label-primary-foreground: #fff;
+  --dsw-alias-label-secondary: #61666b;
+  --dsw-alias-label-tertiary: #81858c;
+  --dsw-alias-state-business-primary: #4176e6;
+  --dsw-alias-state-error-primary: #ec1313;
+  --dsw-alias-state-success-primary: #22c55e;
+  --dsw-alias-state-warn-primary: #f59e0b;
+  --dsw-elevation-panel: 0 0 0 .5px #00000029, 0 3px 8px 0 #00000008, 0 0 16px 0 #00000005;
+  --dsw-elevation-soft: 0 0 0 .5px #00000029, 0 4px 16px 0 #00000008, 0 0 24px 0 #00000008;
+  --dsw-radius-lg: 16px;
+  --dsw-radius-md: 12px;
+  --dsw-radius-panel: 28px;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --dsw-alias-bg-base: #151517;
+  --dsw-alias-bg-layer-1: #232324;
+  --dsw-alias-bg-layer-3: #353638;
+  --dsw-alias-bg-module-platform: #353638;
+  --dsw-alias-border-l2: #ffffff1f;
+  --dsw-alias-border-l3: #ffffff29;
+  --dsw-alias-border-l4: #fff3;
+  --dsw-alias-brand-primary: #f9fafb;
+  --dsw-alias-button-info-fill: #7aaaff;
+  --dsw-alias-button-info-hover: #4176e6;
+  --dsw-alias-button-primary-dimmed: #43454a;
+  --dsw-alias-button-primary-fill: #f9fafb;
+  --dsw-alias-button-primary-hover: #ebeef2;
+  --dsw-alias-interactive-bg-active: #ffffff24;
+  --dsw-alias-interactive-bg-hover: #ffffff14;
+  --dsw-alias-label-primary: #f9fafb;
+  --dsw-alias-label-primary-foreground: #0f1115;
+  --dsw-alias-label-secondary: #cfd3d6;
+  --dsw-alias-label-tertiary: #adb2b8;
+  --dsw-alias-state-business-primary: #7aaaff;
+  --dsw-alias-state-error-primary: #f25a5a;
+  --dsw-alias-state-success-primary: #22c55e;
+  --dsw-alias-state-warn-primary: #f59e0b;
+  --dsw-elevation-panel: 0 0 0 .5px #ffffff29, 0 3px 8px 0 #00000008, 0 0 16px 0 #00000005;
+  --dsw-elevation-soft: 0 0 0 .5px #ffffff29, 0 4px 16px 0 #00000008, 0 0 24px 0 #00000008;
+  --dsw-radius-lg: 16px;
+  --dsw-radius-md: 12px;
+  --dsw-radius-panel: 28px;
+}
+
+/* 以下为工作台 0.10.1 的现有样式，原样带入 */
+/* Theme bridge, text defaults, shell and layout helpers. Colours, radii and shadows come from the host theme only. */
+.jw-host {
+  display: block; height: 100%; min-width: 0; min-height: 0;
+  color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-base);
+  font: 14px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --jw-warn-ink: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 55%, var(--dsw-alias-label-primary));
+  --jw-success-ink: color-mix(in srgb, var(--dsw-alias-state-success-primary) 55%, var(--dsw-alias-label-primary));
+  --jw-error-ink: color-mix(in srgb, var(--dsw-alias-state-error-primary) 55%, var(--dsw-alias-label-primary));
+  --jw-canvas-bg: color-mix(in srgb, var(--dsw-alias-label-primary) 2.6%, var(--dsw-alias-bg-base));
+  --jw-inset-bg: color-mix(in srgb, var(--dsw-alias-label-primary) 4%, var(--dsw-alias-bg-layer-1));
+  --jw-selected-bg: color-mix(in srgb, var(--dsw-alias-brand-primary) 7%, var(--dsw-alias-bg-layer-1));
+  --jw-side-bg: color-mix(in srgb, var(--dsw-alias-label-primary) 3.3%, var(--dsw-alias-bg-layer-1));
+  --jw-mine-bg: var(--dsw-alias-button-primary-dimmed);
+  --jw-row-hover: color-mix(in srgb, var(--dsw-alias-interactive-bg-hover) 60%, transparent);
+  --jw-row-selected: color-mix(in srgb, var(--dsw-alias-interactive-bg-active) 75%, transparent);
+  --jw-border-divider: color-mix(in srgb, var(--dsw-alias-label-primary) 9%, var(--dsw-alias-bg-layer-1));
+  --jw-r-surface: var(--dsw-radius-lg, 16px);
+  --jw-r-row: var(--dsw-radius-md, 12px);
+  --jw-r-control: 6px;
+  --jw-r-pill: 999px;
+}
+*, *::before, *::after { box-sizing: border-box; }
+::selection { background: var(--dsw-alias-brand-primary); color: var(--dsw-alias-bg-base); }
+button, input, select, textarea { font: inherit; color: inherit; accent-color: var(--dsw-alias-brand-primary); caret-color: var(--dsw-alias-brand-primary); }
+button { cursor: pointer; transition: background 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out, opacity 150ms ease-out; }
+button:disabled, input:disabled, textarea:disabled { cursor: not-allowed; }
+:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
+svg { flex-shrink: 0; display: inline-block; vertical-align: middle; }
+h1, h2, h3, h4, p, ul, dl, dd, pre, blockquote, fieldset { margin: 0; padding: 0; }
+h3, h4 { font-size: 14px; font-weight: 600; }
+strong { font-weight: 600; }
+fieldset { min-width: 0; border: 0; }
+legend { padding: 0 0 4px; font-size: 12px; color: var(--dsw-alias-label-secondary); }
+summary { cursor: pointer; }
+.jw-scroll a { color: var(--dsw-alias-brand-primary); text-underline-offset: 3px; }
+
+.num { font-variant-numeric: tabular-nums; }
+.sub { color: var(--dsw-alias-label-secondary); font-size: 13px; overflow-wrap: anywhere; }
+.muted { color: var(--dsw-alias-label-secondary); font-size: 12px; overflow-wrap: anywhere; }
+.field-error { color: var(--jw-warn-ink); font-size: 13px; overflow-wrap: anywhere; }
+.prewrap { white-space: pre-wrap; }
+.source-text { max-height: 280px; overflow: auto; padding: 12px; border-radius: var(--jw-r-control); background: var(--jw-inset-bg); font: inherit; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+.jw-v2-mount { display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden; }
+.jw-header { flex-shrink: 0; padding: 12px 28px 0; background: var(--dsw-alias-bg-layer-1); }
+.jw-header-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; min-height: 32px; }
+.jw-brand { display: flex; align-items: center; gap: 8px; }
+.jw-brand h1 { font-size: 14px; font-weight: 650; }
+.jw-status-group { display: flex; flex-wrap: wrap; gap: 4px; }
+.jw-status { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; padding: 2px 8px; border: 0; border-radius: var(--jw-r-control); background: transparent; font-size: 13px; }
+.jw-status:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.jw-status:last-child { margin-right: -8px; }
+.dot { flex-shrink: 0; width: 7px; height: 7px; border-radius: 50%; background: var(--dsw-alias-label-secondary); }
+.dot.ok { background: var(--dsw-alias-state-success-primary); }
+.dot.warn { background: var(--dsw-alias-state-warn-primary); }
+
+.jw-tabs { display: flex; gap: 4px; min-height: 42px; margin: 4px -12px 0; overflow-x: auto; scrollbar-width: none; }
+.jw-tab { display: inline-flex; flex-shrink: 0; align-items: center; gap: 8px; padding: 8px 12px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--dsw-alias-label-secondary); font-size: 13px; font-weight: 500; }
+.jw-tab:hover { color: var(--dsw-alias-label-primary); }
+.jw-tab:focus-visible { outline-offset: -3px; }
+.jw-tab[aria-selected="true"] { border-bottom-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-label-primary); font-weight: 600; }
+.jw-tab-count { padding: 0 6px; border-radius: var(--jw-r-pill); background: var(--jw-selected-bg); color: var(--dsw-alias-brand-primary); font-size: 12px; line-height: 18px; font-variant-numeric: tabular-nums; }
+
+.jw-scroll { flex: 1; min-height: 0; overflow: auto; padding: 20px 28px 40px; background: var(--jw-canvas-bg); container: page / inline-size; scrollbar-gutter: stable; scrollbar-color: var(--dsw-alias-border-l2) transparent; }
+.jw-container { max-width: 1380px; margin: 0 auto; }
+.jw-container > * { min-width: 0; }
+
+.surface { min-width: 0; border-radius: var(--jw-r-surface); background: var(--dsw-alias-bg-layer-1); box-shadow: var(--dsw-elevation-panel); overflow: hidden; }
+.surface-pad { min-width: 0; padding: 16px 20px 20px; }
+.row-wrap { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.row-wrap.tight { gap: 4px; }
+.row-end { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 12px; }
+.between { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.stack-sm, .stack, .stack-lg { display: flex; flex-direction: column; min-width: 0; }
+.stack-sm { gap: 8px; }
+.stack { gap: 16px; }
+.stack-lg { gap: 20px; }
+.stack-sm > *, .stack > *, .stack-lg > * { min-width: 0; }
+
+@media (max-width: 960px) {
+  .jw-header { padding: 8px 16px 0; }
+  .jw-status-group { margin-left: -8px; }
+  .jw-scroll { padding: 16px 16px 32px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Shared controls. Type 12/13/14/17, spacing 4/8/12/16/20/24, radii 6/12/16/pill. */
+.jw-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  box-sizing: border-box; min-height: 32px; padding: 4px 12px;
+  border: 1px solid transparent; border-radius: var(--jw-r-control);
+  background: transparent; color: var(--dsw-alias-label-primary);
+  font-size: 13px; font-weight: 500; line-height: 20px; text-decoration: none; cursor: pointer;
+}
+.jw-button.icon { width: 32px; padding: 0; color: var(--dsw-alias-label-secondary); }
+.jw-button.icon.sm { width: 28px; }
+.jw-button.sm { min-height: 28px; padding: 2px 8px; font-size: 12px; }
+.jw-button:disabled { cursor: not-allowed; opacity: .4; }
+.jw-button.primary { background: var(--dsw-alias-button-primary-fill); color: var(--dsw-alias-label-primary-foreground); }
+.jw-button.primary:hover:not(:disabled) { background: var(--dsw-alias-button-primary-hover); }
+.jw-button.outline { border-color: var(--dsw-alias-border-l3); }
+.jw-button.soft { border-color: transparent; background: var(--dsw-alias-bg-module-platform); }
+.jw-button.raised { border-color: transparent; background: var(--dsw-alias-bg-layer-1); box-shadow: var(--dsw-elevation-panel); }
+.jw-button.outline:hover:not(:disabled), .jw-button.ghost:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); }
+.jw-button.outline:active:not(:disabled), .jw-button.ghost:active:not(:disabled), .jw-button[aria-expanded="true"] { background: var(--dsw-alias-interactive-bg-active); }
+.jw-button.link { min-height: 0; padding: 0; border: 0; color: var(--dsw-alias-brand-primary); text-align: left; }
+.jw-button.link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.jw-scroll a.jw-button { color: var(--dsw-alias-label-primary); }
+
+.jw-tag {
+  display: inline-flex; align-items: center; padding: 1px 8px; border-radius: var(--jw-r-pill);
+  font-size: 12px; font-weight: 500; line-height: 18px; white-space: nowrap;
+}
+.jw-tag[data-tone="neutral"] { background: var(--dsw-alias-bg-module-platform); color: var(--dsw-alias-label-secondary); }
+.jw-tag[data-tone="success"] { background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 10%, transparent); color: var(--jw-success-ink); }
+.jw-tag[data-tone="info"] { background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 10%, transparent); color: var(--dsw-alias-state-business-primary); }
+.jw-tag[data-tone="warning"] { background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 12%, transparent); color: var(--jw-warn-ink); }
+.jw-tag[data-tone="danger"] { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, transparent); color: var(--jw-error-ink); }
+
+.jw-control {
+  box-sizing: border-box; min-width: 0; max-width: 100%; height: 32px; padding: 0 8px;
+  border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--jw-r-control);
+  background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font-size: 13px;
+}
+.jw-control::placeholder { color: var(--dsw-alias-label-tertiary); }
+.jw-control:focus-visible { outline: none; border-color: var(--dsw-alias-state-business-primary); box-shadow: 0 0 0 1px var(--dsw-alias-state-business-primary); }
+.jw-control[readonly] { background: var(--jw-inset-bg); }
+.jw-control:disabled { opacity: .55; }
+.jw-textarea { width: 100%; height: auto; min-height: 34px; max-height: 420px; field-sizing: content; padding: 4px 8px; font-size: 14px; line-height: 1.7; resize: vertical; }
+
+@supports (field-sizing: content) { .jw-textarea { resize: none; } }
+
+.jw-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 12px; color: var(--dsw-alias-label-secondary); }
+.jw-checkbox { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; line-height: 20px; cursor: pointer; }
+.jw-checkbox input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--dsw-alias-brand-primary); cursor: inherit; }
+.jw-checkbox:has(input:disabled) { cursor: not-allowed; opacity: .5; }
+
+.jw-segmented { display: flex; gap: 2px; padding: 2px; overflow-x: auto; border-radius: 8px; background: var(--dsw-alias-bg-module-platform); scrollbar-width: none; }
+.jw-segmented button {
+  flex: 1 0 auto; min-height: 28px; padding: 2px 8px; border: 1px solid transparent; border-radius: var(--jw-r-control);
+  background: transparent; color: var(--dsw-alias-label-secondary); font-size: 13px; line-height: 20px;
+}
+.jw-segmented button:hover { color: var(--dsw-alias-label-primary); }
+.jw-segmented button:focus-visible { outline-offset: -2px; }
+.jw-segmented button[aria-pressed="true"] { border-color: var(--dsw-alias-border-l3); background: var(--dsw-alias-bg-layer-3); color: var(--dsw-alias-label-primary); font-weight: 600; }
+.jw-segmented .num { margin-left: 4px; font-size: 12px; font-weight: 400; }
+@media (pointer: coarse) { .jw-control { font-size: 16px; } }
+.stack > .jw-button, .stack-sm > .jw-button, .stack > .jw-checkbox, .stack-sm > .jw-checkbox, .stack > .jw-select { align-self: flex-start; }
+
+.jw-select { display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; cursor: pointer; }
+.jw-select > span, .jw-menu [role="option"] > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jw-select > svg { color: var(--dsw-alias-label-tertiary); }
+.jw-select:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); }
+.jw-select[aria-expanded="true"] { border-color: var(--dsw-alias-state-business-primary); }
+.jw-select.quiet { flex: 0 1 auto; min-width: 0; height: 28px; gap: 4px; padding: 0 6px; border-color: transparent; background: transparent; color: var(--dsw-alias-label-secondary); font-size: 13px; }
+.jw-select.quiet:hover:not(:disabled), .jw-select.quiet[aria-expanded="true"] { border-color: transparent; background: var(--dsw-alias-interactive-bg-hover); }
+.jw-menu-group { padding: 8px 8px 4px; color: var(--dsw-alias-label-secondary); font-size: 12px; }
+.jw-menu {
+  position: fixed; inset: auto; box-sizing: border-box; max-width: min(420px, calc(100vw - 24px)); margin: 0; padding: 4px; overflow-y: auto;
+  border: 1px solid var(--dsw-alias-border-l3); border-radius: var(--jw-r-row); background: var(--dsw-alias-bg-layer-3); color: var(--dsw-alias-label-primary);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 12%); scrollbar-color: var(--dsw-alias-border-l3) transparent;
+}
+.jw-menu [role="option"] { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; padding: 4px 8px; border-radius: var(--jw-r-control); font-size: 13px; line-height: 20px; cursor: pointer; }
+.jw-menu [role="option"].active { background: var(--dsw-alias-interactive-bg-hover); }
+.jw-menu [role="option"][aria-selected="true"] { font-weight: 600; }
+
+.jw-hint { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--jw-r-control); background: transparent; color: var(--dsw-alias-label-tertiary); }
+.jw-hint:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+.jw-hint-box {
+  position: fixed; inset: auto; width: max-content; max-width: min(320px, calc(100vw - 24px)); margin: 0; padding: 8px 12px; border: 1px solid var(--dsw-alias-border-l3); border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-3); color: var(--dsw-alias-label-primary); font-size: 13px; font-weight: 400; line-height: 1.6; text-align: left; overflow-wrap: anywhere; box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+}
+
+.jw-toast { position: fixed; bottom: 24px; left: 50%; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 8px 16px; border-radius: 8px; translate: -50% 0; background: var(--dsw-alias-button-primary-fill); color: var(--dsw-alias-label-primary-foreground); font-size: 13px; box-shadow: 0 8px 24px rgb(0 0 0 / 18%); }
+.jw-toast button { padding: 0; border: 0; background: transparent; text-decoration: underline; text-underline-offset: 3px; }
+.jw-toast button:focus-visible { outline-color: currentColor; }
+
+.page-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 20px; min-height: 32px; margin-bottom: 16px; }
+.page-title { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; min-width: 0; }
+.page-title h2 { font-size: 17px; font-weight: 650; letter-spacing: -.015em; line-height: 1.35; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; min-height: 52px; padding: 12px 20px 8px; }
+.panel-head > .row-wrap:first-child { gap: 4px; }
+.panel-note { padding: 12px 20px 0; font-size: 13px; }
+.panel-foot { padding: 4px 20px 8px; }
+.panel-foot .item-row { padding-inline: 0; }
+.panel-tools { padding: 12px 20px; }
+.panel-tools .jw-segmented { width: fit-content; max-width: 100%; }
+
+.item-list { list-style: none; }
+.item-row { display: flex; align-items: center; gap: 16px; padding: 12px 20px; }
+.surface.item-list { padding: 4px; }
+.surface.item-list > .item-row { padding: 10px 16px; }
+.empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 40px 20px; color: var(--dsw-alias-label-secondary); text-align: center; }
+.field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+.field-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.field-wide { grid-column: 1 / -1; }
+.field-compact { max-width: 440px; }
+.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 20px; font-size: 13px; }
+.facts dt { color: var(--dsw-alias-label-secondary); }
+.facts dd { overflow-wrap: anywhere; }
+
+summary { display: inline-flex; align-items: center; gap: 4px; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary > svg { margin-left: -3px; color: var(--dsw-alias-label-tertiary); transform: rotate(-90deg); transition: transform 150ms ease-out; }
+details[open] > summary > svg { transform: none; }
+.content-disclosure { min-width: 0; }
+.content-disclosure > summary { width: fit-content; min-height: 28px; padding: 4px 0; color: var(--dsw-alias-label-secondary); font-size: 13px; line-height: 20px; }
+.content-disclosure > summary:hover, .content-disclosure[open] > summary { color: var(--dsw-alias-label-primary); }
+.content-disclosure > :not(summary) { margin-top: 8px; }
+.page-extra { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: 12px; }
+.page-extra > details[open] { flex: 1 1 100%; }
+.page-extra > details > summary { width: fit-content; min-height: 28px; padding: 4px 0; color: var(--dsw-alias-label-secondary); font-size: 13px; line-height: 20px; }
+.page-extra > details > .surface { margin-top: 8px; }
+
+.banner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; min-height: 48px; margin-bottom: 16px; padding: 8px 12px 8px 16px; border-radius: var(--jw-r-surface); background: var(--dsw-alias-bg-layer-1); box-shadow: var(--dsw-elevation-panel); font-size: 13px; }
+.banner-main { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; overflow-wrap: anywhere; }
+.banner.warn .dot { background: var(--dsw-alias-state-warn-primary); }
+.banner.info .dot { background: var(--dsw-alias-brand-primary); }
+.banner.ok .dot { background: var(--dsw-alias-state-success-primary); }
+
+@container page (max-width: 600px) {
+  .item-row { gap: 12px; padding-inline: 16px; }
+  .item-row:has(> .row-wrap) { flex-wrap: wrap; }
+  .item-row:has(> .row-wrap) > .grow { flex-basis: 100%; }
+  .item-row > .row-wrap { margin-left: auto; }
+  .surface-pad { padding-inline: 16px; }
+  .panel-head, .panel-tools { padding-inline: 16px; }
+  .panel-note { padding-inline: 16px; }
+  .field-grid, .field-grid.three { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* 岗位与投递：左列选岗位，右列做决定；两列各自滚动，窄容器改为单列 */
+.page-jobs { container:jobs / size; padding-bottom:20px; }
+.jobs-split { display:grid; grid-template-columns:minmax(320px,5fr) minmax(0,8fr); gap:16px; height:max(460px, calc(100cqh - 100px)); }
+.jobs-split > * { min-width:0; min-height:0; overflow-wrap:anywhere; }
+.jobs-pane { display:flex; flex-direction:column; }
+.jobs-tools { display:flex; flex-direction:column; gap:12px; padding:12px 16px; }
+.job-search { display:flex; gap:8px; }
+.job-search .jw-control { flex:1; }
+.job-filter-fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.job-list { flex:1; min-height:0; overflow:auto; margin:0; padding:0 8px 8px; list-style:none; scrollbar-color:var(--dsw-alias-border-l2) transparent; }
+.job-row { display:flex; border-radius:var(--jw-r-row); }
+.job-row + .job-row { margin-top:2px; }
+.job-row:hover { background:var(--jw-row-hover); }
+.job-row.selected { background:var(--jw-row-selected); }
+.job-check { flex:none; padding:14px 4px 12px 8px; }
+.job-inline { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--dsw-alias-label-secondary); white-space:nowrap; }
+.job-inline .jw-control { flex:1; }
+.job-inline .jw-select, .job-greeting-select { flex:none; max-width:240px; }
+.job-open { flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; padding:12px 16px 12px 8px; border:0; background:transparent; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+.job-open:focus-visible { outline-offset:-2px; }
+.job-line { display:flex; align-items:baseline; justify-content:space-between; gap:12px; }
+.job-line > :first-child { min-width:0; }
+.job-line .job-salary { flex:none; }
+.job-row .job-line strong { font-size:14px; font-weight:600; line-height:1.4; }
+.job-sub { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; color:var(--dsw-alias-label-secondary); }
+.job-badges { display:flex; flex-wrap:wrap; gap:4px; }
+.job-badges:empty { display:none; }
+.job-empty { padding:32px 20px; color:var(--dsw-alias-label-secondary); text-align:center; }
+.job-bulk { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:12px 16px; }
+.job-bulk strong { margin-right:auto; font-size:13px; }
+.job-detail { overflow:auto; scrollbar-color:var(--dsw-alias-border-l2) transparent; }
+.job-detail-head { padding:20px 24px 16px; }
+.job-detail .job-detail-head h3 { margin:0; font-size:17px; font-weight:650; letter-spacing:-.015em; line-height:1.35; }
+.job-detail-head .job-salary { font-size:17px; }
+.job-salary { color:var(--dsw-alias-brand-primary); font-size:13px; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.receipt-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:8px; }
+.receipt-cell { padding:12px; border-radius:var(--jw-r-control); background:var(--jw-inset-bg); }
+#application-confirm { margin-top:20px; }
+#application-confirm ul { padding-left:20px; }
+.job-block { padding:10px 24px; }
+.job-block h4 { margin:0; font-size:14px; font-weight:600; }
+.job-decision { position:sticky; top:0; z-index:1; display:flex; flex-direction:column; gap:12px; padding-block:12px; background:var(--dsw-alias-bg-layer-1); }
+.job-confirm { padding:12px 16px; border-radius:8px; background:var(--jw-inset-bg); }
+.job-confirm p { margin:0 0 8px; }
+.job-verdict { max-width:68ch; }
+.job-verdict p { margin:0; }
+.job-verdict .sub { margin-top:4px; }
+.job-compare { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:20px 24px; }
+.job-compare ul { margin:8px 0 0; padding-left:16px; }
+.job-compare li + li { margin-top:8px; }
+.job-compare .sub { margin:4px 0 0; }
+.job-description { max-width:68ch; white-space:pre-wrap; }
+@container jobs (max-width: 840px) {
+  .jobs-split { grid-template-columns:minmax(0,1fr); height:auto; }
+  .jobs-pane { max-height:max(320px, 56cqh); }
+  .job-detail { overflow:visible; }
+  .job-decision { position:static; }
+  .job-detail-head, .job-block { padding-inline:16px; }
+}
+@container jobs (max-width: 480px) {
+  .job-filter-fields { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+}
+
+/* Layout of the single sections. Widths react to the page container, not the window. */
+.split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; }
+.today { max-width: 880px; }
+
+/* 今日推进 */
+.today-group + .today-group { margin-top: 24px; }
+.today-group > h3 { margin-bottom: 8px; color: var(--dsw-alias-label-secondary); font-size: 13px; }
+.today-group > h3 .num { margin-left: 8px; font-weight: 400; }
+.today-later { margin-top: 20px; }
+
+/* 面试与复盘 */
+.note-picker { max-width: 320px; }
+.note-meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.jw-textarea.note-raw { min-height: 320px; max-height: none; padding: 8px 12px; }
+.review-more { display: flex; flex-direction: column; gap: 4px; }
+.review-part ul:not(.action-list), .review-more ul { padding-left: 20px; }
+.review-part li + li, .review-more li + li { margin-top: 8px; }
+.action-list { list-style: none; }
+.action-list li { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.action-list .jw-button { flex-shrink: 0; }
+
+/* 计划与任务 */
+.task-record > summary { display: flex; gap: 8px; min-height: 52px; padding: 8px 20px; }
+.task-record > summary:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.task-record > summary:focus-visible { outline-offset: -2px; }
+.task-record > .stack { padding: 4px 20px 20px 42px; }
+.task-targets { list-style: none; }
+.task-target { padding: 8px 0; }
+
+/* 平台与规则 */
+.settings { display: grid; grid-template-columns: 168px minmax(0, 880px); align-items: start; gap: 28px; }
+.settings-nav { position: sticky; top: 0; display: flex; flex-direction: column; gap: 4px; }
+.settings-nav button { min-height: 32px; padding: 4px 12px; border: 0; border-radius: var(--jw-r-control); background: transparent; color: var(--dsw-alias-label-secondary); font-size: 13px; text-align: left; white-space: nowrap; }
+.settings-nav button:hover { background: var(--jw-row-hover); color: var(--dsw-alias-label-primary); }
+.settings-nav button[aria-current] { background: var(--jw-row-selected); color: var(--dsw-alias-label-primary); font-weight: 600; }
+.settings .row-end .jw-field { min-width: 0; }
+.jw-textarea.material-text { min-height: 200px; padding: 8px 12px; }
+.sync-entry { padding-top: 12px; }
+.greeting { list-style: none; }
+.save-bar { position: sticky; bottom: -40px; z-index: 1; display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: -40px; padding: 12px 0 16px; background: var(--jw-canvas-bg); }
+.table-wrap { margin-top: 12px; overflow-x: auto; border-block: 1px solid var(--jw-border-divider); }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { padding: 12px; text-align: left; vertical-align: top; }
+th:first-child, td:first-child { padding-left: 20px; }
+th:last-child, td:last-child { padding-right: 20px; }
+th { min-width: 112px; font-weight: 600; }
+thead th { padding-block: 8px; color: var(--dsw-alias-label-secondary); font-size: 12px; font-weight: 500; white-space: nowrap; }
+tbody tr { border-top: 1px solid var(--jw-border-divider); }
+td { min-width: 160px; max-width: 280px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+@container page (max-width: 900px) {
+  .split { grid-template-columns: minmax(0, 1fr); }
+  .settings { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .settings-nav { position: static; flex-flow: row wrap; }
+}
+@container page (max-width: 600px) {
+  .note-meta { grid-template-columns: minmax(0, 1fr); }
+  .task-record > summary, .panel-foot { padding-inline: 16px; }
+  .task-record > .stack { padding: 4px 16px 16px; }
+  .page-extra .jw-select, .settings .row-end .jw-field, .settings .row-end .jw-select { width: 100%; }
+}
+
+/* 沟通收件箱：列表与对话同在一块面上，靠底色区分，不画线 */
+.page-inbox { container: page / size; padding-bottom: 12px; }
+.page-inbox > .jw-container { display: flex; flex-direction: column; height: 100%; min-height: 480px; }
+.page-inbox > .jw-container > * { flex: none; }
+.page-inbox .page-extra { margin-top: 8px; }
+.page-inbox .chat { flex: 1; min-height: 0; display: grid; grid-template-columns: 292px minmax(0, 1fr); }
+
+.chat-side { display: flex; flex-direction: column; min-height: 0; padding: 12px; background: var(--jw-side-bg); }
+.chat-side .jw-segmented { flex: none; margin-bottom: 8px; }
+.glide-list { position: relative; min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--dsw-alias-border-l2) transparent; }
+.glide-list ul { list-style: none; }
+.glide { position: absolute; top: 0; right: 12px; left: 12px; border-radius: var(--jw-r-row); background: var(--jw-row-hover); opacity: 0; pointer-events: none; transition: opacity 120ms ease-out; }
+.glide.on { opacity: 1; }
+.glide.moving { transition: transform 150ms cubic-bezier(.22, 1, .36, 1), height 150ms cubic-bezier(.22, 1, .36, 1), opacity 120ms ease-out; }
+.chat-list { flex: 1; margin: 0 -12px -12px; padding: 2px 12px 12px; }
+.chat-list li + li { margin-top: 2px; }
+.chat-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 8px; width: 100%; padding: 10px 12px; border: 0; border-radius: var(--jw-r-row); background: transparent; text-align: left; }
+.chat-row[aria-current="true"] { background: var(--jw-row-selected); }
+.chat-row:focus-visible { outline-offset: -2px; }
+.chat-row > strong, .chat-row > .sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-row > :nth-child(even) { justify-self: end; }
+.chat-row .jw-tag[data-tone="neutral"] { background: color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent); }
+
+.chat-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.chat-pane > .empty, .chat-side > .empty { margin: auto; }
+.chat-scroll { flex: 1; min-height: 0; overflow: auto; padding: 0 24px 32px; scrollbar-width: thin; scrollbar-color: var(--dsw-alias-border-l2) transparent; mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }
+.chat-flow { max-width: 780px; min-height: 100%; margin: 0 auto; }
+.chat-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 16px 0 12px; background: var(--dsw-alias-bg-layer-1); }
+.chat-head > div { flex: 1; min-width: 0; }
+.chat-head h3:focus { outline: none; }
+.jw-button.chat-back { display: none; }
+
+/* 对话与草稿：岗位详情的「对方回复」共用 */
+.reply-flow { display: flex; flex-direction: column; gap: 16px; }
+.bubble { align-self: flex-start; max-width: 82%; }
+.bubble .muted { display: block; margin-bottom: 2px; }
+.bubble p { padding: 8px 14px; border-radius: 14px; background: var(--dsw-alias-bg-module-platform); white-space: pre-wrap; overflow-wrap: anywhere; }
+.bubble.mine { align-self: flex-end; }
+.bubble.mine .muted { text-align: right; }
+.bubble.mine p, .reply-paper { background: var(--jw-mine-bg); }
+.said { display: flex; flex-direction: column; align-items: flex-end; align-self: flex-end; gap: 2px; max-width: 82%; padding: 0 4px; color: var(--dsw-alias-label-secondary); text-align: right; overflow-wrap: anywhere; }
+.told { align-self: flex-end; width: min(100%, 640px); padding: 0 4px; overflow-wrap: anywhere; }
+/* 助手的提问、起草过程与草稿共用一条左边线 */
+.process { align-self: flex-end; width: min(100%, 640px); padding: 0 4px; color: var(--dsw-alias-label-secondary); font-size: 13px; }
+.process > p { line-height: 1.7; overflow-wrap: anywhere; }
+.process + .reply-draft { margin-top: -6px; }
+.process-head { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; margin-left: -8px; padding: 2px 8px; border: 0; border-radius: var(--jw-r-control); background: transparent; color: inherit; font-size: inherit; }
+.process-head:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.process-head svg { transform: rotate(-90deg); transition: transform 150ms ease-out; }
+.process-head[aria-expanded="true"] svg { transform: none; }
+.process-steps { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.process-head + .process-steps { margin-top: 4px; }
+.process-steps li { display: grid; grid-template-columns: 14px auto minmax(0, 1fr); align-items: center; gap: 0 8px; line-height: 22px; }
+.process-steps li > .num { font-size: 12px; }
+.process-steps li[data-running] { color: var(--dsw-alias-label-primary); }
+.process-steps li[data-running] > svg { animation: jw-turn 1s linear infinite; }
+.process-text { grid-column: 2 / -1; max-height: 320px; margin: 2px 0 4px; overflow-y: auto; color: var(--dsw-alias-label-secondary); line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; scrollbar-width: thin; scrollbar-color: var(--dsw-alias-border-l2) transparent; }
+.process-text[data-live] { max-height: 154px; }
+@keyframes jw-turn { to { transform: rotate(1turn); } }
+.reply-draft { align-self: flex-end; width: min(100%, 640px); }
+.reply-paper { display: block; padding: 10px 16px 12px; border-radius: var(--jw-r-surface); }
+.reply-paper:has(textarea:focus) { box-shadow: 0 0 0 1.5px var(--dsw-alias-state-business-primary); }
+.jw-textarea.bare { display: block; min-height: 26px; padding: 2px 0 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.skeleton { display: grid; gap: 12px; padding: 10px 0 6px; }
+.skeleton i { height: 12px; border-radius: var(--jw-r-pill); background: color-mix(in srgb, var(--dsw-alias-label-primary) 9%, transparent); animation: jw-breathe 900ms ease-in-out infinite alternate; }
+.skeleton i:last-child { width: 62%; }
+@keyframes jw-breathe { to { opacity: .45; } }
+.reply-claim { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin-top: 8px; padding: 8px 8px 8px 16px; border-radius: var(--jw-r-row); background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 12%, transparent); color: var(--jw-warn-ink); font-size: 13px; }
+.reply-claim p { flex: 1 1 220px; overflow-wrap: anywhere; }
+.reply-claim .jw-button { background: var(--dsw-alias-bg-layer-1); }
+.reply-draft > .sub { margin-top: 8px; }
+.reply-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.reply-actions .jw-button.ghost, .reply-notice .jw-button.ghost { color: var(--dsw-alias-label-secondary); }
+.reply-basis { margin-top: 8px; padding: 12px 16px; border-radius: var(--jw-r-row); background: var(--dsw-alias-bg-module-platform); font-size: 13px; overflow-wrap: anywhere; }
+.reply-notice { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 12px 12px 12px 16px; border-radius: var(--jw-r-surface); background: var(--dsw-alias-bg-module-platform); }
+.reply-notice p { flex: 1 1 260px; overflow-wrap: anywhere; }
+.reply-earlier { color: var(--dsw-alias-label-secondary); font-size: 13px; }
+.reply-earlier > summary { display: flex; justify-content: flex-end; }
+.reply-earlier > .told { margin-top: 4px; }
+.reply-earlier > .said { max-width: none; margin-top: 4px; }
+
+.composer { flex: none; width: calc(100% - 48px); max-width: 780px; margin: 0 auto 20px; padding: 14px 12px 10px 20px; border-radius: var(--dsw-radius-panel, 28px); background: var(--dsw-alias-bg-layer-1); box-shadow: var(--dsw-elevation-soft); cursor: text; }
+.composer .jw-textarea { max-height: 140px; padding: 0; font-size: 15px; line-height: 26px; }
+.composer .jw-textarea:focus-visible, .reply-paper .jw-textarea:focus-visible { border: 0; box-shadow: none; }
+.composer .jw-textarea::placeholder { color: var(--dsw-alias-label-secondary); opacity: 1; }
+.composer-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 10px 0 0 -10px; }
+.composer-tools .jw-button { border-radius: var(--jw-r-pill); }
+.composer-model { display: flex; align-items: center; justify-content: flex-end; flex: 1 1 170px; min-width: 0; }
+.composer-send { display: grid; place-items: center; flex: none; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: var(--dsw-alias-button-info-fill); color: #fff; }
+.composer-send:hover:not(:disabled) { background: var(--dsw-alias-button-info-hover); }
+.composer-send:disabled { opacity: .4; }
+.job-block .composer { width: 100%; margin: 0; }
+
+@container page (max-width: 760px) {
+  .page-inbox .chat { grid-template-columns: minmax(0, 1fr); }
+  .chat[data-view="list"] .chat-pane, .chat[data-view="pane"] .chat-side { display: none; }
+  .jw-button.chat-back { display: inline-flex; }
+  .chat-head { margin-left: -8px; }
+  .chat-scroll { padding-inline: 16px; }
+  .chat-pane .composer { width: calc(100% - 24px); margin-bottom: 12px; }
+}
+@media (pointer: coarse) { .composer .jw-textarea { font-size: 16px; } .composer-send { width: 40px; height: 40px; } .composer-tools .jw-button { min-height: 40px; } }
+
+/* ── 新增的布局规则：只有两种外壳 ───────────────────────────── */
+
+/* 一、内容岛：左边选什么，右边就显示什么。占满高度，两侧各自滚动，靠底色区分 */
+.page-jobs, .page-settings { container: page / size; padding-bottom: 12px; }
+.page-jobs > .jw-container, .page-settings > .jw-container { display: flex; flex-direction: column; height: 100%; min-height: 480px; }
+.page-jobs > .jw-container > *, .page-settings > .jw-container > * { flex: none; }
+.page-jobs .page-extra { margin-top: 8px; }
+.island { display: grid; min-height: 0; }
+.page-jobs > .jw-container > .island, .page-settings > .jw-container > .island { flex: 1; }
+.island > * { min-width: 0; min-height: 0; overflow-wrap: anywhere; }
+.island-side { display: flex; flex-direction: column; background: var(--jw-side-bg); }
+.island-main { overflow: auto; scrollbar-width: thin; scrollbar-color: var(--dsw-alias-border-l2) transparent; }
+.jobs-island { grid-template-columns: 400px minmax(0, 1fr); }
+.jobs-island .jobs-tools { padding: 12px 12px 8px; gap: 8px; }
+.jobs-island .job-list { padding: 0 12px 12px; scrollbar-width: thin; }
+.jobs-island .job-check { padding-left: 10px; }
+.jobs-island .job-open { padding: 10px 12px 10px 6px; }
+.jobs-island .job-badges .jw-tag[data-tone="neutral"] { background: color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent); }
+.jobs-island .job-detail-inner { max-width: 960px; margin: 0 auto; }
+
+.settings-island { grid-template-columns: 220px minmax(0, 1fr); }
+.settings-side { gap: 2px; padding: 12px; }
+.settings-side button { min-height: 36px; padding: 6px 12px; border: 0; border-radius: var(--jw-r-row); background: transparent; font-size: 13px; text-align: left; white-space: nowrap; }
+.settings-side button:hover { background: var(--jw-row-hover); }
+.settings-side button[aria-current="true"] { background: var(--jw-row-selected); font-weight: 600; }
+.settings-side button:focus-visible { outline-offset: -2px; }
+.settings-main { padding: 12px 28px 28px; }
+.settings-main > section { max-width: 880px; margin: 0 auto; }
+.settings-main .save-bar { bottom: -28px; margin-bottom: -28px; background: var(--dsw-alias-bg-layer-1); }
+
+/* 二、双列卡片：左右两块各自独立 */
+.bento { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; }
+.bento > .column { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.bento > :only-child { grid-column: 1 / -1; }
+.bento .panel-head .num { margin-left: 4px; color: var(--dsw-alias-label-secondary); font-size: 13px; }
+.bento .item-list:last-child { padding-bottom: 8px; }
+.bento .item-row { padding-block: 10px; }
+
+/* 岛内的分段不再是卡片：去掉底、影和圆角，只靠标题和间距区分 */
+[data-layout="island"] .settings-main .surface { border-radius: 0; background: none; box-shadow: none; overflow: visible; }
+[data-layout="island"] .settings-main .surface + .surface { margin-top: 20px; }
+[data-layout="island"] .settings-main :is(.panel-head, .surface-pad, .item-row, .panel-note, .panel-foot) { padding-inline: 0; }
+
+/* 对比用：岗位、平台与规则也改成卡片 */
+[data-layout="cards"] .island:not(.chat) { gap: 16px; overflow: visible; border-radius: 0; background: none; box-shadow: none; }
+[data-layout="cards"] .island:not(.chat) > .island-side, [data-layout="cards"] .jobs-island > .island-main { border-radius: var(--jw-r-surface); background: var(--dsw-alias-bg-layer-1); box-shadow: var(--dsw-elevation-panel); }
+[data-layout="cards"] .jobs-island { grid-template-columns: minmax(320px, 5fr) minmax(0, 8fr); }
+[data-layout="cards"] .settings-side { align-self: start; }
+[data-layout="cards"] .settings-main { margin: -4px -28px 0 -4px; padding: 4px 28px 28px 4px; }
+[data-layout="cards"] .settings-main > section { max-width: none; }
+[data-layout="cards"] .settings-main .surface + .surface { margin-top: 16px; }
+[data-layout="cards"] .settings-main .save-bar { background: var(--jw-canvas-bg); }
+
+.island-back { display: none !important; }
+@container page (max-width: 900px) {
+  .bento { grid-template-columns: minmax(0, 1fr); }
+  .jobs-island { grid-template-columns: 320px minmax(0, 1fr); }
+  .settings-island { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .settings-side { flex-flow: row; overflow-x: auto; scrollbar-width: none; }
+  .settings-side button { flex: none; }
+  [data-layout="cards"] .settings-side { align-self: stretch; }
+}
+@container page (max-width: 760px) {
+  .jobs-island, [data-layout="cards"] .jobs-island { grid-template-columns: minmax(0, 1fr); }
+  .jobs-island[data-view="list"] > .island-main, .jobs-island[data-view="pane"] > .island-side { display: none; }
+  .island-back { display: inline-flex !important; margin: 12px 0 0 8px; }
+  .job-detail-head, .job-block { padding-inline: 16px; }
+  .jobs-island .job-detail-head { padding-top: 8px; }
+  .settings-main { padding-inline: 16px; }
+}
+
+/* ── 仅原型外壳 ─────────────────────────────────────────── */
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; }
+.jw-host { flex: 1; }
+.proto { flex: none; display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 4px 20px; padding: 6px 28px; background: #22242a; color: #e6e8ee; font: 12px/1.6 -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+.proto div { display: flex; align-items: center; gap: 4px; }
+.proto span { margin-right: 4px; color: #b4b8c2; }
+.proto button { padding: 2px 10px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; }
+.proto button:hover { background: #ffffff1a; }
+.proto button[aria-pressed="true"] { background: #fff; color: #14161a; }
+.proto button:focus-visible { outline-color: #fff; }
+[data-layout="island"] .settings-main :is(th, td):first-child { padding-left: 0; }
+[data-layout="island"] .settings-main :is(th, td):last-child { padding-right: 0; }
+</style>
+</head>
+<body>
+<div class="proto"><div role="group" aria-label="岗位、平台与规则的布局"><span>岗位、平台与规则</span><button type="button" data-set-layout="island" aria-pressed="true">内容岛</button><button type="button" data-set-layout="cards" aria-pressed="false">卡片</button></div><div role="group" aria-label="主题"><button type="button" data-set-theme="light" aria-pressed="true">浅色</button><button type="button" data-set-theme="dark" aria-pressed="false">深色</button></div></div><div class="jw-host"><div class="jw-v2-mount">
+<header class="jw-header"><div class="jw-header-top"><div class="jw-brand"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-package" aria-hidden="true"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"></path><path d="M12 22V12"></path><polyline points="3.29 7 12 12 20.71 7"></polyline><path d="m7.5 4.27 9 5.15"></path></svg><h1>求职工作台</h1></div><div class="jw-status-group"><button type="button" class="jw-status" data-go="settings" data-target="accounts"><span class="dot ok"></span>Ego<span class="sub">已就绪</span></button><button type="button" class="jw-status" data-go="settings" data-target="accounts"><span class="dot ok"></span>BOSS 直聘<span class="sub">意向已读取</span></button></div></div><nav class="jw-tabs" role="tablist" aria-label="工作台分区"><button type="button" id="tab-today" class="jw-tab" role="tab" aria-selected="true" aria-controls="page-today" data-go="today"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-square-check-big lucide-check-square" aria-hidden="true"><path d="M21 10.656V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12.344"></path><path d="m9 11 3 3L22 4"></path></svg><span>今日推进</span><span class="jw-tab-count" data-today-count="">10</span></button><button type="button" id="tab-jobs" class="jw-tab" role="tab" aria-selected="false" aria-controls="page-jobs" data-go="jobs"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-briefcase-business" aria-hidden="true"><path d="M12 12h.01"></path><path d="M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"></path><path d="M22 13a18.15 18.15 0 0 1-20 0"></path><rect width="20" height="14" x="2" y="6" rx="2"></rect></svg><span>岗位与投递</span></button><button type="button" id="tab-inbox" class="jw-tab" role="tab" aria-selected="false" aria-controls="page-inbox" data-go="inbox"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-inbox" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11"></path></svg><span>沟通收件箱</span><span class="jw-tab-count">2</span></button><button type="button" id="tab-interviews" class="jw-tab" role="tab" aria-selected="false" aria-controls="page-interviews" data-go="interviews"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-notebook-text" aria-hidden="true"><path d="M2 6h4"></path><path d="M2 10h4"></path><path d="M2 14h4"></path><path d="M2 18h4"></path><rect width="16" height="20" x="4" y="2" rx="2"></rect><path d="M9.5 8h5"></path><path d="M9.5 12H16"></path><path d="M9.5 16H14"></path></svg><span>面试与复盘</span></button><button type="button" id="tab-tasks" class="jw-tab" role="tab" aria-selected="false" aria-controls="page-tasks" data-go="tasks"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-zap" aria-hidden="true"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"></path></svg><span>计划与任务</span></button><button type="button" id="tab-settings" class="jw-tab" role="tab" aria-selected="false" aria-controls="page-settings" data-go="settings"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sliders-horizontal" aria-hidden="true"><path d="M10 5H3"></path><path d="M12 19H3"></path><path d="M14 3v4"></path><path d="M16 17v4"></path><path d="M21 12h-9"></path><path d="M21 19h-5"></path><path d="M21 5h-7"></path><path d="M8 10v4"></path><path d="M8 12H3"></path></svg><span>平台与规则</span></button></nav></header>
+<main id="page-today" role="tabpanel" aria-labelledby="tab-today" class="jw-scroll page-today"><div class="jw-container"><div class="page-head"><div class="page-title"><h2>今日推进</h2><span class="sub num"><span data-today-count="">10</span> 项待处理</span></div><div class="row-wrap page-actions"><button type="button" class="jw-button ghost md icon" aria-label="刷新事项" title="刷新事项"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-refresh-cw" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg></button></div></div><div class="bento"><div class="column">
+<section class="surface" data-group="inbox">
+<header class="panel-head"><div class="row-wrap"><h3>沟通<span class="num">1</span></h3></div></header>
+<ul class="item-list">
+<li class="item-row"><div class="grow"><div class="row-wrap"><strong>回复需要你补充</strong></div><p class="sub">云栈科技 · 到岗时间需要本人决定</p></div><div class="row-wrap"><button type="button" class="jw-button ghost md" data-later="">稍后</button><button type="button" class="jw-button outline md" data-go="inbox" data-target="c1">去处理</button></div></li></ul></section>
+<section class="surface" data-group="jobs">
+<header class="panel-head"><div class="row-wrap"><h3>岗位<span class="num">1</span></h3></div></header>
+<ul class="item-list">
+<li class="item-row"><div class="grow"><div class="row-wrap"><strong>岗位批次等待本人核对与继续</strong></div><p class="sub">1 个岗位 · 确认执行后才会发送</p></div><div class="row-wrap"><button type="button" class="jw-button ghost md" data-later="">稍后</button><button type="button" class="jw-button outline md" data-go="jobs">去处理</button></div></li></ul></section>
+<section class="surface" data-group="tasks">
+<header class="panel-head"><div class="row-wrap"><h3>任务<span class="num">2</span></h3></div></header>
+<ul class="item-list">
+<li class="item-row"><div class="grow"><div class="row-wrap"><strong>保存结果未知</strong><span class="jw-tag" data-tone="warning">待核对</span></div><p class="sub">受控目标 B · 先只读核对</p></div><div class="row-wrap"><button type="button" class="jw-button outline md" data-go="tasks">去处理</button></div></li>
+<li class="item-row"><div class="grow"><div class="row-wrap"><strong>受控任务等待本人在线继续</strong><span class="jw-tag" data-tone="neutral">合成环境</span></div><p class="sub">浏览器页面离开前台，已停止派发</p></div><div class="row-wrap"><button type="button" class="jw-button ghost md" data-later="">稍后</button><button type="button" class="jw-button outline md" data-go="tasks">去处理</button></div></li></ul></section></div><div class="column">
+<section class="surface" data-group="settings">
+<header class="panel-head"><div class="row-wrap"><h3>账号与资料<span class="num">6</span></h3></div></header>
+<ul class="item-list">
+<li class="item-row"><div class="grow"><div class="row-wrap"><strong>在线简历同步待处理</strong></div><p class="sub">示例简历.pdf · 12-26 01:20</p></div><div class="row-wrap"><button type="button" class="jw-button ghost md" data-later="">稍后</button><button type="button" class="jw-button outline md" data-go="settings" data-target="sync">去处理</button></div></li>
+<li class="item-row"><div class="grow"><div class="row-wrap"><strong>在线简历同步待处理</strong></div><p class="sub">示例简历.pdf · 12-25 18:04</p></div><div class="row-wrap"><button type="button" class="jw-button ghost md" data-later="">稍后</button><button type="button" class="jw-button outline md" data-go="settings" data-target="sync">去处理</button></div></li>
+<li class="item-row"><div class="grow"><div class="row-wrap"><strong>在线简历同步待处理</strong></div><p class="sub">示例简历-旧版.pdf · 12-24 21:37</p></div><div class="row-wrap"><button type="button" class="jw-button ghost md" data-later="">稍后</button><button type="button" class="jw-button outline md" data-go="settings" data-target="sync">去处理</button></div></li>
+<li class="item-row"><div class="grow"><div class="row-wrap"><strong>资料草稿等待本人核对与确认</strong></div><p class="sub">项目经历补充.docx · 原附件保留</p></div><div class="row-wrap"><button type="button" class="jw-button ghost md" data-later="">稍后</button><button type="button" class="jw-button outline md" data-go="settings" data-target="materials">去处理</button></div></li>
+<li class="item-row"><div class="grow"><div class="row-wrap"><strong>简历正文未读出，可手工补充</strong></div><p class="sub">扫描版简历.pdf · 原附件保留</p></div><div class="row-wrap"><button type="button" class="jw-button ghost md" data-later="">稍后</button><button type="button" class="jw-button outline md" data-go="settings" data-target="materials">去处理</button></div></li>
+<li class="item-row"><div class="grow"><div class="row-wrap"><strong>资料草稿等待本人核对与确认</strong></div><p class="sub">本人手工补充</p></div><div class="row-wrap"><button type="button" class="jw-button ghost md" data-later="">稍后</button><button type="button" class="jw-button outline md" data-go="settings" data-target="materials">去处理</button></div></li></ul></section></div></div><div class="page-extra" data-later-box="" hidden=""><details class=""><summary><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>稍后 · <span data-later-count="">0</span></summary>
+<ul class="surface item-list" data-later-list=""></ul></details></div></div></main>
+<main id="page-jobs" role="tabpanel" aria-labelledby="tab-jobs" class="jw-scroll page-jobs" hidden=""><div class="jw-container"><div class="page-head"><div class="page-title"><h2>岗位与投递</h2><button type="button" class="jw-button link md" data-go="settings" data-target="accounts">全栈工程师 · 上海 · 面议</button></div><div class="row-wrap page-actions"><button type="button" class="jw-button ghost md icon" aria-label="刷新记录" title="刷新记录"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-refresh-cw" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg></button><button type="button" class="jw-button outline md">读取 BOSS 岗位</button><button type="button" class="jw-button primary md">判断未看岗位 · 3</button></div></div><div class="surface island jobs-island" data-view="list">
+<section class="island-side" aria-label="岗位列表"><div class="jobs-tools"><div class="jw-segmented" role="group" aria-label="按决定查看"><button type="button" aria-pressed="true">全部<span class="num">11</span></button><button type="button" aria-pressed="false">沟通<span class="num">4</span></button><button type="button" aria-pressed="false">收藏<span class="num">3</span></button><button type="button" aria-pressed="false">未判断<span class="num">3</span></button><button type="button" aria-pressed="false">跳过<span class="num">1</span></button></div><div class="job-search"><input class="jw-control" type="search" aria-label="本地关键词筛选" placeholder="搜索职位、公司、技能、地点"/><button type="button" class="jw-button outline md">筛选</button></div></div>
+<ul class="job-list">
+<li class="job-row selected"><div class="job-check"><label class="jw-checkbox"><input type="checkbox" aria-label="选择 全栈研发工程师"/></label></div><button type="button" class="job-open" aria-current="true" data-open="j1"><span class="job-line"><strong>全栈研发工程师</strong><span class="job-salary">20-35K</span></span><span class="job-sub">云栈科技 · 上海·徐汇区</span><span class="job-badges"><span class="jw-tag" data-tone="success">建议沟通</span></span></button></li>
+<li class="job-row"><div class="job-check"><label class="jw-checkbox"><input type="checkbox" aria-label="选择 AI 应用工程师"/></label></div><button type="button" class="job-open" aria-current="false" data-open="j2"><span class="job-line"><strong>AI 应用工程师</strong><span class="job-salary">25-40K</span></span><span class="job-sub">示例智能 · 上海·浦东新区</span><span class="job-badges"><span class="jw-tag" data-tone="success">已发送</span></span></button></li>
+<li class="job-row"><div class="job-check"><label class="jw-checkbox"><input type="checkbox" aria-label="选择 前端开发工程师"/></label></div><button type="button" class="job-open" aria-current="false" data-open="j3"><span class="job-line"><strong>前端开发工程师</strong><span class="job-salary">18-28K</span></span><span class="job-sub">虚构网络 · 上海·长宁区</span><span class="job-badges"><span class="jw-tag" data-tone="success">建议沟通</span><span class="jw-tag" data-tone="warning">要求本科</span></span></button></li>
+<li class="job-row"><div class="job-check"><label class="jw-checkbox"><input type="checkbox" aria-label="选择 后端开发工程师（Java）"/></label></div><button type="button" class="job-open" aria-current="false" data-open="j4"><span class="job-line"><strong>后端开发工程师（Java）</strong><span class="job-salary">薪资待核对</span></span><span class="job-sub">样例数据 · 上海·闵行区</span><span class="job-badges"></span></button></li>
+<li class="job-row"><div class="job-check"><label class="jw-checkbox"><input type="checkbox" aria-label="选择 平台研发工程师"/></label></div><button type="button" class="job-open" aria-current="false" data-open="j5"><span class="job-line"><strong>平台研发工程师</strong><span class="job-salary">20-30K</span></span><span class="job-sub">占位软件 · 上海·杨浦区</span><span class="job-badges"><span class="jw-tag" data-tone="info">建议收藏</span></span></button></li>
+<li class="job-row"><div class="job-check"><label class="jw-checkbox"><input type="checkbox" aria-label="选择 AI 编程工程师"/></label></div><button type="button" class="job-open" aria-current="false" data-open="j6"><span class="job-line"><strong>AI 编程工程师</strong><span class="job-salary">16-28K</span></span><span class="job-sub">合成信息 · 上海·静安区</span><span class="job-badges"><span class="jw-tag" data-tone="info">建议收藏</span><span class="jw-tag" data-tone="warning">要求本科</span></span></button></li>
+<li class="job-row"><div class="job-check"><label class="jw-checkbox"><input type="checkbox" aria-label="选择 全栈开发（Vue + Java）"/></label></div><button type="button" class="job-open" aria-current="false" data-open="j7"><span class="job-line"><strong>全栈开发（Vue + Java）</strong><span class="job-salary">薪资待核对</span></span><span class="job-sub">测试星球 · 上海·黄浦区</span><span class="job-badges"></span></button></li>
+<li class="job-row"><div class="job-check"><label class="jw-checkbox"><input type="checkbox" aria-label="选择 解决方案工程师"/></label></div><button type="button" class="job-open" aria-current="false" data-open="j8"><span class="job-line"><strong>解决方案工程师</strong><span class="job-salary">15-25K</span></span><span class="job-sub">范例咨询 · 上海·虹口区</span><span class="job-badges"><span class="jw-tag" data-tone="neutral">建议跳过</span><span class="jw-tag" data-tone="warning">疑似外包</span></span></button></li>
+<li class="job-row"><div class="job-check"><label class="jw-checkbox"><input type="checkbox" aria-label="选择 交付工程师"/></label></div><button type="button" class="job-open" aria-current="false" data-open="j9"><span class="job-line"><strong>交付工程师</strong><span class="job-salary">20-30K</span></span><span class="job-sub">演示技术 · 上海·松江区</span><span class="job-badges"><span class="jw-tag" data-tone="info">建议收藏</span></span></button></li>
+<li class="job-row"><div class="job-check"><label class="jw-checkbox"><input type="checkbox" aria-label="选择 数据平台工程师"/></label></div><button type="button" class="job-open" aria-current="false" data-open="j10"><span class="job-line"><strong>数据平台工程师</strong><span class="job-salary">22-35K</span></span><span class="job-sub">假想数据 · 上海·嘉定区</span><span class="job-badges"><span class="jw-tag" data-tone="success">建议沟通</span></span></button></li>
+<li class="job-row"><div class="job-check"><label class="jw-checkbox"><input type="checkbox" aria-label="选择 小程序开发工程师"/></label></div><button type="button" class="job-open" aria-current="false" data-open="j11"><span class="job-line"><strong>小程序开发工程师</strong><span class="job-salary">15-22K</span></span><span class="job-sub">样本互动 · 上海·普陀区</span><span class="job-badges"></span></button></li></ul></section>
+<section class="island-main" aria-label="岗位详情"><button type="button" class="jw-button ghost md icon island-back" aria-label="返回岗位列表" title="返回岗位列表" data-back=""><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-left" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></button><div class="job-detail-inner">
+<article id="j1" data-pane="jobs">
+<header class="job-detail-head"><div class="job-line"><h3>全栈研发工程师</h3><span class="job-salary">20-35K</span></div><p class="sub"><strong>云栈科技</strong> · 上海·徐汇区 · 3-5年 · 本科</p><p class="muted">企业服务 · 500-999人 · 全栈无侧重</p><p class="muted">王女士 · HR · 在线 · <a href="#" data-inert="">BOSS 岗位页</a></p></header><div class="job-block job-decision"><div class="between row-wrap"><div class="row-wrap"><span class="jw-tag" data-tone="success">建议沟通</span><span class="job-inline">标记<button type="button" class="jw-control jw-select " aria-label="标记此岗位" aria-haspopup="listbox"><span>未标记</span><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></span></div><button type="button" class="jw-button ghost md">重新判断</button></div></div><div class="job-block stack-sm"><div class="between row-wrap"><h4>招呼语</h4><button type="button" class="jw-control jw-select job-greeting-select" aria-label="换用招呼语" aria-haspopup="listbox"><span>换一条</span><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></div><textarea class="jw-control jw-textarea" rows="4" aria-label="招呼语正文">您好，我做过从需求到上线的全栈项目，想聊聊这个岗位。
+对团队在 Agent 编排与检索上的实际做法很感兴趣。
+熟悉 Java 与 TypeScript，可以独立负责一个模块的设计、开发和部署。</textarea><div class="row-wrap"><button type="button" class="jw-button primary md">发送…</button><button type="button" class="jw-button outline md">复制并前往 BOSS <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg></button><button type="button" class="jw-button outline md">保存编辑</button><button type="button" class="jw-button ghost md">重新生成</button></div><details class="content-disclosure"><summary><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>生成依据与历史 · 2</summary><p class="muted">AI 草稿 · 示例模型</p></details></div><div class="job-block stack"><div class="row-wrap"><h4>为什么</h4><span class="jw-tag" data-tone="neutral">主攻方向</span></div><div class="job-verdict"><p>负责业务系统从设计、开发到上线的全过程，并把 AI 能力接入现有产品。</p><p class="sub">岗位的实际产出与本人主攻方向一致，多数职责能对应到简历中的项目经历。</p></div><div class="job-compare"><div><h4>对得上</h4>
+<ul>
+<li>独立负责模块设计、开发与交付<p class="sub">示例项目中独立完成需求澄清、开发和上线。</p></li>
+<li>AI 能力与现有系统的集成<p class="sub">示例平台接入模型调用、流式输出与人工审核。</p></li>
+<li>前后端工程化与自动部署<p class="sub">搭建过持续集成与灰度发布流程。</p></li></ul></div><div><h4>简历未体现</h4>
+<ul>
+<li>大规模检索系统的召回与重排</li>
+<li>海外业务经验 <span class="jw-tag" data-tone="neutral">加分项</span></li></ul></div><div><h4>要留意</h4>
+<ul>
+<li>职责覆盖前端、后端与部署，范围较宽</li>
+<li>面试可能围绕可展示的项目细节追问</li></ul></div></div><p class="muted">对照：BOSS 在线简历 · 2026/12/25</p></div><div class="job-block"><details class="content-disclosure"><summary><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>岗位描述</summary><p class="job-description">1. 负责业务系统的全栈设计与开发；
+2. 参与 AI 能力在产品中的落地；
+3. 与产品、设计协作，持续改进交付质量。</p></details></div><div class="job-block row-wrap"><button type="button" class="jw-button outline sm">重新读取岗位</button><button type="button" class="jw-button outline sm">结束此机会</button></div></article>
+<article id="j2" data-pane="jobs" hidden="">
+<header class="job-detail-head"><div class="job-line"><h3>AI 应用工程师</h3><span class="job-salary">25-40K</span></div><p class="sub"><strong>示例智能</strong> · 上海·浦东新区 · 3-5年 · 本科</p><p class="muted">企业服务 · 500-999人 · 全栈无侧重</p><p class="muted">王女士 · HR · 在线 · <a href="#" data-inert="">BOSS 岗位页</a></p></header><div class="job-block job-decision"><div class="between row-wrap"><div class="row-wrap"><span class="jw-tag" data-tone="success">已发送</span><span class="job-inline">标记<button type="button" class="jw-control jw-select " aria-label="标记此岗位" aria-haspopup="listbox"><span>未标记</span><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></span></div><button type="button" class="jw-button ghost md">重新判断</button></div></div><div class="job-block stack-sm"><div class="row-wrap"><h4>招呼语</h4><span class="muted num">12-25 16:20</span></div><p class="job-description">您好，看到团队在做 AI 应用落地，我有相近的项目经历，想进一步了解。</p></div><div class="job-block stack"><div class="row-wrap"><h4>为什么</h4><span class="jw-tag" data-tone="neutral">主攻方向</span></div><div class="job-verdict"><p>负责业务系统从设计、开发到上线的全过程，并把 AI 能力接入现有产品。</p><p class="sub">岗位的实际产出与本人主攻方向一致，多数职责能对应到简历中的项目经历。</p></div><div class="job-compare"><div><h4>对得上</h4>
+<ul>
+<li>独立负责模块设计、开发与交付<p class="sub">示例项目中独立完成需求澄清、开发和上线。</p></li>
+<li>AI 能力与现有系统的集成<p class="sub">示例平台接入模型调用、流式输出与人工审核。</p></li>
+<li>前后端工程化与自动部署<p class="sub">搭建过持续集成与灰度发布流程。</p></li></ul></div><div><h4>简历未体现</h4>
+<ul>
+<li>大规模检索系统的召回与重排</li>
+<li>海外业务经验 <span class="jw-tag" data-tone="neutral">加分项</span></li></ul></div><div><h4>要留意</h4>
+<ul>
+<li>职责覆盖前端、后端与部署，范围较宽</li>
+<li>面试可能围绕可展示的项目细节追问</li></ul></div></div><p class="muted">对照：BOSS 在线简历 · 2026/12/25</p></div><div class="job-block"><details class="content-disclosure"><summary><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>岗位描述</summary><p class="job-description">1. 负责业务系统的全栈设计与开发；
+2. 参与 AI 能力在产品中的落地；
+3. 与产品、设计协作，持续改进交付质量。</p></details></div><div class="job-block row-wrap"><button type="button" class="jw-button outline sm">重新读取岗位</button><button type="button" class="jw-button outline sm">结束此机会</button></div></article>
+<article id="j3" data-pane="jobs" hidden="">
+<header class="job-detail-head"><div class="job-line"><h3>前端开发工程师</h3><span class="job-salary">18-28K</span></div><p class="sub"><strong>虚构网络</strong> · 上海·长宁区 · 1-3年 · 本科</p><p class="muted">企业服务 · 500-999人 · 全栈无侧重</p><p class="muted">王女士 · HR · 在线 · <a href="#" data-inert="">BOSS 岗位页</a></p></header><div class="job-block job-decision"><div class="between row-wrap"><div class="row-wrap"><span class="jw-tag" data-tone="success">建议沟通</span><span class="jw-tag" data-tone="warning">要求本科</span><span class="job-inline">标记<button type="button" class="jw-control jw-select " aria-label="标记此岗位" aria-haspopup="listbox"><span>未标记</span><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></span></div><button type="button" class="jw-button ghost md">重新判断</button></div></div><div class="job-block stack-sm"><div class="between row-wrap"><h4>招呼语</h4><button type="button" class="jw-control jw-select job-greeting-select" aria-label="换用招呼语" aria-haspopup="listbox"><span>换一条</span><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></div><textarea class="jw-control jw-textarea" rows="4" aria-label="招呼语正文">您好，我做过从需求到上线的全栈项目，想聊聊这个岗位。
+对团队在 Agent 编排与检索上的实际做法很感兴趣。
+熟悉 Java 与 TypeScript，可以独立负责一个模块的设计、开发和部署。</textarea><div class="row-wrap"><button type="button" class="jw-button primary md">发送…</button><button type="button" class="jw-button outline md">复制并前往 BOSS <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg></button><button type="button" class="jw-button outline md">保存编辑</button><button type="button" class="jw-button ghost md">重新生成</button></div><details class="content-disclosure"><summary><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>生成依据与历史 · 2</summary><p class="muted">AI 草稿 · 示例模型</p></details></div><div class="job-block stack"><div class="row-wrap"><h4>为什么</h4><span class="jw-tag" data-tone="neutral">主攻方向</span></div><div class="job-verdict"><p>负责业务系统从设计、开发到上线的全过程，并把 AI 能力接入现有产品。</p><p class="sub">岗位的实际产出与本人主攻方向一致，多数职责能对应到简历中的项目经历。</p></div><div class="job-compare"><div><h4>对得上</h4>
+<ul>
+<li>独立负责模块设计、开发与交付<p class="sub">示例项目中独立完成需求澄清、开发和上线。</p></li>
+<li>AI 能力与现有系统的集成<p class="sub">示例平台接入模型调用、流式输出与人工审核。</p></li>
+<li>前后端工程化与自动部署<p class="sub">搭建过持续集成与灰度发布流程。</p></li></ul></div><div><h4>简历未体现</h4>
+<ul>
+<li>大规模检索系统的召回与重排</li>
+<li>海外业务经验 <span class="jw-tag" data-tone="neutral">加分项</span></li></ul></div><div><h4>要留意</h4>
+<ul>
+<li>职责覆盖前端、后端与部署，范围较宽</li>
+<li>面试可能围绕可展示的项目细节追问</li></ul></div></div><p class="muted">对照：BOSS 在线简历 · 2026/12/25</p></div><div class="job-block"><details class="content-disclosure"><summary><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>岗位描述</summary><p class="job-description">1. 负责业务系统的全栈设计与开发；
+2. 参与 AI 能力在产品中的落地；
+3. 与产品、设计协作，持续改进交付质量。</p></details></div><div class="job-block row-wrap"><button type="button" class="jw-button outline sm">重新读取岗位</button><button type="button" class="jw-button outline sm">结束此机会</button></div></article>
+<article id="j4" data-pane="jobs" hidden="">
+<header class="job-detail-head"><div class="job-line"><h3>后端开发工程师（Java）</h3><span class="job-salary">薪资待核对</span></div><p class="sub"><strong>样例数据</strong> · 上海·闵行区 · 3-5年 · 大专</p><p class="muted">企业服务 · 500-999人 · 全栈无侧重</p><p class="muted">王女士 · HR · 在线 · <a href="#" data-inert="">BOSS 岗位页</a></p></header><div class="job-block job-decision"><div class="between row-wrap"><div class="row-wrap"><span class="job-inline">标记<button type="button" class="jw-control jw-select " aria-label="标记此岗位" aria-haspopup="listbox"><span>未标记</span><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></span></div><button type="button" class="jw-button primary md">判断合适度</button></div></div><div class="job-block"><details class="content-disclosure" open=""><summary><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>岗位描述</summary><p class="job-description">1. 负责业务系统的全栈设计与开发；
+2. 参与 AI 能力在产品中的落地；
+3. 与产品、设计协作，持续改进交付质量。</p></details></div><div class="job-block row-wrap"><button type="button" class="jw-button outline sm">重新读取岗位</button><button type="button" class="jw-button outline sm">结束此机会</button></div></article>
+<article id="j5" data-pane="jobs" hidden="">
+<header class="job-detail-head"><div class="job-line"><h3>平台研发工程师</h3><span class="job-salary">20-30K</span></div><p class="sub"><strong>占位软件</strong> · 上海·杨浦区 · 5-10年 · 本科</p><p class="muted">企业服务 · 500-999人 · 全栈无侧重</p><p class="muted">王女士 · HR · 在线 · <a href="#" data-inert="">BOSS 岗位页</a></p></header><div class="job-block job-decision"><div class="between row-wrap"><div class="row-wrap"><span class="jw-tag" data-tone="info">建议收藏</span><span class="job-inline">标记<button type="button" class="jw-control jw-select " aria-label="标记此岗位" aria-haspopup="listbox"><span>未标记</span><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></span></div><button type="button" class="jw-button ghost md">重新判断</button></div></div><div class="job-block stack"><div class="row-wrap"><h4>为什么</h4><span class="jw-tag" data-tone="neutral">主攻方向</span></div><div class="job-verdict"><p>负责业务系统从设计、开发到上线的全过程，并把 AI 能力接入现有产品。</p><p class="sub">岗位的实际产出与本人主攻方向一致，多数职责能对应到简历中的项目经历。</p></div><div class="job-compare"><div><h4>对得上</h4>
+<ul>
+<li>独立负责模块设计、开发与交付<p class="sub">示例项目中独立完成需求澄清、开发和上线。</p></li>
+<li>AI 能力与现有系统的集成<p class="sub">示例平台接入模型调用、流式输出与人工审核。</p></li>
+<li>前后端工程化与自动部署<p class="sub">搭建过持续集成与灰度发布流程。</p></li></ul></div><div><h4>简历未体现</h4>
+<ul>
+<li>大规模检索系统的召回与重排</li>
+<li>海外业务经验 <span class="jw-tag" data-tone="neutral">加分项</span></li></ul></div><div><h4>要留意</h4>
+<ul>
+<li>职责覆盖前端、后端与部署，范围较宽</li>
+<li>面试可能围绕可展示的项目细节追问</li></ul></div></div><p class="muted">对照：BOSS 在线简历 · 2026/12/25</p></div><div class="job-block"><details class="content-disclosure"><summary><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>岗位描述</summary><p class="job-description">1. 负责业务系统的全栈设计与开发；
+2. 参与 AI 能力在产品中的落地；
+3. 与产品、设计协作，持续改进交付质量。</p></details></div><div class="job-block row-wrap"><button type="button" class="jw-button outline sm">重新读取岗位</button><button type="button" class="jw-button outline sm">结束此机会</button></div></article>
+<article id="j6" data-pane="jobs" hidden="">
+<header class="job-detail-head"><div class="job-line"><h3>AI 编程工程师</h3><span class="job-salary">16-28K</span></div><p class="sub"><strong>合成信息</strong> · 上海·静安区 · 经验不限 · 本科</p><p class="muted">企业服务 · 500-999人 · 全栈无侧重</p><p class="muted">王女士 · HR · 在线 · <a href="#" data-inert="">BOSS 岗位页</a></p></header><div class="job-block job-decision"><div class="between row-wrap"><div class="row-wrap"><span class="jw-tag" data-tone="info">建议收藏</span><span class="jw-tag" data-tone="warning">要求本科</span><span class="job-inline">标记<button type="button" class="jw-control jw-select " aria-label="标记此岗位" aria-haspopup="listbox"><span>未标记</span><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></span></div><button type="button" class="jw-button ghost md">重新判断</button></div></div><div class="job-block stack"><div class="row-wrap"><h4>为什么</h4><span class="jw-tag" data-tone="neutral">主攻方向</span></div><div class="job-verdict"><p>负责业务系统从设计、开发到上线的全过程，并把 AI 能力接入现有产品。</p><p class="sub">岗位的实际产出与本人主攻方向一致，多数职责能对应到简历中的项目经历。</p></div><div class="job-compare"><div><h4>对得上</h4>
+<ul>
+<li>独立负责模块设计、开发与交付<p class="sub">示例项目中独立完成需求澄清、开发和上线。</p></li>
+<li>AI 能力与现有系统的集成<p class="sub">示例平台接入模型调用、流式输出与人工审核。</p></li>
+<li>前后端工程化与自动部署<p class="sub">搭建过持续集成与灰度发布流程。</p></li></ul></div><div><h4>简历未体现</h4>
+<ul>
+<li>大规模检索系统的召回与重排</li>
+<li>海外业务经验 <span class="jw-tag" data-tone="neutral">加分项</span></li></ul></div><div><h4>要留意</h4>
+<ul>
+<li>职责覆盖前端、后端与部署，范围较宽</li>
+<li>面试可能围绕可展示的项目细节追问</li></ul></div></div><p class="muted">对照：BOSS 在线简历 · 2026/12/25</p></div><div class="job-block"><details class="content-disclosure"><summary><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>岗位描述</summary><p class="job-description">1. 负责业务系统的全栈设计与开发；
+2. 参与 AI 能力在产品中的落地；
+3. 与产品、设计协作，持续改进交付质量。</p></details></div><div class="job-block row-wrap"><button type="button" class="jw-button outline sm">重新读取岗位</button><button type="button" class="jw-button outline sm">结束此机会</button></div></article>
+<article id="j7" data-pane="jobs" hidden="">
+<header class="job-detail-head"><div class="job-line"><h3>全栈开发（Vue + Java）</h3><span class="job-salary">薪资待核对</span></div><p class="sub"><strong>测试星球</strong> · 上海·黄浦区 · 3-5年 · 本科</p><p class="muted">企业服务 · 500-999人 · 全栈无侧重</p><p class="muted">王女士 · HR · 在线 · <a href="#" data-inert="">BOSS 岗位页</a></p></header><div class="job-block job-decision"><div class="between row-wrap"><div class="row-wrap"><span class="job-inline">标记<button type="button" class="jw-control jw-select " aria-label="标记此岗位" aria-haspopup="listbox"><span>未标记</span><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></span></div><button type="button" class="jw-button primary md">判断合适度</button></div></div><div class="job-block"><details class="content-disclosure" open=""><summary><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>岗位描述</summary><p class="job-description">1. 负责业务系统的全栈设计与开发；
+2. 参与 AI 能力在产品中的落地；
+3. 与产品、设计协作，持续改进交付质量。</p></details></div><div class="job-block row-wrap"><button type="button" class="jw-button outline sm">重新读取岗位</button><button type="button" class="jw-button outline sm">结束此机会</button></div></article>
+<article id="j8" data-pane="jobs" hidden="">
+<header class="job-detail-head"><div class="job-line"><h3>解决方案工程师</h3><span class="job-salary">15-25K</span></div><p class="sub"><strong>范例咨询</strong> · 上海·虹口区 · 3-5年 · 本科</p><p class="muted">企业服务 · 500-999人 · 全栈无侧重</p><p class="muted">王女士 · HR · 在线 · <a href="#" data-inert="">BOSS 岗位页</a></p></header><div class="job-block job-decision"><div class="between row-wrap"><div class="row-wrap"><span class="jw-tag" data-tone="neutral">建议跳过</span><span class="jw-tag" data-tone="warning">疑似外包</span><span class="job-inline">标记<button type="button" class="jw-control jw-select " aria-label="标记此岗位" aria-haspopup="listbox"><span>未标记</span><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></span></div><button type="button" class="jw-button ghost md">重新判断</button></div></div><div class="job-block stack"><div class="row-wrap"><h4>为什么</h4><span class="jw-tag" data-tone="neutral">主攻方向</span></div><div class="job-verdict"><p>负责业务系统从设计、开发到上线的全过程，并把 AI 能力接入现有产品。</p><p class="sub">岗位的实际产出与本人主攻方向一致，多数职责能对应到简历中的项目经历。</p></div><div class="job-compare"><div><h4>对得上</h4>
+<ul>
+<li>独立负责模块设计、开发与交付<p class="sub">示例项目中独立完成需求澄清、开发和上线。</p></li>
+<li>AI 能力与现有系统的集成<p class="sub">示例平台接入模型调用、流式输出与人工审核。</p></li>
+<li>前后端工程化与自动部署<p class="sub">搭建过持续集成与灰度发布流程。</p></li></ul></div><div><h4>简历未体现</h4>
+<ul>
+<li>大规模检索系统的召回与重排</li>
+<li>海外业务经验 <span class="jw-tag" data-tone="neutral">加分项</span></li></ul></div><div><h4>要留意</h4>
+<ul>
+<li>职责覆盖前端、后端与部署，范围较宽</li>
+<li>面试可能围绕可展示的项目细节追问</li></ul></div></div><p class="muted">对照：BOSS 在线简历 · 2026/12/25</p></div><div class="job-block"><details class="content-disclosure"><summary><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>岗位描述</summary><p class="job-description">1. 负责业务系统的全栈设计与开发；
+2. 参与 AI 能力在产品中的落地；
+3. 与产品、设计协作，持续改进交付质量。</p></details></div><div class="job-block row-wrap"><button type="button" class="jw-button outline sm">重新读取岗位</button><button type="button" class="jw-button outline sm">结束此机会</button></div></article>
+<article id="j9" data-pane="jobs" hidden="">
+<header class="job-detail-head"><div class="job-line"><h3>交付工程师</h3><span class="job-salary">20-30K</span></div><p class="sub"><strong>演示技术</strong> · 上海·松江区 · 1-3年 · 本科</p><p class="muted">企业服务 · 500-999人 · 全栈无侧重</p><p class="muted">王女士 · HR · 在线 · <a href="#" data-inert="">BOSS 岗位页</a></p></header><div class="job-block job-decision"><div class="between row-wrap"><div class="row-wrap"><span class="jw-tag" data-tone="info">建议收藏</span><span class="job-inline">标记<button type="button" class="jw-control jw-select " aria-label="标记此岗位" aria-haspopup="listbox"><span>未标记</span><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></span></div><button type="button" class="jw-button ghost md">重新判断</button></div></div><div class="job-block stack"><div class="row-wrap"><h4>为什么</h4><span class="jw-tag" data-tone="neutral">主攻方向</span></div><div class="job-verdict"><p>负责业务系统从设计、开发到上线的全过程，并把 AI 能力接入现有产品。</p><p class="sub">岗位的实际产出与本人主攻方向一致，多数职责能对应到简历中的项目经历。</p></div><div class="job-compare"><div><h4>对得上</h4>
+<ul>
+<li>独立负责模块设计、开发与交付<p class="sub">示例项目中独立完成需求澄清、开发和上线。</p></li>
+<li>AI 能力与现有系统的集成<p class="sub">示例平台接入模型调用、流式输出与人工审核。</p></li>
+<li>前后端工程化与自动部署<p class="sub">搭建过持续集成与灰度发布流程。</p></li></ul></div><div><h4>简历未体现</h4>
+<ul>
+<li>大规模检索系统的召回与重排</li>
+<li>海外业务经验 <span class="jw-tag" data-tone="neutral">加分项</span></li></ul></div><div><h4>要留意</h4>
+<ul>
+<li>职责覆盖前端、后端与部署，范围较宽</li>
+<li>面试可能围绕可展示的项目细节追问</li></ul></div></div><p class="muted">对照：BOSS 在线简历 · 2026/12/25</p></div><div class="job-block"><details class="content-disclosure"><summary><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>岗位描述</summary><p class="job-description">1. 负责业务系统的全栈设计与开发；
+2. 参与 AI 能力在产品中的落地；
+3. 与产品、设计协作，持续改进交付质量。</p></details></div><div class="job-block row-wrap"><button type="button" class="jw-button outline sm">重新读取岗位</button><button type="button" class="jw-button outline sm">结束此机会</button></div></article>
+<article id="j10" data-pane="jobs" hidden="">
+<header class="job-detail-head"><div class="job-line"><h3>数据平台工程师</h3><span class="job-salary">22-35K</span></div><p class="sub"><strong>假想数据</strong> · 上海·嘉定区 · 3-5年 · 本科</p><p class="muted">企业服务 · 500-999人 · 全栈无侧重</p><p class="muted">王女士 · HR · 在线 · <a href="#" data-inert="">BOSS 岗位页</a></p></header><div class="job-block job-decision"><div class="between row-wrap"><div class="row-wrap"><span class="jw-tag" data-tone="success">建议沟通</span><span class="job-inline">标记<button type="button" class="jw-control jw-select " aria-label="标记此岗位" aria-haspopup="listbox"><span>未标记</span><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></span></div><button type="button" class="jw-button ghost md">重新判断</button></div></div><div class="job-block stack-sm"><div class="between row-wrap"><h4>招呼语</h4><button type="button" class="jw-control jw-select job-greeting-select" aria-label="换用招呼语" aria-haspopup="listbox"><span>换一条</span><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></div><textarea class="jw-control jw-textarea" rows="4" aria-label="招呼语正文">您好，我做过从需求到上线的全栈项目，想聊聊这个岗位。
+对团队在 Agent 编排与检索上的实际做法很感兴趣。
+熟悉 Java 与 TypeScript，可以独立负责一个模块的设计、开发和部署。</textarea><div class="row-wrap"><button type="button" class="jw-button primary md">发送…</button><button type="button" class="jw-button outline md">复制并前往 BOSS <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg></button><button type="button" class="jw-button outline md">保存编辑</button><button type="button" class="jw-button ghost md">重新生成</button></div><details class="content-disclosure"><summary><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>生成依据与历史 · 2</summary><p class="muted">AI 草稿 · 示例模型</p></details></div><div class="job-block stack"><div class="row-wrap"><h4>为什么</h4><span class="jw-tag" data-tone="neutral">主攻方向</span></div><div class="job-verdict"><p>负责业务系统从设计、开发到上线的全过程，并把 AI 能力接入现有产品。</p><p class="sub">岗位的实际产出与本人主攻方向一致，多数职责能对应到简历中的项目经历。</p></div><div class="job-compare"><div><h4>对得上</h4>
+<ul>
+<li>独立负责模块设计、开发与交付<p class="sub">示例项目中独立完成需求澄清、开发和上线。</p></li>
+<li>AI 能力与现有系统的集成<p class="sub">示例平台接入模型调用、流式输出与人工审核。</p></li>
+<li>前后端工程化与自动部署<p class="sub">搭建过持续集成与灰度发布流程。</p></li></ul></div><div><h4>简历未体现</h4>
+<ul>
+<li>大规模检索系统的召回与重排</li>
+<li>海外业务经验 <span class="jw-tag" data-tone="neutral">加分项</span></li></ul></div><div><h4>要留意</h4>
+<ul>
+<li>职责覆盖前端、后端与部署，范围较宽</li>
+<li>面试可能围绕可展示的项目细节追问</li></ul></div></div><p class="muted">对照：BOSS 在线简历 · 2026/12/25</p></div><div class="job-block"><details class="content-disclosure"><summary><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>岗位描述</summary><p class="job-description">1. 负责业务系统的全栈设计与开发；
+2. 参与 AI 能力在产品中的落地；
+3. 与产品、设计协作，持续改进交付质量。</p></details></div><div class="job-block row-wrap"><button type="button" class="jw-button outline sm">重新读取岗位</button><button type="button" class="jw-button outline sm">结束此机会</button></div></article>
+<article id="j11" data-pane="jobs" hidden="">
+<header class="job-detail-head"><div class="job-line"><h3>小程序开发工程师</h3><span class="job-salary">15-22K</span></div><p class="sub"><strong>样本互动</strong> · 上海·普陀区 · 1-3年 · 大专</p><p class="muted">企业服务 · 500-999人 · 全栈无侧重</p><p class="muted">王女士 · HR · 在线 · <a href="#" data-inert="">BOSS 岗位页</a></p></header><div class="job-block job-decision"><div class="between row-wrap"><div class="row-wrap"><span class="job-inline">标记<button type="button" class="jw-control jw-select " aria-label="标记此岗位" aria-haspopup="listbox"><span>未标记</span><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></span></div><button type="button" class="jw-button primary md">判断合适度</button></div></div><div class="job-block"><details class="content-disclosure" open=""><summary><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>岗位描述</summary><p class="job-description">1. 负责业务系统的全栈设计与开发；
+2. 参与 AI 能力在产品中的落地；
+3. 与产品、设计协作，持续改进交付质量。</p></details></div><div class="job-block row-wrap"><button type="button" class="jw-button outline sm">重新读取岗位</button><button type="button" class="jw-button outline sm">结束此机会</button></div></article></div></section></div><div class="page-extra"><details class=""><summary><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>附件与批量投递</summary><div class="surface surface-pad stack-sm"><h3>本次投递 · 0 个岗位</h3><div class="row-wrap"><label class="jw-checkbox"><input type="checkbox"/><span>沟通</span></label><label class="jw-checkbox"><input type="checkbox"/><span>在线简历</span></label><label class="jw-checkbox"><input type="checkbox"/><span>附件</span></label></div><button type="button" class="jw-button outline md">核对本次投递范围</button></div></details><details class=""><summary><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>测试环境</summary><div class="surface surface-pad row-wrap"><label class="jw-field"><span>数据环境</span><button type="button" class="jw-control jw-select " aria-haspopup="listbox"><span>真实 BOSS</span><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></label></div></details></div></div></main>
+<main id="page-inbox" role="tabpanel" aria-labelledby="tab-inbox" class="jw-scroll page-inbox" hidden=""><div class="jw-container"><div class="page-head"><div class="page-title"><h2>沟通收件箱</h2><span class="muted">10:26 已同步</span></div><div class="row-wrap page-actions"><button type="button" class="jw-button ghost md icon" aria-label="读取 BOSS 最新消息" title="读取 BOSS 最新消息"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-refresh-cw" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg></button><button type="button" class="jw-button outline md raised">全部起草 2</button></div></div><div class="surface chat" data-view="list"><nav class="chat-side" aria-label="对话列表"><div class="jw-segmented" role="group" aria-label="按回复状态筛选"><button type="button" aria-pressed="false">待回复<span class="num">2</span></button><button type="button" aria-pressed="true">全部<span class="num">4</span></button></div><div class="glide-list chat-list">
+<ul>
+<li><button type="button" class="chat-row" aria-current="true" data-open="c1"><strong>王女士 · 云栈科技</strong><span class="muted num">10:24</span><span class="sub">方便的话什么时候可以到岗？</span><span class="jw-tag" data-tone="warning">等你补充</span></button></li>
+<li><button type="button" class="chat-row" aria-current="false" data-open="c2"><strong>李先生 · 示例智能</strong><span class="muted num">昨天</span><span class="sub">可以聊聊你做过的 Agent 项目吗</span><span class="jw-tag" data-tone="info">草稿待发</span></button></li>
+<li><button type="button" class="chat-row" aria-current="false" data-open="c3"><strong>陈女士 · 虚构网络</strong><span class="muted num">昨天</span><span class="sub">好的，我们保持联系</span><span class="jw-tag" data-tone="neutral">已回复</span></button></li>
+<li><button type="button" class="chat-row" aria-current="false" data-open="c4"><strong>赵先生 · 占位软件</strong><span class="muted num">12-23</span><span class="sub">你好，对平台研发感兴趣吗</span><span class="jw-tag" data-tone="neutral">不回复</span></button></li></ul></div></nav><div style="display:contents">
+<section id="c1" data-pane="inbox" class="chat-pane" aria-label="与王女士的对话"><div class="chat-scroll"><div class="chat-flow reply-flow">
+<header class="chat-head"><button type="button" class="jw-button ghost md icon chat-back" aria-label="返回对话列表" title="返回对话列表" data-back=""><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-left" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></button><div><h3>王女士 · HR</h3><p class="muted">云栈科技 · 全栈研发工程师 · 20-35K</p></div></header><div class="bubble"><span class="muted">王女士</span><p>你好，看了你的经历，和我们岗位比较匹配。</p></div><div class="bubble mine"><span class="muted">我</span><p>您好，谢谢，我对这个岗位也很感兴趣。</p></div><div class="bubble"><span class="muted">王女士</span><p>方便的话什么时候可以到岗？</p></div><div class="reply-draft"><label class="reply-paper"><span class="muted">回复草稿</span><textarea class="jw-control jw-textarea bare" rows="1" aria-label="回复草稿">您好，到岗时间我需要先确认手头工作的交接安排，确定后第一时间告诉您。</textarea></label><div class="reply-actions"><button type="button" class="jw-button ghost md">依据</button><button type="button" class="jw-button ghost md">不回复</button><button type="button" class="jw-button primary md">发送给王女士</button></div></div></div></div><div class="composer"><textarea class="jw-control jw-textarea bare" rows="1" aria-label="告诉助手（不会发给对方）" placeholder="告诉助手怎么改"></textarea><div class="composer-tools"><button type="button" class="jw-button outline md soft">短一点</button><button type="button" class="jw-button outline md soft">换个说法</button><div class="composer-model"><button type="button" class="jw-control jw-select quiet" aria-label="起草回复使用的模型" aria-haspopup="listbox"><span>默认模型</span><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></div><button type="button" class="composer-send" aria-label="告诉助手"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-send" aria-hidden="true"><path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z"></path><path d="M20.7 3.3 9.34 14.66"></path></svg></button></div></div></section>
+<section id="c2" data-pane="inbox" class="chat-pane" aria-label="与李先生的对话" hidden=""><div class="chat-scroll"><div class="chat-flow reply-flow">
+<header class="chat-head"><button type="button" class="jw-button ghost md icon chat-back" aria-label="返回对话列表" title="返回对话列表" data-back=""><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-left" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></button><div><h3>李先生 · 技术负责人</h3><p class="muted">示例智能 · AI 应用工程师 · 25-40K</p></div></header><div class="bubble"><span class="muted">李先生</span><p>可以聊聊你做过的 Agent 项目吗</p></div><div class="reply-draft"><label class="reply-paper"><span class="muted">回复草稿</span><textarea class="jw-control jw-textarea bare" rows="1" aria-label="回复草稿">可以的。我最近的项目负责任务编排与工具调用，从设计到上线都有参与，方便的话可以约个时间细聊。</textarea></label><div class="reply-actions"><button type="button" class="jw-button ghost md">依据</button><button type="button" class="jw-button ghost md">不回复</button><button type="button" class="jw-button primary md">发送给李先生</button></div></div></div></div><div class="composer"><textarea class="jw-control jw-textarea bare" rows="1" aria-label="告诉助手（不会发给对方）" placeholder="告诉助手怎么改"></textarea><div class="composer-tools"><button type="button" class="jw-button outline md soft">短一点</button><button type="button" class="jw-button outline md soft">换个说法</button><div class="composer-model"><button type="button" class="jw-control jw-select quiet" aria-label="起草回复使用的模型" aria-haspopup="listbox"><span>默认模型</span><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></div><button type="button" class="composer-send" aria-label="告诉助手"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-send" aria-hidden="true"><path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z"></path><path d="M20.7 3.3 9.34 14.66"></path></svg></button></div></div></section>
+<section id="c3" data-pane="inbox" class="chat-pane" aria-label="与陈女士的对话" hidden=""><div class="chat-scroll"><div class="chat-flow reply-flow">
+<header class="chat-head"><button type="button" class="jw-button ghost md icon chat-back" aria-label="返回对话列表" title="返回对话列表" data-back=""><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-left" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></button><div><h3>陈女士 · 招聘经理</h3><p class="muted">虚构网络 · 前端开发工程师 · 18-28K</p></div></header><div class="bubble"><span class="muted">陈女士</span><p>目前岗位还在推进，有进展会联系你。</p></div><div class="bubble mine"><span class="muted">我</span><p>好的，我们保持联系。</p></div></div></div></section>
+<section id="c4" data-pane="inbox" class="chat-pane" aria-label="与赵先生的对话" hidden=""><div class="chat-scroll"><div class="chat-flow reply-flow">
+<header class="chat-head"><button type="button" class="jw-button ghost md icon chat-back" aria-label="返回对话列表" title="返回对话列表" data-back=""><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-left" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></button><div><h3>赵先生 · HR</h3><p class="muted">占位软件 · 平台研发工程师 · 20-30K</p></div></header><div class="bubble"><span class="muted">赵先生</span><p>你好，对平台研发感兴趣吗</p></div></div></div></section></div></div><div class="page-extra"><details class=""><summary><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>测试环境</summary><div class="surface surface-pad row-wrap"><label class="jw-field"><span>数据环境</span><button type="button" class="jw-control jw-select " aria-haspopup="listbox"><span>真实账号</span><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></label></div></details></div></div></main>
+<main id="page-interviews" role="tabpanel" aria-labelledby="tab-interviews" class="jw-scroll page-interviews" hidden=""><div class="jw-container"><div class="page-head"><div class="page-title"><h2>面试与复盘</h2><button type="button" class="jw-control jw-select note-picker" aria-label="切换面试场次" aria-haspopup="listbox"><span>云栈科技 · 一面</span><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></div><div class="row-wrap page-actions"><button type="button" class="jw-button ghost md icon" aria-label="重新载入手记与复盘" title="重新载入手记与复盘"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-refresh-cw" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg></button><button type="button" class="jw-button outline md"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>新建记录</button></div></div><div class="bento">
+<section class="surface">
+<header class="panel-head"><div class="row-wrap"><h3>面试手记</h3><button type="button" class="jw-hint" aria-label="手记保存范围" title="手记保存范围"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-info" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></button></div><div class="row-wrap"><span class="jw-tag" data-tone="success">已保存</span></div></header><div class="surface-pad stack"><div class="note-meta"><label class="jw-field"><span>公司</span><input class="jw-control" value="云栈科技"/></label><label class="jw-field"><span>岗位</span><input class="jw-control" value="全栈研发工程师"/></label><label class="jw-field"><span>轮次</span><input class="jw-control" value="一面"/></label></div><div class="stack-sm"><div class="between"><label class="sub" for="raw">原始记录</label><button type="button" class="jw-control jw-select " aria-label="插入回忆线索" aria-haspopup="listbox"><span>插入线索</span><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></div><textarea class="jw-control jw-textarea note-raw" id="raw">被问到的问题与我的回答：
+介绍了一个从零搭建的平台项目，对方追问了失败重试和幂等怎么做。
+
+答得顺的地方与卡住的地方：
+架构部分比较顺；检索效果怎么评估没有讲清楚。
+
+下一轮安排：
+预计下周给反馈。</textarea></div><div class="row-wrap"><button type="button" class="jw-button outline md">保存手记</button><span class="sub num">保存于 2026/12/25 20:14</span></div></div></section>
+<section class="surface">
+<header class="panel-head"><div class="row-wrap"><h3>AI 复盘</h3><button type="button" class="jw-hint" aria-label="复盘依据与保存范围" title="复盘依据与保存范围"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-info" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></button></div><div class="row-wrap"><button type="button" class="jw-button outline md">重新生成</button></div></header><div class="surface-pad stack"><details class="content-disclosure review-part" open=""><summary><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>分析与建议</summary>
+<ul>
+<li>项目背景讲得完整，建议先说结果，再展开过程。</li>
+<li>检索效果评估是薄弱点，准备一个有数据的例子。</li></ul></details><div class="review-part stack-sm"><div class="row-wrap"><h4>准备行动</h4><button type="button" class="jw-hint" aria-label="采纳范围" title="采纳范围"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-info" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></button></div>
+<ul class="action-list">
+<li><span>整理一页检索评估方法与实际指标</span><button type="button" class="jw-button ghost sm"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>已采纳</button></li>
+<li><span>把失败重试的设计画成一张流程图</span><button type="button" class="jw-button outline sm">采纳</button></li></ul></div><div class="review-more"><details class="content-disclosure"><summary><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>针对性追问</summary>
+<ul>
+<li>如果重试仍失败，如何通知使用者？</li></ul></details><details class="content-disclosure"><summary><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>原文事实</summary>
+<ul>
+<li>对方预计下周给反馈。</li></ul></details><details class="content-disclosure"><summary><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>个人感受</summary><p class="sub">原文信息不足，保持未知</p></details></div></div></section></div></div></main>
+<main id="page-tasks" role="tabpanel" aria-labelledby="tab-tasks" class="jw-scroll page-tasks" hidden=""><div class="jw-container"><div class="page-head"><div class="page-title"><h2>计划与任务</h2></div><div class="row-wrap page-actions"><button type="button" class="jw-button ghost md icon" aria-label="重新载入计划与任务" title="重新载入计划与任务"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-refresh-cw" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg></button><button type="button" class="jw-button primary md"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>新建计划</button></div></div><div class="bento">
+<section class="surface">
+<header class="panel-head"><div class="row-wrap"><h3>求职计划</h3><button type="button" class="jw-hint" aria-label="计划的保存与执行" title="计划的保存与执行"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-info" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></button></div><div class="row-wrap"><span class="jw-tag" data-tone="neutral">执行尚未接入</span></div></header>
+<ul class="item-list">
+<li class="item-row"><div class="grow"><strong>上海全栈岗位</strong><p class="sub">BOSS 直聘 · 确认后沟通</p><p class="sub">单次 10 个 · 同岗跟进 2 次</p></div><button type="button" class="jw-button outline md">编辑</button></li>
+<li class="item-row"><div class="grow"><strong>AI 应用方向</strong><p class="sub">BOSS 直聘 · 仅收集</p><p class="sub">单次 5 个 · 同岗跟进 1 次 · 单独规则</p></div><button type="button" class="jw-button outline md">编辑</button></li></ul></section>
+<section class="surface">
+<header class="panel-head"><div class="row-wrap"><h3>前台任务</h3><button type="button" class="jw-hint" aria-label="任务的保存与执行" title="任务的保存与执行"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-info" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></button></div><div class="row-wrap"><span class="jw-tag" data-tone="neutral">受控环境</span><button type="button" class="jw-button outline md">新建任务</button></div></header>
+<ul class="item-list">
+<li><details class="task-record" open=""><summary><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg><span class="grow num">2026/12/25 21:08</span><span class="jw-tag" data-tone="warning">已暂停</span></summary><div class="stack"><p>浏览器页面离开前台，已停止派发。</p>
+<ul class="task-targets">
+<li class="task-target"><div class="between row-wrap"><strong>受控目标 A</strong><span class="jw-tag" data-tone="success">已保存</span></div></li>
+<li class="task-target"><div class="between row-wrap"><strong>受控目标 B</strong><span class="jw-tag" data-tone="warning">结果未知</span></div></li></ul><div class="row-wrap"><button type="button" class="jw-button primary md">只核对未知结果</button><button type="button" class="jw-button outline md">取消剩余动作</button></div></div></details></li>
+<li><details class="task-record"><summary><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg><span class="grow num">2026/12/24 19:32</span><span class="jw-tag" data-tone="success">已完成</span></summary><div class="stack"><p>全部目标已核对。</p></div></details></li></ul></section></div></div></main>
+<main id="page-settings" role="tabpanel" aria-labelledby="tab-settings" class="jw-scroll page-settings" hidden=""><div class="jw-container"><div class="page-head"><div class="page-title"><h2>平台与规则</h2></div></div><div class="surface island settings-island"><nav class="island-side settings-side" aria-label="设置分区"><button type="button" aria-current="true" data-open="accounts">浏览器与账号</button><button type="button" aria-current="false" data-open="materials">简历与事实</button><button type="button" aria-current="false" data-open="sync">在线简历同步</button><button type="button" aria-current="false" data-open="rules">执行规则</button></nav><div class="island-main settings-main">
+<section id="accounts" data-pane="settings" aria-label="浏览器与账号">
+<section class="surface">
+<header class="panel-head"><div class="row-wrap"><h3>Ego 浏览器</h3><button type="button" class="jw-hint" aria-label="Ego 检测说明" title="Ego 检测说明"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-info" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></button></div><div class="row-wrap"><span class="jw-tag" data-tone="success">已就绪</span></div></header><div class="surface-pad row-wrap"><button type="button" class="jw-button outline md">重新检测</button></div></section>
+<section class="surface">
+<header class="panel-head"><div class="row-wrap"><h3>BOSS 直聘</h3><button type="button" class="jw-hint" aria-label="账号核对说明" title="账号核对说明"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-info" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></button></div><div class="row-wrap"><span class="jw-tag" data-tone="success">身份已核对</span><span class="jw-tag" data-tone="success">意向已读取</span></div></header><div class="surface-pad stack"><dl class="facts"><dt>当前身份</dt><dd>示例用户</dd><dt>求职意向</dt><dd>全栈工程师 · 上海 · 面议</dd><dt>平台附件</dt><dd>示例简历.pdf</dd></dl><details class="content-disclosure"><summary><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>更换求职意向</summary><button type="button" class="jw-control jw-select " aria-haspopup="listbox"><span>全栈工程师 · 上海 · 面议</span><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></details><div class="row-wrap"><button type="button" class="jw-button outline md">打开 BOSS 官方登录</button><button type="button" class="jw-button outline md">读取当前页面</button><span class="sub num">读取于 2026/12/26 10:02</span></div></div></section>
+<section class="surface">
+<header class="panel-head"><div class="row-wrap"><h3>智联招聘</h3></div><div class="row-wrap"><span class="jw-tag" data-tone="neutral">尚未接入</span></div></header></section></section>
+<section id="materials" data-pane="settings" aria-label="简历与事实" hidden="">
+<section class="surface">
+<header class="panel-head"><div class="row-wrap"><h3>简历附件</h3><button type="button" class="jw-hint" aria-label="附件的保存与用途" title="附件的保存与用途"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-info" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></button></div><div class="row-wrap"><button type="button" class="jw-button ghost md icon" aria-label="重新载入简历与资料" title="重新载入简历与资料"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-refresh-cw" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg></button><button type="button" class="jw-button outline md">导入简历</button></div></header>
+<ul class="item-list">
+<li class="item-row"><div class="grow"><strong>示例简历.pdf</strong><p class="sub">v2 · 214 KB · 2026/12/25 18:02</p></div><div class="row-wrap"><button type="button" class="jw-button ghost md">重新读取正文</button><button type="button" class="jw-button outline md">导入新版本</button></div></li>
+<li class="item-row"><div class="grow"><strong>项目经历补充.docx</strong><p class="sub">v1 · 38 KB · 2026/12/24 21:30</p></div><div class="row-wrap"><button type="button" class="jw-button ghost md">重新读取正文</button><button type="button" class="jw-button outline md">导入新版本</button></div></li></ul></section>
+<section class="surface">
+<header class="panel-head"><div class="row-wrap"><h3>资料正文</h3><button type="button" class="jw-hint" aria-label="正文与原件" title="正文与原件"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-info" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></button></div><div class="row-wrap"><button type="button" class="jw-button outline md">手工补充</button></div></header><div class="surface-pad stack"><button type="button" class="jw-control jw-select " aria-label="选择资料版本" aria-haspopup="listbox"><span>示例简历.pdf · v2</span><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button><textarea class="jw-control jw-textarea material-text" aria-label="资料正文">示例用户 · 全栈工程师
+
+项目经历
+示例平台：负责整体设计、前后端开发与上线。
+示例小程序：负责内容管理与学习流程。</textarea><div class="row-wrap"><button type="button" class="jw-button outline md">另存为新版本</button></div></div></section>
+<section class="surface">
+<header class="panel-head"><div class="row-wrap"><h3>已确认的事实</h3><button type="button" class="jw-hint" aria-label="事实的使用" title="事实的使用"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-info" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></button></div></header>
+<ul class="item-list">
+<li class="item-row"><div class="grow"><strong>项目经历</strong><p class="sub">负责示例平台的整体设计、前后端开发与上线 · 辅助回复</p></div><button type="button" class="jw-button ghost md">撤回</button></li>
+<li class="item-row"><div class="grow"><strong>技术方向</strong><p class="sub">熟悉 Java 与 TypeScript · 辅助回复</p></div><button type="button" class="jw-button ghost md">撤回</button></li></ul></section></section>
+<section id="sync" data-pane="settings" aria-label="在线简历同步" hidden="">
+<section class="surface">
+<header class="panel-head"><div class="row-wrap"><h3>同步来源</h3><button type="button" class="jw-hint" aria-label="在线同步边界" title="在线同步边界"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-info" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></button></div><div class="row-wrap"><span class="jw-tag" data-tone="warning">BOSS 只读比较</span><button type="button" class="jw-button ghost md icon" aria-label="重新载入在线同步记录" title="重新载入在线同步记录"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-refresh-cw" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg></button></div></header><div class="surface-pad stack"><div class="row-end"><label class="jw-field"><span>来源版本</span><button type="button" class="jw-control jw-select " aria-haspopup="listbox"><span>示例简历.pdf · 资料 v2</span><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></label><button type="button" class="jw-button outline md">读取平台并比较</button></div><details class="content-disclosure"><summary><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>字段映射</summary><p class="sub">已核对</p></details></div></section>
+<section class="surface">
+<header class="panel-head"><div class="row-wrap"><h3>本次比较</h3></div><div class="row-wrap"><span class="jw-tag" data-tone="warning">待决定</span></div></header><div class="table-wrap"><table><thead><tr><th>条目</th><th>当前平台</th><th>所选来源</th><th>决定</th></tr></thead><tbody><tr><th scope="row">个人优势</th><td>三年全栈开发经验</td><td>四年全栈开发经验，熟悉 AI 应用落地</td><td><button type="button" class="jw-control jw-select " aria-label="个人优势的决定" aria-haspopup="listbox"><span>采用来源</span><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></td></tr><tr><th scope="row">项目经历 1</th><td>示例平台：参与开发</td><td>示例平台：负责整体设计、开发与上线</td><td><button type="button" class="jw-control jw-select " aria-label="项目经历 1的决定" aria-haspopup="listbox"><span>待决定</span><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></td></tr><tr><th scope="row">项目经历 2</th><td>—</td><td>示例小程序：负责内容管理与学习流程</td><td><button type="button" class="jw-control jw-select " aria-label="项目经历 2的决定" aria-haspopup="listbox"><span>待决定</span><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></td></tr></tbody></table></div><div class="surface-pad row-wrap"><button type="button" class="jw-button outline md">重新比较</button><button type="button" class="jw-button ghost md">取消后续保存</button></div></section></section>
+<section id="rules" data-pane="settings" aria-label="执行规则" hidden="">
+<section class="surface">
+<header class="panel-head"><div class="row-wrap"><h3>执行范围</h3><button type="button" class="jw-hint" aria-label="规则的用途" title="规则的用途"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-info" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></button></div></header><div class="surface-pad"><div class="field-grid"><label class="jw-field field-wide"><span>动作范围</span><button type="button" class="jw-control jw-select " aria-haspopup="listbox"><span>确认后沟通</span><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></label><label class="jw-field"><span>单次处理上限</span><input class="jw-control" value="10"/></label><label class="jw-field"><span>同一岗位跟进上限</span><input class="jw-control" value="2"/></label><label class="jw-field field-wide"><span>排除条件</span><input class="jw-control" placeholder="逗号分隔" value="外包, 驻场"/></label></div></div></section>
+<section class="surface">
+<header class="panel-head"><div class="row-wrap"><h3>AI 表达</h3></div></header><div class="surface-pad stack"><div class="field-grid three"><label class="jw-field"><span>沟通语气</span><button type="button" class="jw-control jw-select " aria-haspopup="listbox"><span>自然友好</span><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></label><label class="jw-field"><span>开场白篇幅</span><button type="button" class="jw-control jw-select " aria-haspopup="listbox"><span>两至三句</span><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></label><label class="jw-field"><span>思考强度</span><button type="button" class="jw-control jw-select " aria-haspopup="listbox"><span>跟随默认</span><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></label></div><label class="jw-field"><span>补充原则（每行一条）</span><textarea class="jw-control jw-textarea" rows="3">避免套话</textarea></label><details class="content-disclosure"><summary><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>按场景补充</summary><p class="sub">尚未补充</p></details><details class="content-disclosure"><summary><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>查看内置工作原则</summary><p class="sub">内置原则正文</p></details></div></section>
+<section class="surface">
+<header class="panel-head"><div class="row-wrap"><h3>招呼语</h3></div><div class="row-wrap"><button type="button" class="jw-button outline md">添加招呼语</button></div></header>
+<ul class="surface-pad stack">
+<li class="stack-sm greeting"><div class="row-end"><label class="jw-field grow"><span>适用岗位</span><input class="jw-control" value="全栈岗位"/></label><button type="button" class="jw-button ghost md">移除</button></div><textarea class="jw-control jw-textarea" rows="2" aria-label="全栈岗位正文">您好，我做过从需求到上线的全栈项目，想聊聊这个岗位。</textarea></li>
+<li class="stack-sm greeting"><div class="row-end"><label class="jw-field grow"><span>适用岗位</span><input class="jw-control" value="AI 应用岗位"/></label><button type="button" class="jw-button ghost md">移除</button></div><textarea class="jw-control jw-textarea" rows="2" aria-label="AI 应用岗位正文">您好，我最近在做 AI 应用落地，想了解团队的实际做法。</textarea></li></ul></section><div class="save-bar"><button type="button" class="jw-button primary md">保存规则</button></div></section></div></div></div></main></div></div>
+<script>
+const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)], root = document.documentElement;
+function openPane(id) {
+  const pane = document.getElementById(id), kind = pane.dataset.pane;
+  $$(`[data-pane="${kind}"]`).forEach(item => { item.hidden = item !== pane; });
+  $$('[data-open]').filter(item => document.getElementById(item.dataset.open).dataset.pane === kind).forEach(item => {
+    const on = item.dataset.open === id; item.setAttribute('aria-current', on); item.closest('.job-row')?.classList.toggle('selected', on);
+  });
+  const view = pane.closest('[data-view]'); if (view) view.dataset.view = 'pane';
+  const main = pane.closest('.island-main'); if (main) main.scrollTop = 0;
+}
+function go(tab, target) {
+  $$('[role="tab"]').forEach(item => item.setAttribute('aria-selected', item.dataset.go === tab));
+  $$('[role="tabpanel"]').forEach(item => { item.hidden = item.id !== 'page-' + tab; });
+  if (target) openPane(target);
+  history.replaceState(null, '', '#' + [tab, target].filter(Boolean).join('/'));
+}
+/* 稍后与恢复：清空的分组消失，某一列空了另一列占满 */
+function defer(row) {
+  const back = row.closest('[data-later-list]'), button = $('[data-later]', row);
+  if (back) { $(`[data-group="${row.dataset.from}"] .item-list`).append(row); button.textContent = '稍后'; }
+  else { row.dataset.from = row.closest('[data-group]').dataset.group; $('[data-later-list]').append(row); button.textContent = '恢复提醒'; }
+  let total = 0;
+  $$('[data-group]').forEach(group => { const n = $$('.item-row', group).length; total += n; group.hidden = !n; $('h3 .num', group).textContent = n; });
+  const columns = $$('#page-today .column'); columns.forEach(column => { column.hidden = !$('[data-group]:not([hidden])', column); });
+  $('#page-today .bento').style.gridTemplateColumns = columns.some(column => column.hidden) ? 'minmax(0,1fr)' : '';
+  $$('[data-today-count]').forEach(item => { item.textContent = total; });
+  const later = $$('[data-later-list] > li').length;
+  $('[data-later-count]').textContent = later; $('[data-later-box]').hidden = !later;
+}
+document.addEventListener('click', ({ target }) => {
+  const hit = name => target.closest(`[data-${name}]`); let el;
+  if (el = hit('set-layout')) root.dataset.layout = el.dataset.setLayout; else if (el = hit('set-theme')) root.dataset.theme = el.dataset.setTheme;
+  if (el) return $$('button', el.parentNode).forEach(item => item.setAttribute('aria-pressed', item === el));
+  if (el = hit('open')) openPane(el.dataset.open);
+  else if (el = hit('back')) el.closest('[data-view]').dataset.view = 'list';
+  else if (el = hit('later')) defer(el.closest('li'));
+  else if (el = hit('go')) go(el.dataset.go, el.dataset.target);
+});
+document.addEventListener('click', event => { if (event.target.closest('[data-inert]')) event.preventDefault(); });
+const [tab, target] = location.hash.slice(1).split('/'); if (document.getElementById('page-' + tab)) go(tab, document.getElementById(target)?.dataset.pane && target);
+</script>
+</body>
+</html>

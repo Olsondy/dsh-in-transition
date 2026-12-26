@@ -17,7 +17,7 @@ function harness(reply = () => ({})) {
   const calls = [];
   const jobs = createJobsController({
     callHost: async (endpoint, payload) => { calls.push([endpoint, structuredClone(payload)]); return reply(endpoint, payload); },
-    render() {}, isDisposed: () => false, latestBoss: () => null, showToast() {}, revealDetail() {}, revealConfirmation() {},
+    render() {}, isDisposed: () => false, latestBoss: () => null, showToast() {}, revealConfirmation() {},
     plansState: { rules: { maxBatch: 10 } }, resumesState: { records: [], loaded: true }, loadConversations() {}, async loadResumes() {}, async loadToday() {},
   });
   Object.assign(jobs.application, { environment: 'controlled', loaded: true, jobs: [position('a', { education: '本科' }), position('b', { education: '大专' })] });
@@ -44,6 +44,13 @@ test('changing local filters drops hidden selection and approval without a Host 
   jobs.resetFilters(); jobs.sync(); assert.deepEqual(s.selected, ['a']);
   jobs.setFilter('keyword', 'no-match'); assert.match(page(jobs), /没有符合本地筛选的岗位/); assert.deepEqual(s.selected, []);
   assert.equal(s.jobs.length, 2); assert.deepEqual(calls, []);
+});
+
+test('a narrow page shows the detail only for the chosen position and returns to the list', () => {
+  const { jobs } = harness(), view = () => page(jobs).match(/data-view="(\w+)"/)[1];
+  assert.equal(view(), 'list'); jobs.select('b'); assert.equal(view(), 'pane'); jobs.select(null); assert.equal(view(), 'list');
+  // A filter that hides the chosen position must not show another one in its place.
+  jobs.select('b'); jobs.application.filters.education = '本科'; assert.equal(view(), 'list');
 });
 
 test('a late batch preparation cannot restore confirmation after the selection changed', async () => {
