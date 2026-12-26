@@ -25,16 +25,19 @@ export function runEgoScript(source, signal, timeoutMs = 20000) {
 
 export function createEgoTaskDriver(run = runEgoScript) {
   const print = expression => `console.log('JOB_TASK_RESULT:'+JSON.stringify(${expression}));`;
-  const select = session => `const task=await taskSpace(${JSON.stringify(session.spaceId)});const page=task.page(${JSON.stringify(session.page)});if(!await page.evaluate(()=>document.visibilityState==='visible'&&document.hasFocus()))throw new Error('foreground-lost');`;
+  const name = '受控页面任务 ';
+  // Ego reuses space numbers; the name proves the window is still this driver's own.
+  const own = session => `const entry=(await listTaskSpaces()).find(item=>item.id===${JSON.stringify(session.spaceId)}&&item.name?.startsWith(${JSON.stringify(name)}));if(!entry)throw Error('session-missing');const task=await taskSpace(entry.id);`;
+  const select = session => `${own(session)}const page=task.page(${JSON.stringify(session.page)});if(!await page.evaluate(()=>document.visibilityState==='visible'&&document.hasFocus()))throw new Error('foreground-lost');`;
   const observe = `const observation=await page.evaluate(()=>JSON.parse(document.querySelector('#observation').textContent));`;
   const foreground = `const foreground=await page.evaluate(()=>document.visibilityState==='visible'&&document.hasFocus());`;
   return {
     async open(task, url, signal) {
-      const source = `const version=await ego.getBrowserVersion();const task=await taskSpace(${JSON.stringify('受控页面任务 ' + task.id)});const page=await task.newPage();await page.goto(${JSON.stringify(url)});${importBringForward}await bringForward(page);${foreground}${observe}${print('{session:{spaceId:task.spaceId,page:page.label},version,foreground,observation}')}`;
+      const source = `const version=await ego.getBrowserVersion();const task=await taskSpace(${JSON.stringify(name + task.id)});const page=await task.newPage();await page.goto(${JSON.stringify(url)});${importBringForward}await bringForward(page);${foreground}${observe}${print('{session:{spaceId:task.spaceId,page:page.label},version,foreground,observation}')}`;
       return run(source, signal);
     },
     async begin(session,signal){
-      return run(`const task=await taskSpace(${JSON.stringify(session.spaceId)});const page=task.page(${JSON.stringify(session.page)});${importBringForward}await bringForward(page);${print('{activated:true}')}`,signal);
+      return run(`${own(session)}const page=task.page(${JSON.stringify(session.page)});${importBringForward}await bringForward(page);${print('{activated:true}')}`,signal);
     },
     async observe(session, url, signal) {
       return run(`${select(session)}await page.goto(${JSON.stringify(url)});${foreground}${observe}${print('{foreground,observation}')}`, signal);
@@ -44,7 +47,7 @@ export function createEgoTaskDriver(run = runEgoScript) {
       return run(source, signal);
     },
     async finish(session) {
-      await run(`const task=await taskSpace(${JSON.stringify(session.spaceId)});await task.finish({keep:[]});${print('{finished:true}')}`);
+      await run(`${own(session)}await task.finish({keep:[]});${print('{finished:true}')}`);
     },
   };
 }

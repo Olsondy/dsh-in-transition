@@ -20,7 +20,7 @@ function Resumes({ materials }) {
     aside={<><IconButton icon="refresh" label="重新载入简历与资料" onClick={() => { materials.loadResumes(); materials.load(); }} /><Button variant={latest.length ? 'outline' : 'primary'} disabled={resumes.importing || !resumes.loaded} onClick={() => pick()}>{resumes.importing ? '正在导入…' : '导入简历'}</Button></>}>
     {resumes.error ? <p className="panel-note field-error" role="alert">{resumes.error}</p> : resumes.message && <p className="panel-note" role="status">{resumes.message}</p>}
     <ul className="item-list">{latest.map(record => <ResumeRow key={record.id} materials={materials} record={record} onReplace={pick} />)}</ul>
-    {!latest.length && <Empty title={resumes.loading ? '正在载入…' : '还没有简历'} />}
+    {!latest.length && <Empty title={resumes.loading ? '正在载入…' : '还没有简历'}>{!resumes.loading && <p className="sub">AI 回复招聘方、判断岗位合适度时，参考的是你的 BOSS 在线简历</p>}</Empty>}
     {older.length > 0 && <Disclosure className="content-disclosure panel-foot" summary={'旧版本 · ' + older.length}><ul className="item-list">{older.map(record => <ResumeRow key={record.id + record.version} materials={materials} record={record} />)}</ul></Disclosure>}
     <FilePicker ref={picker} accept=".pdf,.doc,.docx" onPick={file => materials.importFile(file, previous.current)} />
   </Panel>;

@@ -103,3 +103,9 @@ test('a closed account window falls back to one reusable workbench page, never a
   const first=await bossPage({spaceId:9,page:'p2'},helpers),again=await bossPage({spaceId:9,page:'p2'},helpers);assert.equal(first.page,again.page);assert.equal(made.length,1);
   spaces.at(-1).ownership='user';await bossPage({spaceId:9,page:'p2'},helpers);assert.equal(made.length,2);assert.notEqual(made[0],made[1]);
 });
+test('a saved number that Ego gave to another window is not taken over',async()=>{
+  const page=id=>({pages:async()=>[{label:'p2'}],page:label=>id+':'+label}),helpers=spaces=>({listTaskSpaces:async()=>spaces,taskSpace:async id=>page(id),takeOverTaskSpace:async id=>page(id)});
+  const own={id:1,name:'BOSS 工作台',ownership:'agent'};
+  for(const ownership of ['agent','agentDelegatedToUser'])assert.equal((await bossPage({spaceId:6,page:'p2'},helpers([own,{id:6,name:'another task',ownership}]))).page,'1:p2');
+  assert.equal((await bossPage({spaceId:6,page:'p2'},helpers([own,{id:6,name:'BOSS 只读核对 '+randomUUID(),ownership:'agent'}]))).page,'6:p2');
+});

@@ -1,4 +1,6 @@
 const workspace = 'BOSS 工作台';
+/** Name prefix of the window opened for an account check. */
+export const accountSpace = 'BOSS 只读核对 ';
 
 /**
  * The page for one BOSS operation. The login lives in the Ego profile, not in a window, so when the
@@ -8,7 +10,8 @@ export async function bossPage(session, { listTaskSpaces, taskSpace, takeOverTas
   const spaces = await listTaskSpaces();
   const enter = entry => entry.ownership === 'agentDelegatedToUser' ? takeOverTaskSpace(entry.id) : taskSpace(entry.id);
   const has = async (task, label) => !task.pages || (await task.pages()).some(page => page.label === label);
-  const saved = spaces.find(item => item.id === session.spaceId && item.ownership !== 'user');
+  // Ego reuses space numbers, so a saved number alone may now point at somebody else's window.
+  const saved = spaces.find(item => item.id === session.spaceId && item.name?.startsWith(accountSpace) && item.ownership !== 'user');
   if (saved) {
     const task = await enter(saved);
     if (await has(task, session.page)) return { task, page: task.page(session.page) };

@@ -99,7 +99,7 @@ function domFixture({active=false,duplicate=false,salary='20-50K',oldSalary=fals
     else throw Error('unexpected click');
   }};
   const query={id:randomUUID(),accountRecordId:randomUUID(),accountObservationId:randomUUID(),accountRevision:1,identityDigest:'synthetic',expectedIdentity:'Synthetic Candidate',intent:{key:'0',role:'Synthetic role',city:'Synthetic city',salary}};
-  const helpers={listTaskSpaces:async()=>[{id:1,ownership:'agent'}],taskSpace:async()=>({page:()=>page})};
+  const helpers={listTaskSpaces:async()=>[{id:1,name:'BOSS 只读核对 synthetic',ownership:'agent'}],taskSpace:async()=>({page:()=>page})};
   return {document,page,query,helpers,clicks,evaluate,run:()=>performBossOperation({operation:'jobs',session:{spaceId:1,page:'p1'},query},helpers)};
 }
 
