@@ -1,5 +1,6 @@
 import { controlledAccountId } from '../jobs/model.js';
 import { effortLabel } from '../plans/controller.js';
+import { resumeAsked, resumeHold, resumeStatus } from '../../resume-status.js';
 import { conversationStatus, findDraft, hasDraft, isTodo, needsDraft, openAsks } from './model.js';
 
 const POLL = 1500, FOLLOW = 500, WATCH = 5000, NOTICE = 5000, ADVANCE = 900;
@@ -13,7 +14,7 @@ export function createInboxController({ callHost, render, latestBoss, browserRea
   const state = {
     loaded: false, busy: false, error: '', environment: 'live', records: [], drafts: [], generations: [], filter: 'todo', selected: null,
     edits: new Map(), says: new Map(), answers: new Map(), versions: new Set(), declined: {}, basis: new Set(), drafting: null, queued: null, live: null, trace: null, model: null, models: null, notice: null, mode: 'none',
-    syncedAt: null, syncing: false, planning: false, planRuns: {}, paused: '',
+    deliveries: [], resume: null, syncedAt: null, syncing: false, planning: false, planRuns: {}, paused: '',
   };
   let noticeTimer, reloading = null;
 
@@ -25,6 +26,7 @@ export function createInboxController({ callHost, render, latestBoss, browserRea
   const working = id => state.drafting?.id === id ? state.drafting : state.queued?.id === id ? state.queued : state.drafting && state.live?.conversationId === id ? state.drafting : null;
   const statusOf = record => working(record.id) ? 'generating' : conversationStatus(record, draftOf(record.id));
   /** Opening it reads the chat: to write the first draft, or to check one a plan wrote from the list. */
+  const todo = record => isTodo(statusOf(record)) || resumeAsked(record) && !['skipped', 'ended'].includes(statusOf(record));
   const needsRead = record => ['pending', 'unread'].includes(statusOf(record)) || !!draftOf(record.id)?.basis?.listedAt;
   const change = values => { Object.assign(state, values); render(); };
   const draftText = draft => state.edits.get(draft.id) ?? draft.text;
@@ -132,7 +134,7 @@ export function createInboxController({ callHost, render, latestBoss, browserRea
 
   /** Opening a conversation that waits for a reply starts its draft; anything else is only shown. */
   function select(id) {
-    change({ selected: id, error: '' });
+    change({ selected: id, resume: null, error: '' });
     const record = id && findRecord(id); if (!record) return;
     const status = statusOf(record);
     if (needsRead(record)) return generate(id, true);
@@ -171,11 +173,11 @@ export function createInboxController({ callHost, render, latestBoss, browserRea
 
   return {
     state, load, autoSync, runPlan, draftOf, statusOf, working, generate, accountReady, select, draftText, openClaims, visible, skip,
-    pendingCount: () => visible().filter(record => isTodo(statusOf(record))).length,
+    todo, pendingCount: () => visible().filter(todo).length,
     draftable: () => visible().filter(record => needsDraft(statusOf(record))).length,
     /** Rows of the current filter. An unsettled send comes first; the open conversation never disappears under the owner. */
     rows() {
-      const list = visible().filter(record => state.filter === 'all' || record.id === state.selected || isTodo(statusOf(record)));
+      const list = visible().filter(record => state.filter === 'all' || record.id === state.selected || todo(record));
       return [...list.filter(record => statusOf(record) === 'unknown'), ...list.filter(record => statusOf(record) !== 'unknown')];
     },
     current: () => visible().find(record => record.id === state.selected) || null,
@@ -186,7 +188,7 @@ export function createInboxController({ callHost, render, latestBoss, browserRea
     },
 
     setFilter(filter) { change({ filter }); },
-    setEnvironment(environment) { change({ environment, selected: null, error: '' }); },
+    setEnvironment(environment) { change({ environment, selected: null, resume: null, error: '' }); },
     setMode(mode) { change({ mode }); },
     /** The finished run behind a draft, read when the owner opens it. */
     async toggleTrace(id) {
@@ -259,6 +261,31 @@ export function createInboxController({ callHost, render, latestBoss, browserRea
       // The sent message is seen in place before the next prepared draft opens.
       setTimeout(() => { const next = state.selected === id && !state.busy && this.rows().find(item => item.id !== id && hasDraft(statusOf(item))); if (next) select(next.id); }, ADVANCE);
     },
+    /** How far a resume got here, whether the recruiter asks for one, and why none can be sent (`hold`). */
+    resumeOf: record => ({ ...resumeStatus(record, state.deliveries), asked: resumeAsked(record), hold: resumeHold(record) || (accountReady(record) ? '' : '请先核对 BOSS 账号并选择求职意向') }),
+    /** Reads the attachments and the chat, then opens the confirmation. Nothing is sent. */
+    async askResume(id) {
+      const record = findRecord(id); if (!record || state.busy || resumeHold(record)) return;
+      change({ resume: { id, reading: true } });
+      try { if (record.environment === 'controlled') await accountFor('controlled'); } catch (error) { return change({ resume: null, error: error.message }); }
+      const value = await operate('checkResume', { id });
+      // The owner went on to another conversation meanwhile.
+      if (state.resume?.id !== id) return;
+      change({ resume: value && { id, ...value, chosen: value.files.length === 1 ? value.files[0] : null } });
+    },
+    chooseResume(file) { change({ resume: { ...state.resume, chosen: file } }); },
+    closeResume() { if (!state.busy) change({ resume: null }); },
+    /** One confirmation, one attachment, one conversation. */
+    async sendResume() {
+      const { resume } = state, record = resume && findRecord(resume.id); if (!record || !resume.chosen || state.busy) return;
+      const value = await operate('sendResume', { id: crypto.randomUUID(), conversationId: record.id, file: resume.chosen, direct: resume.direct, jobUrl: resume.jobUrl, again: resume.before !== 'none', confirmed: true });
+      change({ resume: null, ...(value?.state === 'blocked' && { error: value.receipt }) });
+      if (value?.state === 'delivered') notify('简历已发送给' + record.descriptor.name);
+      if (value?.state === 'requested') notify('已请求发简历，等' + record.descriptor.name + '同意');
+    },
+    /** Reads the chat again; only new lines from BOSS settle the result. */
+    recheckResume: id => operate('read', { id }),
+    settleResume: (delivery, sent) => operate('settleResume', { id: delivery.id, expectedRevision: delivery.revision, sent }),
     reconcile(id) { const draft = draftOf(id); if (draft) return operate('reconcile', { id: draft.id }); },
   };
 }

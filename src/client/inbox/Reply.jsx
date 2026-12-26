@@ -4,8 +4,8 @@ import { duration, hasDraft, isDone, lastIncoming, lastSpoken, replyLog, stepLab
 
 const SEND_NOTE = '发出后无法撤回', SHORTCUTS = ['短一点', '换个说法'];
 
-export function Bubble({ mine, by, children }) {
-  return <div className={'bubble' + (mine ? ' mine' : '')}><span className="muted">{by}</span><p>{children}</p></div>;
+export function Bubble({ mine, by, action, children }) {
+  return <div className={'bubble' + (mine ? ' mine' : '')}><span className="muted">{by}</span><p>{children}</p>{action}</div>;
 }
 
 /** One line that opens to what it names. */

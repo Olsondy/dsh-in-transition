@@ -16,6 +16,8 @@ export function createBossLiveBrowser(run = runEgoScript) {
     detail: (session, job, signal) => invoke('detail', session, { job }, signal),
     conversations: (session, signal) => invoke('conversations', session, {}, signal),
     conversation: (session, descriptor, signal) => invoke('conversation', session, { descriptor }, signal),
+    resumeFiles: (session, signal) => invoke('resume-files', session, {}, signal),
+    sendResume: (session, input, signal) => invoke('resume-send', session, input, signal),
     send: (session, descriptor, expectedMessages, text, signal, context) => invoke('send', session, { descriptor, expectedMessages, text, context }, signal),
   };
 }

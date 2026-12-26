@@ -136,7 +136,7 @@ test('a plan limited to collecting reads the list and writes nothing', async t =
 });
 
 test('lines BOSS writes itself are never taken for a message, and never hide one', async t => {
-  for (const text of ['您正在与Boss合成女士沟通', '对方已同意，您的附件简历已发送给对方', '您的附件简历 合成.pdf 已发送给Boss点击查看附件', '附件简历请求已发送', '对方已查看了您的附件简历']) assert.equal(isNotice(text), true, text);
+  for (const text of ['您正在与Boss合成女士沟通', '对方已同意，您的附件简历已发送给对方', '您的附件简历 合成.pdf 已发送给Boss点击查看附件', '附件简历请求已发送', '对方已查看了您的附件简历', '我想要一份您的附件简历，您是否同意']) assert.equal(isNotice(text), true, text);
   for (const text of ['您正在与Boss沟通吗？我是HR', '您的附件简历我看了，方便聊聊吗', '对方已同意', '']) assert.equal(isNotice(text), false, text);
   const s = await planned(t), notice = '对方已同意，您的附件简历已发送给对方', status = index => conversationStatus(s.of(index), s.draftOf(index));
   const system = (index, text, time) => { s.rows[index].messages.push({ direction: 'system', text, time, failed: false }); s.rows[index].time = time; };

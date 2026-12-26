@@ -1,9 +1,9 @@
 /** Pure conversation rules of the inbox: which filter shows a row and how it reads. */
 
-import { isNotice, lastSpoken } from '../../boss-chat-list.js';
+import { isNotice, isResumeRequest, lastSpoken } from '../../boss-chat-list.js';
 
 export { conversationStatus, findDraft, lastIncoming } from '../../conversation-status.js';
-export { lastSpoken };
+export { isResumeRequest, lastSpoken };
 
 export const isDone = status => ['success', 'skipped', 'ended'].includes(status);
 export const hasDraft = status => ['prepared', 'ask'].includes(status);
@@ -17,7 +17,7 @@ const LABELS = {
   success: ['已发送', 'success'], skipped: ['不回复', 'neutral'], ended: ['机会已结束', 'neutral'],
 };
 /** @returns [label, tone] of a list row. */
-export const statusTag = (status, draft) => status === 'failed' && draft?.basis.stopped ? ['未起草', 'neutral'] : LABELS[status] || [status, 'neutral'];
+export const statusTag = (status, draft, asked) => asked && ['pending', 'waiting', 'unread', 'success'].includes(status) ? ['对方索要简历', 'info'] : status === 'failed' && draft?.basis.stopped ? ['未起草', 'neutral'] : LABELS[status] || [status, 'neutral'];
 
 const plain = text => text.replace(/\s+/g, '');
 /**

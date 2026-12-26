@@ -63,7 +63,7 @@ export async function apply(ctx) {
         ...Object.fromEntries(['list','assess','cancel','decide'].map(name => ['fit/' + name, fitHandler(fit)])),
         ...Object.fromEntries(['list','generate','edit','cancel','send','resolve'].map(name => ['openings/' + name, openingsHandler(openings)])),
         ...Object.fromEntries(['latest','inspect'].map(name => ['online/' + name, handleOnline])),
-        ...Object.fromEntries(['list','collect','read','draft','resolve','remember','decline','restore','say','send','reconcile','generate','progress','trace','models','chooseModel','syncDrafts','runPlan','cancelDrafting','edit','skip'].map(name => ['conversations/' + name, handleConversations])),
+        ...Object.fromEntries(['list','collect','read','draft','resolve','remember','decline','restore','say','send','reconcile','generate','progress','trace','models','chooseModel','syncDrafts','runPlan','cancelDrafting','edit','skip','checkResume','sendResume','settleResume'].map(name => ['conversations/' + name, handleConversations])),
         ...Object.fromEntries(['list','collect','detail','end','controlled'].map(name => ['applications/' + name, handleApplications])),
         'materials/list': handleMaterials,
         'materials/parse': handleMaterials,
@@ -142,7 +142,7 @@ export async function apply(ctx) {
         path: '/api/jobWorkbench/boss-fixture', methods: ['GET','POST'], requestBody: 'buffered',
         async fetch(request) {
           const url = new URL(request.url), job = url.searchParams.get('job'), kind = url.searchParams.get('kind');
-          if (!['jobs','detail','send','conversations','conversation','intent'].includes(kind) || !/^controlled-(alpha|beta|gamma)$/.test(job || '')) return new Response('invalid controlled target', { status: 400 });
+          if (!['jobs','detail','send','conversations','conversation','intent','resume'].includes(kind) || !/^controlled-(alpha|beta|gamma)$/.test(job || '')) return new Response('invalid controlled target', { status: 400 });
           if (request.method === 'GET') return new Response(fixture.page(job, kind, url.searchParams.get('lease')), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
           try { return Response.json(await fixture.commit(await request.json())); } catch { return new Response('no active controlled scope', { status: 409 }); }
         },

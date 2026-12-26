@@ -273,3 +273,19 @@ test('a draft written from the list cannot be sent until opening the chat has ch
   await page.select('a'); assert.equal(sent('conversations/generate')[0].auto, true); assert.equal(page.state.error, 'BOSS 没有加载完成');
   const html = (await component('src/client/inbox/InboxPage.jsx', 'InboxPage'))({ inbox: page }); assert.match(html, /新问题/); assert.match(html, /原草稿/); assert.match(html, />核对完整对话</); assert.doesNotMatch(html, />发送给/);
 });
+
+test('a resume is sent only from its confirmation, which names recipient, position, attachment and effect', async () => {
+  const files = [{ name: '甲.pdf', description: '1KB' }, { name: '乙.pdf', description: '2KB' }]; let check = { files, direct: false, jobUrl: 'https://www.zhipin.com/job_detail/a.html', before: 'none' }, deliveries = [];
+  const talked = { thread: { positionTitle: '合成职位', messages: [message('outgoing', '你好'), message('incoming', '你好')] } }, only = { thread: { messages: [message('incoming', '你好')] } };
+  const { page, sent } = harness(createInboxController, endpoint => ({ 'conversations/list': () => ({ records: [record('a', talked), record('b', only)], drafts: [draft('a', 'prepared'), draft('b', 'prepared')], deliveries }), 'conversations/checkResume': () => check, 'conversations/sendResume': () => ({ id: 's', state: 'requested' }) })[endpoint]?.() ?? {}, { latestBoss: () => ({ id: 'boss', prerequisite: { ready: true } }) });
+  const render = await component('src/client/inbox/InboxPage.jsx', 'InboxPage'), html = () => render({ inbox: page }); await page.load();
+  page.select('b'); assert.match(html(), /disabled=""[^>]*>发简历</); assert.match(html(), /双方都回复过之后才能发简历/); await page.askResume('b'); assert.deepEqual(sent('conversations/checkResume'), []);
+  page.select('a'); await page.askResume('a'); for (const text of ['发简历给合成联系人', '合成公司', '合成职位', '甲.pdf', '乙.pdf', '要等对方同意才会收到', '简历可能立即发出，无法撤回']) assert.ok(html().includes(text), text);
+  await page.sendResume(); assert.deepEqual(sent('conversations/sendResume'), []); page.closeResume(); assert.doesNotMatch(html(), /<dialog/); await page.sendResume(); assert.deepEqual(sent('conversations/sendResume'), []);
+  await page.askResume('a'); page.chooseResume(files[1]); await Promise.all([page.sendResume(), page.sendResume()]); const [{ id, ...payload }, ...more] = sent('conversations/sendResume'); assert.ok(id); assert.deepEqual([more, payload], [[], { conversationId: 'a', file: files[1], direct: false, jobUrl: check.jobUrl, again: false, confirmed: true }]);
+  check = { ...check, files: files.slice(0, 1), direct: true, before: 'delivered' }; await page.askResume('a'); assert.match(html(), /再次发送简历/); assert.match(html(), /已经发过简历.*对方正在索要，确认后简历立即发出/); page.closeResume();
+  check = { ...check, files: [] }; await page.askResume('a'); assert.match(html(), /没有附件简历/); assert.match(html(), /zhipin\.com\/web\/geek\/resume/); page.closeResume();
+  const request = message('system', '我想要一份您的附件简历，您是否同意'); Object.assign(page.state.records[0], { preview: request.text, thread: { ...talked.thread, messages: [...talked.thread.messages, request] }, resume: { available: true, asked: true, marks: [{ mid: '1', kind: 'delivered', file: '' }] } });
+  const asking = html(); assert.match(asking, /对方索要简历/); assert.doesNotMatch(asking, /简历已发送/); assert.equal(asking.match(/>发简历</g).length, 1); assert.match(asking, /您是否同意<\/p><div[^>]*><button[^>]*>发简历/);
+  deliveries = [{ id: 's', revision: 2, conversationId: 'a', at: '2026-01-01', state: 'unknown', file: files[0], receipt: '没有看到提示。' }]; await page.load(); const unknown = html(); assert.match(unknown, /简历结果待核对/); assert.match(unknown, /去 BOSS 核对/); assert.doesNotMatch(unknown, />(再)?发简历</);
+});

@@ -20,7 +20,9 @@ export function readBossMessagesDOM() {
   const name = text(header.querySelector('.name-text')), company = text(nodes(':scope > span:not(.base-title)', header)[0]), title = text(header.querySelector('.base-title'));
   const matching = result.rows.filter(item => item.descriptor.name === name && item.descriptor.company === company && item.descriptor.title === title);
   if (matching.length !== 1) return result;
-  const messages = nodes('.chat-record .message-item').slice(-12).map(element => ({ direction: element.classList.contains('item-friend') ? 'incoming' : element.classList.contains('item-myself') || element.classList.contains('item-my') ? 'outgoing' : 'system', text: text(element.querySelector('.text-content') || element.querySelector('.text')), time: text(element.querySelector('.time')), failed: !!element.querySelector('.send-failed,.status-failed') })).filter(item => item.text);
+  // BOSS writes the request for a resume itself, as a card under the recruiter's picture: it has a title and buttons, but no message text.
+  const request = element => element.querySelector('.dialog-icon.resume') && element.querySelector('.message-card-top-title');
+  const messages = nodes('.chat-record .message-item').slice(-12).map(element => ({ direction: request(element) ? 'system' : element.classList.contains('item-friend') ? 'incoming' : element.classList.contains('item-myself') || element.classList.contains('item-my') ? 'outgoing' : 'system', text: text(request(element) || element.querySelector('.text-content') || element.querySelector('.text')), time: text(element.querySelector('.time')), failed: !!element.querySelector('.send-failed,.status-failed') })).filter(item => item.text);
   result.selected = { descriptor: matching[0].descriptor, positionTitle: text(nodes('.chat-position-content .position-name')[0]), salary: text(nodes('.chat-position-content .salary')[0]), city: text(nodes('.chat-position-content .city')[0]), ended: /职位已关闭|职位已下线|已拒绝/.test(text(nodes('.chat-position-content')[0])), messages };
   return result;
 }

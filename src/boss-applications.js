@@ -63,7 +63,7 @@ export async function openBossApplications(facility, profile, boss, browser, con
   };
   const check = (value, current) => { if (!value?.foreground || value.verification || value.identity !== current.observation.displayName) fail('identity-or-foreground', '当前页面失去前台条件、触发验证或身份发生变化，操作已停止。'); };
   const store = {
-    async controlled(payload, origin) { validate(z.object({ mode: z.enum(['none', 'lost-ack', 'failure', 'account-change', 'stale-message', 'fresh-questions']) }).strict(), payload); const value = controlled.configure(origin); await controlled.fault(payload); return value; },
+    async controlled(payload, origin) { validate(z.object({ mode: z.enum(['none', 'lost-ack', 'failure', 'account-change', 'stale-message', 'fresh-questions', 'one-resume', 'no-resume', 'resume-asked']) }).strict(), payload); const value = controlled.configure(origin); await controlled.fault(payload); return value; },
     list() { return { jobs: entries(jobs).map(job=>({...job,salary:salaryLabel(job.detail?.salaryEvidence?.text||job.salary)})).sort((left, right) => right.observedAt.localeCompare(left.observedAt)) }; },
     collect(payload, signal) {
       const input = validate(z.object({ accountRecordId: id, environment: z.enum(['live', 'controlled']) }).strict(), payload);

@@ -3,8 +3,10 @@
 const plain = text => (text || '').replace(/\s+/g, '');
 const sameText = (left, right) => { const a = plain(left), b = plain(right); return a === b || !!a && !!b && (a.startsWith(b) || b.startsWith(a)); };
 /** Lines BOSS itself writes into a chat. The list shows them like a message and does not mark them; unknown wording stays a message. */
-const NOTICES = [/^您正在与Boss.{1,40}沟通$/, /^对方已同意，您的附件简历已发送给对方$/, /^您的附件简历.*已发送给Boss(点击查看附件)?$/, /^附件简历请求已发送$/, /^对方已查看了您的附件简历$/];
+const NOTICES = [/^您正在与Boss.{1,40}沟通$/, /^对方已同意，您的附件简历已发送给对方$/, /^您的附件简历.*已发送给Boss(点击查看附件)?$/, /^附件简历请求已发送$/, /^对方已查看了您的附件简历$/, /^我想要一份您的附件简历，您是否同意$/];
 export const isNotice = text => NOTICES.some(pattern => pattern.test(plain(text)));
+/** The card BOSS puts into the chat when the recruiter asks for the attachment resume. Nobody typed it, but it waits for an answer. */
+export const isResumeRequest = text => /^我想要一份您的附件简历，您是否同意$/.test(plain(text));
 /** The newest message a person wrote. */
 export const lastSpoken = messages => messages?.filter(item => item.direction !== 'system').at(-1);
 
