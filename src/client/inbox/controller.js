@@ -223,7 +223,7 @@ export function createInboxController({ callHost, render, latestBoss, browserRea
     },
     remember: (conversationId, turnId) => operate('remember', { conversationId, turnId }).then(value => value && loadMaterials()),
 
-    asksOf: record => openAsks(draftOf(record.id), state.declined?.[record.environment]).filter(ask => ask.question !== state.answers.get(record.id)),
+    asksOf: record => openAsks(draftOf(record.id), state.drafts, record.talk, state.declined?.[record.environment]).filter(ask => ask.question !== state.answers.get(record.id)),
     answerOf: id => state.answers.get(id) || '',
     /** The next words to the assistant answer this question; null takes that back. */
     answer(id, question) { if (question) state.answers.set(id, question); else state.answers.delete(id); render(); },

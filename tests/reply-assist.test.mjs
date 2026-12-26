@@ -42,11 +42,10 @@ test('an answer rewrites this reply without reopening BOSS and is reused elsewhe
   await s.check(1);assert.match(s.draft(1).text,/搭过客服流程/);assert.deepEqual(s.draft(1).basis.asks,[]);
   assert.equal((await s.store.send({id:draft.id,expectedRevision:draft.revision,confirmed:true})).state,'success');
 });
-test('a question picked by the owner is answered as such, and new wording keeps the ones still open',async t=>{
+test('a question picked by the owner is answered as such and stays known in later rewrites',async t=>{
   const other={question:'有可以展示的作品吗？',quote:'欢迎携带作品沟通'},s=await fixture(t,basis=>({...reply(basis),text:basis.instruction?'您好，'+basis.instruction+'。':'您好，方便聊。',asks:basis.instruction?[]:[ask,other]}));await s.check(0);
-  const id=s.draft(0).conversationId,say=(text,question)=>s.store.say({id:randomUUID(),conversationId:id,text,...(question?{question}:{})}),open=()=>s.draft(0).basis.asks.map(item=>item.question);
-  await say('短一点');assert.deepEqual(open(),[ask.question,other.question]);
-  await say('搭过客服流程',ask.question);assert.deepEqual(open(),[other.question]);assert.equal(s.bases.at(-1).question,ask.question);
+  const id=s.draft(0).conversationId,say=(text,question)=>s.store.say({id:randomUUID(),conversationId:id,text,...(question?{question}:{})});
+  await say('搭过客服流程',ask.question);assert.equal(s.bases.at(-1).question,ask.question);
   const said=s.store.list().records.find(item=>item.id===id).talk.findLast(turn=>turn.kind==='said');assert.equal(said.question,ask.question);assert.deepEqual(said.remember,{question:ask.question,value:'搭过客服流程'});
   await say('短一点');assert.ok(s.bases.at(-1).facts.some(fact=>fact.ephemeral&&fact.label.includes(ask.question)&&fact.value==='搭过客服流程'));
 });
