@@ -1,4 +1,5 @@
 import { Button, Checkbox, Field, SearchInput, SegmentedFilter, Select, Tag } from '../ui/index.jsx';
+import { PLATFORMS, platformInfo } from '../../platforms.js';
 import { jobSalary } from './model.js';
 
 const STAGES = [['', '全部'], ['contact', '沟通'], ['saved', '收藏'], ['unread', '未判断'], ['skipped', '跳过']];
@@ -27,7 +28,7 @@ function JobRow({ jobs, view, job }) {
     <div className="job-check"><Checkbox label={'选择 ' + job.title} checked={s.selected.includes(job.id)} disabled={!!job.ended || view.past} onChange={on => jobs.toggleTarget(job.id, on)} /></div>
     <button type="button" className="job-open" aria-current={active} title={view.sourceOf(job)?.salary?.status === 'not-applied' ? '平台未按薪资筛选此岗位' : undefined} onClick={() => jobs.select(job.id)}>
       <span className="job-line"><strong>{job.title}</strong><span className="job-salary">{jobSalary(job.salary)}</span></span>
-      <span className="job-sub">{[job.company || '公司未读出', job.location].filter(Boolean).join(' · ')}</span>
+      <span className="job-sub">{[view.platforms.length > 1 && platformInfo(job).short, job.company || '公司未读出', job.location].filter(Boolean).join(' · ')}</span>
       <span className="job-badges"><FitTags jobs={jobs} job={job} />{job.ended && <Tag>机会已结束</Tag>}</span>
     </button>
   </li>;
@@ -37,6 +38,7 @@ function FilterFields({ jobs, view }) {
   const { filters } = jobs.application;
   const options = key => [...new Set([...view.allJobs.map(item => item[key]), filters[key]].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'zh-CN')).map(value => [value, value]);
   return <div className="job-filter-fields">
+    {view.platforms.length > 1 && <Field label="平台"><Select aria-label="平台" value={filters.platform} onChange={value => jobs.setFilter('platform', value)} options={[['', '全部平台'], ...view.platforms.map(platform => [platform, PLATFORMS[platform].name])]} /></Field>}
     {[['education', '学历'], ['experience', '经验']].map(([key, label]) => <Field key={key} label={label}><Select aria-label={label} value={filters[key]} onChange={value => jobs.setFilter(key, value)} options={[['', '全部' + label], ...options(key)]} /></Field>)}
     <Field label="范围"><Select aria-label="范围" value={jobs.application.view} onChange={jobs.setView} options={[['current', '当前意向 · ' + view.currentCount], ['history', '历史 · ' + view.historyCount]]} /></Field>
   </div>;
@@ -44,8 +46,8 @@ function FilterFields({ jobs, view }) {
 
 export function JobList({ jobs, view }) {
   const s = jobs.application, { filters } = s;
-  const narrowed = [filters.education, filters.experience, view.past].filter(Boolean).length;
-  const filtered = !!(filters.fit || filters.education || filters.experience || filters.keyword.trim());
+  const narrowed = [filters.platform, filters.education, filters.experience, view.past].filter(Boolean).length;
+  const filtered = !!(filters.fit || filters.platform || filters.education || filters.experience || filters.keyword.trim());
   return <section className="island-side" aria-label="岗位列表">
     <div className="jobs-tools">
       <SegmentedFilter label="按决定查看" value={filters.fit} onChange={value => jobs.setFilter('fit', value)} items={STAGES.map(([value, label]) => ({ value, label, count: view.stageCount(value) }))} />
@@ -58,7 +60,7 @@ export function JobList({ jobs, view }) {
     </div>
     <ul className="job-list">
       {view.jobs.map(job => <JobRow key={job.id} jobs={jobs} view={view} job={job} />)}
-      {!view.jobs.length && <li className="job-empty">{!s.loaded ? '正在载入…' : filtered ? '没有符合本地筛选的岗位' : '暂无岗位，先读取 BOSS 岗位'}</li>}
+      {!view.jobs.length && <li className="job-empty">{!s.loaded ? '正在载入…' : filtered ? '没有符合本地筛选的岗位' : '暂无岗位，先读取岗位'}</li>}
     </ul>
     {s.selected.length > 0 && <div className="job-bulk" role="group" aria-label="批量操作">
       <strong>已选 {s.selected.length}</strong>

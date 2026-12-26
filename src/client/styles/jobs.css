@@ -4,6 +4,7 @@
 .job-search { display:flex; gap:8px; }
 .job-search .jw-control { flex:1; }
 .job-filter-fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.job-filter-fields:has(> :nth-child(4)) { grid-template-columns:repeat(2, minmax(0, 1fr)); }
 .job-list { flex:1; min-height:0; overflow:auto; margin:0 -12px -12px; padding:0 12px 12px; list-style:none; scrollbar-width:thin; scrollbar-color:var(--dsw-alias-border-l2) transparent; }
 .job-row { display:flex; border-radius:var(--jw-r-row); }
 .job-row + .job-row { margin-top:2px; }

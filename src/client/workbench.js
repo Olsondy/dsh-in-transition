@@ -66,7 +66,7 @@ export function mountWorkbench(root, ctx, publish) {
     browserReady: () => accounts.browserReady() && !jobs.opening.batch, loadMaterials: materials.load,
   });
   const jobs = createJobsController({
-    ...base, isDisposed: () => disposed, latestBoss: accounts.latest, plansState: plans.state, resumesState: materials.resumes,
+    ...base, isDisposed: () => disposed, latestAccounts: accounts.latestAccounts, plansState: plans.state, resumesState: materials.resumes,
     loadConversations: inbox.load, isChatted: job => inbox.forJob(job).chatted,
     showToast(text, tone = 'info') { view.toast = { text, tone }; },
   });

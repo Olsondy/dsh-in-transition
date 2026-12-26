@@ -58,7 +58,7 @@ test('Client switches account and intent with clean selection and moves unscoped
   const s=await applicationFixture(t),job=(await s.collect()).jobs[0];
   const legacy={...structuredClone(job),id:randomUUID(),title:'Legacy position',querySources:[]};
   const other={...structuredClone(job),id:randomUUID(),accountRecordId:randomUUID(),title:'Other account position'};
-  const jobs=createJobsController({latestBoss:()=>s.account,plansState:{rules:null},resumesState:{records:[]},isDisposed:()=>false,render(){},callHost:()=>{throw Error('scope changes must not call Host');}}),state=jobs.application;
+  const jobs=createJobsController({latestAccounts:()=>[s.account],plansState:{rules:null},resumesState:{records:[]},isDisposed:()=>false,render(){},callHost:()=>{throw Error('scope changes must not call Host');}}),state=jobs.application;
   Object.assign(state,{environment:'controlled',jobs:[job,legacy,other],loaded:true});
   job.accountRecordId=controlledAccountId;
   Object.assign(job.querySources[0].query,{accountRecordId:controlledAccountId,accountObservationId:controlledAccountId,intent:{key:'fixture-intent',role:'合成职位',city:'合成城市',salary:'面议'}});

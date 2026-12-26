@@ -1,13 +1,15 @@
-import { arrangeFitJobs, controlledAccountId, emptyFilters, filterLocalJobs, jobMatchesScope, jobSourceForScope, resolveScope } from './model.js';
+import { PLATFORMS, inPhrase, platformInfo, platformOf } from '../../platforms.js';
+import { arrangeFitJobs, emptyFilters, filterLocalJobs, jobSourceForScope, resolveScopes } from './model.js';
 
 /**
  * Position-page state and operations. Host remains the source of truth; everything
  * here is either its last snapshot or an unsaved local choice.
  * @param deps.callHost - RPC to the plugin Host.
  * @param deps.render - publishes the current state to the page, synchronously.
+ * @param deps.latestAccounts - the newest account check of every platform.
  */
 export function createJobsController(deps) {
-  const { callHost, render, isDisposed, latestBoss, plansState, resumesState, showToast } = deps;
+  const { callHost, render, isDisposed, latestAccounts, plansState, resumesState, showToast } = deps;
 
   const application = {
     loaded: false, busy: false, error: '', environment: 'live', jobs: [], selected: [], active: null, mode: 'none', view: 'current', scopeKey: '', filters: emptyFilters(), filterOpen: false,
@@ -22,8 +24,9 @@ export function createJobsController(deps) {
   const arrange = (jobs, filter) => arrangeFitJobs(jobs, filter, { fitChoice, fitDecision, fitOf });
   const batchLimit = () => Math.min(20, plansState.rules?.maxBatch || 10);
   const textError = text => !text || text.length > 500 ? '招呼语需为 1 至 500 字。' : '';
-  /** The newest greeting of a position, when it is finished and nothing was sent there yet. */
+  /** The newest greeting of a position, when it is finished, nothing was sent there yet and the platform allows sending. */
   const readyDraft = job => {
+    if (!platformInfo(job).sends) return null;
     const draft = opening.drafts.find(item => item.jobId === job.id);
     return draft?.state === 'prepared' && !openingDispatched(job.id) && !deps.isChatted?.(job) ? draft : null;
   };
@@ -35,29 +38,37 @@ export function createJobsController(deps) {
     return selected.length ? selected : jobs.filter(job => !job.ended && !fitDecision(job) && fitOf(job)?.state !== 'ready').slice(0, batchLimit()).map(job => job.id);
   }
 
+  /** The platforms one read covers: those the filter leaves, without the ones whose account still needs checking. */
+  function readable(scopes) {
+    const chosen = scopes.filter(scope => !application.filters.platform || scope.platform === application.filters.platform), ready = chosen.filter(scope => scope.account.prerequisite?.ready);
+    return ready.length ? ready : chosen;
+  }
+
   /**
    * Derive what the page shows. A changed account or intent resets local choices, and
    * selection is pruned to visible rows, so no action can target a hidden position.
    */
   function sync() {
     const s = application;
-    const { account, intent } = resolveScope(s.environment, latestBoss());
-    const scopeKey = JSON.stringify([s.environment, account?.id, account?.accountObservationId, intent]);
+    const scopes = resolveScopes(s.environment, latestAccounts());
+    const sourceIn = job => scopes.reduce((found, { account, intent }) => found || jobSourceForScope(job, account, intent), undefined);
+    const scopeKey = JSON.stringify([s.environment, scopes.map(({ account, intent }) => [account.id, account.accountObservationId, intent])]);
     if (s.scopeKey !== scopeKey) Object.assign(s, { scopeKey, selected: [], active: null, view: 'current', filters: emptyFilters() });
     const past = s.view === 'history';
     const scoped = s.jobs.filter(item => item.environment === s.environment);
-    const current = scoped.filter(item => jobMatchesScope(item, account, intent)), history = scoped.filter(item => !jobMatchesScope(item, account, intent));
+    const current = scoped.filter(sourceIn), history = scoped.filter(item => !sourceIn(item));
     const allJobs = past ? history : current, matched = filterLocalJobs(allJobs, s.filters), jobs = arrange(matched, s.filters.fit);
     s.selected = past ? [] : s.selected.filter(id => jobs.some(item => item.id === id && !item.ended));
     const chosen = jobs.find(item => item.id === s.active);
     const sendable = jobs.filter(job => s.selected.includes(job.id) && readyDraft(job)).slice(0, batchLimit()).map(job => ({ job, draft: readyDraft(job) }));
     if (!sendable.length) opening.review = false;
     return {
-      account, intent, past, allJobs, matched, jobs, job: chosen || jobs[0], opened: !!chosen || opening.review, sendable, sendLimit: batchLimit(),
+      scopes, targetsToRead: readable(scopes), platforms: Object.keys(PLATFORMS).filter(platform => scopes.some(scope => scope.platform === platform) || allJobs.some(job => platformOf(job) === platform)),
+      past, allJobs, matched, jobs, job: chosen || jobs[0], opened: !!chosen || opening.review, sendable, sendLimit: batchLimit(),
       currentCount: current.length, historyCount: history.length, working: isWorking(),
       unread: past ? [] : fitTargets(jobs, []), targets: past ? [] : fitTargets(jobs, s.selected),
       stageCount: stage => arrange(matched, stage).length,
-      sourceOf: job => past ? job.querySources?.at(-1) : jobSourceForScope(job, account, intent),
+      sourceOf: job => past ? job.querySources?.at(-1) : sourceIn(job),
     };
   }
 
@@ -87,7 +98,7 @@ export function createJobsController(deps) {
       const result = await callHost('openings/' + operation, payload); if (isDisposed()) return;
       await loadOpenings(); await load();
       const unread = operation === 'generate' ? (result.rows || []).filter(row => row.state === 'failed' && !row.draftId).length : 0;
-      if (unread) opening.error = unread + ' 个岗位未能读取。请在「平台与规则」重新打开 BOSS 并核对账号后重试。';
+      if (unread) opening.error = unread + ' 个岗位未能读取。请在「平台与规则」重新核对账号后重试。';
     } catch (error) { if (!isDisposed()) opening.error = error.message; }
     finally {
       if (!isDisposed()) {
@@ -156,15 +167,21 @@ export function createJobsController(deps) {
 
   async function operate(operation, payload) {
     if (application.busy || opening.running || opening.sending) return;
-    const current = latestBoss(), s = application;
+    const s = application;
     s.busy = true; s.error = ''; render();
     try {
       if (operation === 'collect') {
         if (s.environment === 'controlled') await callHost('applications/controlled', { mode: s.mode });
-        if (s.environment === 'live' && !current) throw Error('先在平台与规则打开并读取 BOSS 账号。');
-        payload = { accountRecordId: s.environment === 'controlled' ? controlledAccountId : current.id, environment: s.environment };
-      }
-      await callHost('applications/' + operation, payload || {});
+        const scopes = readable(resolveScopes(s.environment, latestAccounts())), failed = [];
+        if (!scopes.length) throw Error('先在平台与规则打开并读取平台账号。');
+        // One after another in the same browser; what one platform returned stays when the next one fails.
+        for (const { platform, account } of scopes) {
+          try { await callHost('applications/collect', { accountRecordId: account.id, environment: s.environment }); }
+          catch (error) { failed.push((scopes.length > 1 ? PLATFORMS[platform].short + '：' : '') + error.message); }
+        }
+        if (failed.length < scopes.length) await load();
+        if (failed.length) throw Error(failed.join(' '));
+      } else await callHost('applications/' + operation, payload || {});
       if (isDisposed()) return;
       await load(); deps.loadConversations();
       await deps.loadToday();
@@ -225,12 +242,12 @@ export function createJobsController(deps) {
     },
     saveOpening(draftId) { const draft = findDraft(draftId); if (draft) return openingOperation('edit', { id: draft.id, expectedRevision: draft.revision, text: draftText(draft) }); },
     resolveOpening(draftId, sent) { const draft = findDraft(draftId); if (draft) return openingOperation('resolve', { id: draft.id, expectedRevision: draft.revision, sent }); },
-    /** Only copies and opens the page; the owner sends it on BOSS. */
+    /** Only copies and opens the page; the owner sends it on the platform. */
     async copyAndOpen(draftId) {
       const draft = findDraft(draftId), job = application.jobs.find(item => item.id === draft?.jobId); if (!job) return;
       try {
         await navigator.clipboard.writeText(draftText(draft));
-        opening.error = ''; window.open(job.url, '_blank', 'noopener'); showToast('招呼语已复制，请在 BOSS 岗位页粘贴发送。', 'ok');
+        opening.error = ''; window.open(job.url, '_blank', 'noopener'); showToast(inPhrase('招呼语已复制，请在', platformOf(job), '岗位页粘贴发送。'), 'ok');
       } catch { opening.error = '未能复制，请手动选中文字复制。'; }
       if (!isDisposed()) render();
     },

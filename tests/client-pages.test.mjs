@@ -162,7 +162,7 @@ test('the owner list is written directly and an entry is removed only after a se
 
 test('the owner can read the online resume again and sees when it was last read', async () => {
   let account = { id: 'boss', revision: 1, observedAt: '2026-01-01', observation: { login: 'observed', displayName: '合成', intentState: 'read', intents: [], attachmentState: 'missing', attachments: [] } }, broken = false;
-  const { page, sent } = harness(createAccountsController, endpoint => { if (endpoint === 'boss/list') return [account]; if (broken) throw new Error('没有完整读出'); return { observedAt: endpoint === 'online/latest' ? null : '2026-01-02T00:00:00.000Z' }; });
+  const { page, sent } = harness(createAccountsController, endpoint => { if (endpoint === 'boss/list') return [account]; if (endpoint === 'zhaopin/list') return []; if (broken) throw new Error('没有完整读出'); return { observedAt: endpoint === 'online/latest' ? null : '2026-01-02T00:00:00.000Z' }; });
   const render = await component('src/client/settings/Accounts.jsx', 'Accounts');
   await page.load(); assert.match(render({ accounts: page }), /尚未读取[\s\S]*>读取在线简历</);
   await Promise.all([page.readResume(), page.readResume()]); assert.deepEqual(sent('online/inspect'), [{ accountRecordId: 'boss' }]); assert.match(render({ accounts: page }), />重新读取在线简历</);

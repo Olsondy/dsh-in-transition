@@ -6,6 +6,7 @@ import { runIsolatedAgent } from './reply-agent.js';
 import { factsFor } from './personal-materials.js';
 import { workbenchModel } from './workbench-model.js';
 import { principlesPrompt, snapshotPrinciples } from './workbench-principles.js';
+import { platformOf } from './platforms.js';
 
 const id=z.string().uuid(), revision=z.number().int().nonnegative();
 const fail=(code,message)=>{const error=Error(message);error.code='fit/'+code;throw error;};
@@ -30,7 +31,7 @@ export function outsourcingSignal(job){
   const size=job.companyMeta?.size||'',clues=[];
   const large=/^1000-\d+人/.test(size);if(large)clues.push('公司规模 '+size);
   const text=[job.company,job.companyMeta?.industry,job.detail?.description].filter(Boolean).join('\n').replace(/(?:非|不是|不属于|无|拒绝)外包/g,'');
-  const words=[...new Set(text.match(/人力资源服务|外包|外派|驻场|驻客户|客户现场|甲方现场|IT服务|信息技术服务/gi)||[])];
+  const words=[...new Set(text.match(/人力资源服务|外包|外派|驻场|驻客户|客户现场|甲方现场|客户公司(?=[:：])|IT服务|信息技术服务/gi)||[])];
   clues.push(...words.map(word=>'出现「'+word+'」'));
   if(large&&words.length)return{level:'high',clues};
   if(large||words.length)return{level:'possible',clues};
@@ -111,11 +112,13 @@ export async function openJobFit(facility,profile,applications,boss,controlled,m
     if(!account||account.state!=='observed'||!intent)fail('scope','请先在平台与规则读取账号并选择求职意向。');
     return{account,intent};
   }
+  /** The BOSS resume describes the same owner, so positions of other platforms are compared with it too. */
+  const resumeOwner=(job,account)=>platformOf(job)==='boss'?account:boss.list().filter(item=>platformOf(item)==='boss'&&item.state==='observed'&&item.observation?.login==='observed').sort((a,b)=>(b.observedAt||'').localeCompare(a.observedAt||''))[0];
   // Synthetic positions never pull in the owner's private resume.
   function personal(job,account){
     const source=materials.list(),facts=factsFor(source.reusable,{live:job.environment==='live',context:'job:'+job.id});
     let resume=null;
-    const observed=job.environment==='live'?online?.latestResume(account.observation.displayName):null,onlineText=observed?assessmentResumeText(observed.snapshot):'';
+    const holder=job.environment==='live'?resumeOwner(job,account):null,observed=holder?online?.latestResume(holder.observation.displayName):null,onlineText=observed?assessmentResumeText(observed.snapshot):'';
     if(onlineText)resume={id:observed.id,version:1,name:'BOSS 在线简历',at:observed.observedAt,text:redactContact(onlineText).slice(0,12000)};
     else if(job.environment==='live'){
       const latest=new Map();for(const item of source.materials)if(!latest.has(item.id)||latest.get(item.id).version<item.version)latest.set(item.id,item);
@@ -127,7 +130,7 @@ export async function openJobFit(facility,profile,applications,boss,controlled,m
 
   // The platform resume can change; refresh at most daily and keep the saved one if the page is unavailable.
   async function refreshResume(job,signal){
-    if(job.environment!=='live'||!online)return;
+    if(!job||job.environment!=='live'||!online)return;
     const {account}=current(job),saved=online.latestResume(account.observation.displayName);
     // Versions saved before education was read are refreshed once.
     if(saved?.snapshot.education&&Date.now()-Date.parse(saved.observedAt)<86400000)return;
@@ -150,14 +153,14 @@ export async function openJobFit(facility,profile,applications,boss,controlled,m
       const rules=structuredClone(plans.list().rules);if(jobIds.length>rules.maxBatch)fail('limit','本次选择超过已保存的单次上限。');
       const jobs=jobIds.map(findJob);
       if(jobs.some(job=>!job||job.ended))fail('missing','所选岗位已结束或不可用。');
-      if(jobs.some(job=>job.environment!==jobs[0].environment||job.accountRecordId!==jobs[0].accountRecordId))fail('scope','同一批次只能使用同一账号与环境。');
-      current(jobs[0]);if(jobs[0].environment==='controlled')controlled.configure?.(origin);
+      if(jobs.some(job=>job.environment!==jobs[0].environment||jobs.some(other=>platformOf(other)===platformOf(job)&&other.accountRecordId!==job.accountRecordId)))fail('scope','同一批次每个平台只能使用一个账号。');
+      for(const job of jobs)current(job);if(jobs[0].environment==='controlled')controlled.configure?.(origin);
       const model=workbenchModel(ctx,rules);if(!model.success)fail('model-unavailable','请先在 DSH 配置默认模型。');
       const principles=snapshotPrinciples('screening',rules),controller=new AbortController(),abort=()=>controller.abort();
       signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)abort();
       const operation=(async()=>{
         const summary={id:input.id,ready:0,failed:0,stopped:'',notice:''};
-        try{summary.notice=await refreshResume(jobs[0],controller.signal)||'';}catch{summary.stopped='已停止，已完成的判断保留。';return summary;}
+        try{summary.notice=await refreshResume(jobs.find(job=>platformOf(job)==='boss'),controller.signal)||'';}catch{summary.stopped='已停止，已完成的判断保留。';return summary;}
         for(const jobId of jobIds){
           if(controller.signal.aborted){summary.stopped='已停止，已完成的判断保留。';break;}
           let record={id:randomUUID(),jobId,runId:input.id,state:'running',result:null,outsourcing:null,basis:{},reason:'',createdAt:stamp(),updatedAt:stamp()},reading=false;

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Button, ButtonLink, Disclosure, Icon, IconButton, Input, Select, Tag, TextArea, useDraftText } from '../ui/index.jsx';
 import { JobReply } from '../inbox/Reply.jsx';
+import { inPhrase, platformInfo, platformOf } from '../../platforms.js';
 import { FitTags } from './JobList.jsx';
 import { jobSalary } from './model.js';
 
@@ -14,7 +15,7 @@ function Metadata({ job }) {
   return <div>
     <p className="sub"><strong className="entity-company">{job.company || '公司未读出'}</strong> · {join([job.location, job.experience, job.education])}</p>
     <p className="muted">{join([meta?.industry, meta?.size, meta?.funding, ...(job.tags || [])])}</p>
-    <p className="muted">{contact}{contact && ' · '}<a href={job.url} target="_blank" rel="noreferrer">BOSS 岗位页</a></p>
+    <p className="muted">{contact}{contact && ' · '}<a href={job.url} target="_blank" rel="noreferrer">{inPhrase('', platformOf(job), '岗位页')}</a></p>
   </div>;
 }
 
@@ -98,7 +99,7 @@ function DraftBasis({ draft, records }) {
 }
 
 function DraftEditor({ jobs, job, draft, records }) {
-  const busy = jobs.isWorking(), writing = draft.state === 'generating', confirming = jobs.opening.confirm === draft.id;
+  const { sends } = platformInfo(job), platform = platformOf(job), busy = jobs.isWorking(), writing = draft.state === 'generating', confirming = jobs.opening.confirm === draft.id;
   const text = useDraftText(() => jobs.draftText(draft), value => jobs.editOpening(draft.id, value));
   return <>
     {draft.questions.length > 0 && <ul>{draft.questions.map((question, index) => <li key={index}>{question}</li>)}</ul>}
@@ -109,8 +110,8 @@ function DraftEditor({ jobs, job, draft, records }) {
       <div className="row-wrap"><Button variant="primary" disabled={busy} onClick={() => jobs.send(draft.id)}>确认发送</Button><Button onClick={() => jobs.askSend(null)}>取消</Button></div>
     </div>}
     <div className="row-wrap">
-      {!confirming && <Button variant="primary" disabled={busy || writing} onClick={() => jobs.askSend(draft.id)}>发送…</Button>}
-      <Button disabled={writing} title="复制这段文字并打开岗位页，由你在 BOSS 发送" onClick={() => jobs.copyAndOpen(draft.id)}>复制并前往 BOSS <Icon name="external" size={14} /></Button>
+      {sends && !confirming && <Button variant="primary" disabled={busy || writing} onClick={() => jobs.askSend(draft.id)}>发送…</Button>}
+      <Button variant={sends ? 'outline' : 'primary'} disabled={writing} title={`复制这段文字并打开岗位页，${inPhrase('由你在', platform, '发送')}`} onClick={() => jobs.copyAndOpen(draft.id)}>{inPhrase('复制并前往', platform, '')} <Icon name="external" size={14} /></Button>
       <Button disabled={busy || writing} onClick={() => jobs.saveOpening(draft.id)}>保存编辑</Button>
       <Button variant="ghost" disabled={busy} onClick={() => jobs.generateOpenings([draft.jobId], draft.id)}>重新生成</Button>
     </div>
