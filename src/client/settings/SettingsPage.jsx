@@ -10,9 +10,9 @@ export function SettingsPage({ workbench }) {
   const { section } = workbench.view, Section = SECTIONS.find(([id]) => id === section)[2];
   return <>
     <PageHead title="平台与规则" />
-    <div className="settings">
-      <nav className="settings-nav" aria-label="设置分区">{SECTIONS.map(([id, label]) => <button key={id} type="button" aria-current={id === section ? 'page' : undefined} onClick={() => workbench.goTab('settings', id)}>{label}</button>)}</nav>
-      <div className="stack-lg"><Section workbench={workbench} /></div>
+    <div className="surface island settings">
+      <nav className="island-side settings-nav" aria-label="设置分区">{SECTIONS.map(([id, label]) => <button key={id} type="button" aria-current={id === section ? 'page' : undefined} onClick={() => workbench.goTab('settings', id)}>{label}</button>)}</nav>
+      <div key={section} className="island-main settings-main"><div className="stack-lg"><Section workbench={workbench} /></div></div>
     </div>
   </>;
 }

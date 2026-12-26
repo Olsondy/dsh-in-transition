@@ -1,13 +1,4 @@
-/* Layout of the single sections. Widths react to the page container, not the window. */
-.split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; }
-.today { max-width: 880px; }
-
-/* 今日推进 */
-.today-group + .today-group { margin-top: 24px; }
-.today-group > h3 { margin-bottom: 8px; color: var(--dsw-alias-label-secondary); font-size: 13px; }
-.today-group > h3 .num { margin-left: 8px; font-weight: 400; }
-.today-later { margin-top: 20px; }
-
+/* Content of the single sections; the two page shells are in base.css. Widths react to the page container, not the window. */
 /* 面试与复盘 */
 .note-picker { max-width: 320px; }
 .note-meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
@@ -28,16 +19,24 @@
 .task-target { padding: 8px 0; }
 
 /* 平台与规则 */
-.settings { display: grid; grid-template-columns: 168px minmax(0, 880px); align-items: start; gap: 28px; }
-.settings-nav { position: sticky; top: 0; display: flex; flex-direction: column; gap: 4px; }
-.settings-nav button { min-height: 32px; padding: 4px 12px; border: 0; border-radius: var(--jw-r-control); background: transparent; color: var(--dsw-alias-label-secondary); font-size: 13px; text-align: left; white-space: nowrap; }
-.settings-nav button:hover { background: var(--jw-row-hover); color: var(--dsw-alias-label-primary); }
-.settings-nav button[aria-current] { background: var(--jw-row-selected); color: var(--dsw-alias-label-primary); font-weight: 600; }
+.settings { --jw-island-side: 220px; }
+.settings-nav { gap: 2px; }
+.settings-nav button { min-height: 36px; padding: 6px 12px; border: 0; border-radius: var(--jw-r-row); background: transparent; font-size: 13px; text-align: left; white-space: nowrap; }
+.settings-nav button:hover { background: var(--jw-row-hover); }
+.settings-nav button[aria-current] { background: var(--jw-row-selected); font-weight: 600; }
+.settings-nav button:focus-visible { outline-offset: -2px; }
+.settings-main { overflow: auto; padding: 12px 28px 28px; scrollbar-width: thin; scrollbar-color: var(--dsw-alias-border-l2) transparent; }
+.settings-main > .stack-lg { max-width: 880px; margin: 0 auto; }
+/* 岛内的分段不是卡片，只靠标题和间距区分。 */
+.settings-main .surface { border-radius: 0; background: none; box-shadow: none; overflow: visible; }
+.settings-main :is(.panel-head, .panel-note, .panel-foot, .surface-pad, .item-row) { padding-inline: 0; }
+.settings-main :is(th, td):first-child { padding-left: 0; }
+.settings-main :is(th, td):last-child { padding-right: 0; }
 .settings .row-end .jw-field { min-width: 0; }
 .jw-textarea.material-text { min-height: 200px; padding: 8px 12px; }
 .sync-entry { padding-top: 12px; }
 .greeting { list-style: none; }
-.save-bar { position: sticky; bottom: -40px; z-index: 1; display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: -40px; padding: 12px 0 16px; background: var(--jw-canvas-bg); }
+.save-bar { position: sticky; bottom: -28px; z-index: 1; display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: -28px; padding: 12px 0 16px; background: var(--dsw-alias-bg-layer-1); }
 .table-wrap { margin-top: 12px; overflow-x: auto; border-block: 1px solid var(--jw-border-divider); }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
 th, td { padding: 12px; text-align: left; vertical-align: top; }
@@ -49,12 +48,12 @@ tbody tr { border-top: 1px solid var(--jw-border-divider); }
 td { min-width: 160px; max-width: 280px; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 @container page (max-width: 900px) {
-  .split { grid-template-columns: minmax(0, 1fr); }
-  .settings { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .settings-nav { position: static; flex-flow: row wrap; }
+  .settings { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
+  .settings-nav { flex-flow: row wrap; }
 }
 @container page (max-width: 600px) {
   .note-meta { grid-template-columns: minmax(0, 1fr); }
+  .settings-main { padding-inline: 16px; }
   .task-record > summary, .panel-foot { padding-inline: 16px; }
   .task-record > .stack { padding: 4px 16px 16px; }
   .page-extra .jw-select, .settings .row-end .jw-field, .settings .row-end .jw-select { width: 100%; }

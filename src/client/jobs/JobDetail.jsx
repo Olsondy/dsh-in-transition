@@ -1,4 +1,5 @@
-import { Button, ButtonLink, Disclosure, Icon, Input, Select, Tag, TextArea, useDraftText } from '../ui/index.jsx';
+import { useEffect, useRef } from 'react';
+import { Button, ButtonLink, Disclosure, Icon, IconButton, Input, Select, Tag, TextArea, useDraftText } from '../ui/index.jsx';
 import { JobReply } from '../inbox/Reply.jsx';
 import { FitTags } from './JobList.jsx';
 import { actionLabel, jobSalary, outcomeLabel, receiptTone, runTone } from './model.js';
@@ -156,13 +157,16 @@ function RunReceipt({ jobs, job, run }) {
 }
 
 export function JobDetail({ jobs, view, inbox, onImport, onConversation, onAccount }) {
-  const { job } = view, s = jobs.application;
-  if (!job) return <section className="surface job-detail" aria-label="岗位详情"><p className="job-empty">{view.allJobs.length ? '此分类下没有岗位' : '读取岗位后，在这里查看判断并准备招呼语'}</p></section>;
+  const { job } = view, s = jobs.application, title = useRef(null);
+  // In the narrow layout the list, and the row that had focus, is gone.
+  useEffect(() => { if (view.opened && !title.current.closest('.island').querySelector('.island-side').offsetParent) title.current.focus(); }, [job?.id, view.opened]);
+  if (!job) return <section className="island-main job-detail" aria-label="岗位详情"><p className="job-empty">{view.allJobs.length ? '此分类下没有岗位' : '读取岗位后，在这里查看判断并准备招呼语'}</p></section>;
   const receipts = view.runs.filter(run => run.targets.some(target => target.jobId === job.id));
   // Keyed by position: scroll offset and opened sections belong to one job.
-  return <section key={job.id} className="surface job-detail" aria-label="岗位详情">
+  return <section key={job.id} className="island-main job-detail" aria-label="岗位详情">
+    <div><IconButton icon="back" className="island-back" label="返回岗位列表" onClick={() => jobs.select(null)} /></div>
     <header className="job-detail-head">
-      <div className="job-line"><h3>{job.title}</h3><span className="job-salary">{jobSalary(job.salary)}</span></div>
+      <div className="job-line"><h3 ref={title} tabIndex={-1}>{job.title}</h3><span className="job-salary">{jobSalary(job.salary)}</span></div>
       <Metadata job={job} />
       {job.ended && <p className="field-error">{job.ended.reason}</p>}
     </header>

@@ -94,6 +94,7 @@
 .page-title h2 { font-size: 17px; font-weight: 650; letter-spacing: -.015em; line-height: 1.35; }
 .panel-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; min-height: 52px; padding: 12px 20px 8px; }
 .panel-head > .row-wrap:first-child { gap: 4px; }
+.panel-head h3 .num { margin-left: 8px; color: var(--dsw-alias-label-secondary); font-size: 13px; font-weight: 400; }
 .panel-note { padding: 12px 20px 0; font-size: 13px; }
 .panel-foot { padding: 4px 20px 8px; }
 .panel-foot .item-row { padding-inline: 0; }
@@ -101,6 +102,7 @@
 .panel-tools .jw-segmented { width: fit-content; max-width: 100%; }
 
 .item-list { list-style: none; }
+.panel-head + .item-list:last-child { padding-bottom: 8px; }
 .item-row { display: flex; align-items: center; gap: 16px; padding: 12px 20px; }
 .surface.item-list { padding: 4px; }
 .surface.item-list > .item-row { padding: 10px 16px; }

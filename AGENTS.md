@@ -84,6 +84,7 @@
 | `docs/prototypes/README.md` | 页面约定、交互预览说明与本地打包路径 |
 | `docs/prototypes/proposal-v2.html` | 对齐已接受 ADR 的 v2 单文件交互方案预览 |
 | `docs/prototypes/inbox-chat.html` | 收件箱对话形式的单文件交互原型 |
+| `docs/prototypes/layout-unify.html` | 六个分区统一为两种布局的单文件交互原型 |
 | `.impeccable/` | 设计工具的本地文件与临时验证材料，Git 忽略 |
 | `tests/*.test.mjs` | 使用真实 DSH 存储、附件与 API 载体的集成验证，以及受控 Agent／浏览器边界验证 |
 
