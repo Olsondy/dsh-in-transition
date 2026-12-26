@@ -80,8 +80,6 @@ export function createOnlineController({ callHost, render, latestBoss, loadResum
     requestDeletion(group, targetId, on) { change({ deletions: [...state.deletions.filter(item => item.group !== group || item.targetId !== targetId), ...(on ? [{ group, targetId }] : [])] }); },
 
     selectTask(selected) { change({ selected, confirmed: false }); },
-    /** Open a sync record reported by the Today page. */
-    openTask(id, environment) { this.setEnvironment(environment); change({ selected: id }); },
     setTarget(operationId, targetId) { state.targets[operationId] = targetId; render(); },
     decide(id, operationId, choice) { const targetId = state.targets[operationId]; return onTask('decide', id, { operationId, choice, ...(targetId ? { targetId } : {}) }); },
     confirmAbsent: (id, operationId) => onTask('resolveUnknown', id, { operationId, confirmedAbsent: true }),

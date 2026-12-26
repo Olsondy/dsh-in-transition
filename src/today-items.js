@@ -23,7 +23,7 @@ export function projectPendingItems(tasks, materials, boss, applications = { run
     for (let index = 0; index < task.targets.length; index++) {
       const target = task.targets[index];
       if (target.status === 'success' || target.status === 'cancelled' || task.status === 'cancelled' && target.status !== 'unknown') continue;
-      items.push({ key: 'task:' + task.id + ':' + index, basis: String(task.revision), kind: target.status === 'unknown' ? 'unknown' : 'task', title: target.status === 'unknown' ? '受控动作结果未知，先只读核对' : target.status === 'pending' ? '受控任务等待本人在线继续' : '受控目标待处理：' + target.status, description: target.id + ' · ' + task.reason, source: '受控任务 ' + task.id.slice(0, 8) + ' / ' + target.id, tab: 'tasks', anchor: 'task-' + task.id });
+      items.push({ key: 'task:' + task.id + ':' + index, basis: String(task.revision), kind: target.status === 'unknown' ? 'unknown' : 'task', title: target.status === 'unknown' ? '受控动作结果未知，先只读核对' : target.status === 'pending' ? '受控任务等待本人在线继续' : '受控目标待处理：' + target.status, description: target.id + ' · ' + task.reason, source: '受控任务 ' + task.id.slice(0, 8) + ' / ' + target.id, tab: 'tasks', anchor: 'task-' + task.id, environment: 'controlled' });
     }
   }
   const latest = new Map();

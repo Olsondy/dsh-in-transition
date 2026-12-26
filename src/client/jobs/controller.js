@@ -218,9 +218,9 @@ export function createJobsController(deps) {
       if (record && application.approved) return operate('run', { id: record.id, expectedRevision: record.revision, confirmed: true });
     },
     /** Open a run reported by the Today page. */
-    openRun(runId, environment) {
+    openRun(runId) {
       // Settle the scope first: a scope change clears the confirmation and active row set below.
-      application.environment = environment; sync();
+      sync();
       Object.assign(application, { confirm: runId, approved: false, active: application.runs.find(run => run.id === runId)?.targets[0]?.jobId });
     },
   };

@@ -140,7 +140,7 @@ export function createInboxController({ callHost, render, latestBoss, browserRea
   /** Quiet list read: no drafting, no opened chats, and typing or other operations are never blocked. */
   async function autoSync(maxAge) {
     const account = latestBoss();
-    if (state.syncing || state.busy || state.drafting || state.paused || !browserReady() || account?.observation?.login !== 'observed') return;
+    if (state.environment !== 'live' || state.syncing || state.busy || state.drafting || state.paused || !browserReady() || account?.observation?.login !== 'observed') return;
     change({ syncing: true });
     try { Object.assign(state, await callHost('conversations/collect', { accountRecordId: account.id, environment: 'live', maxAge })); }
     // Anything else is left to the next round.
@@ -155,7 +155,7 @@ export function createInboxController({ callHost, render, latestBoss, browserRea
 
   return {
     state, load, autoSync, draftOf, statusOf, working, generate, accountReady, select, draftText, openClaims, visible, skip,
-    pendingCount: () => state.records.filter(record => record.environment === 'live' && isTodo(statusOf(record))).length,
+    pendingCount: () => visible().filter(record => isTodo(statusOf(record))).length,
     draftable: () => visible().filter(record => needsDraft(statusOf(record))).length,
     /** Rows of the current filter. An unsettled send comes first; the open conversation never disappears under the owner. */
     rows() {
@@ -197,10 +197,6 @@ export function createInboxController({ callHost, render, latestBoss, browserRea
     chooseEffort(reasoningEffort) { const { provider, model } = state.model?.chosen || {}; return saveModel({ ...(model ? { provider, model } : {}), ...(reasoningEffort ? { reasoningEffort } : {}) }); },
     loadModels,
     toggleBasis(id) { if (!state.basis.delete(id)) state.basis.add(id); render(); },
-    /** Show one conversation from another page. */
-    reveal(id, environment) { state.environment = environment; return select(id); },
-    /** Test data never stays selected behind the owner's back. */
-    leave() { if (state.environment !== 'live') change({ environment: 'live', selected: null, error: '' }); },
 
     refresh: () => operate('collect'),
     draftAll: () => state.drafting ? undefined : draft({ operation: 'syncDrafts', id: null }),

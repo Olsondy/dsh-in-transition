@@ -6,9 +6,9 @@ import { PlansPage } from './plans/PlansPage.jsx';
 import { intentLabel } from './settings/accounts.js';
 import { SettingsPage } from './settings/SettingsPage.jsx';
 import { TodayPage } from './today/TodayPage.jsx';
-import { Banner, Button, Empty, Icon } from './ui/index.jsx';
+import { Banner, Button, Empty, Icon, Tag } from './ui/index.jsx';
 
-const TABS = [['today', '今日推进', 'today'], ['jobs', '岗位与投递', 'jobs'], ['inbox', '沟通收件箱', 'inbox'], ['interviews', '面试与复盘', 'interview'], ['tasks', '计划与任务', 'tasks'], ['settings', '平台与规则', 'settings']];
+const TABS = [['today', '今日推进', 'today'], ['jobs', '岗位与投递', 'jobs'], ['inbox', '沟通收件箱', 'inbox'], ['interviews', '面试与复盘', 'interview'], ['tasks', '求职计划', 'tasks'], ['settings', '平台与规则', 'settings']];
 const PAGES = { today: TodayPage, jobs: JobsPage, inbox: InboxPage, interviews: InterviewsPage, tasks: PlansPage, settings: SettingsPage };
 
 /** Counts mark work that waits for the owner, not how many records exist. */
@@ -47,6 +47,13 @@ function Status({ accounts, tasks, goTab }) {
   </div>;
 }
 
+/** Which data every page shows. Real use shows only the title; Alt+click on it opens the test data for acceptance. */
+function Brand({ view, isBusy, setTesting }) {
+  return <div className="jw-brand"><Icon name="bag" size={18} /><h1 onClick={event => event.altKey && setTesting(true)}>求职工作台</h1>
+    {view.testing && <><Tag tone="warning">测试环境</Tag><Button size="sm" variant="ghost" disabled={isBusy()} onClick={() => setTesting(false)}>退出测试</Button></>}
+  </div>;
+}
+
 /** A page that fails to render must not take the navigation and the other pages with it. */
 class PageBoundary extends Component {
   state = { failed: false };
@@ -60,7 +67,7 @@ export function Shell({ workbench }) {
   const { view: { tab, toast }, today, inbox } = workbench, Page = PAGES[tab];
   return <>
     <header className="jw-header">
-      <div className="jw-header-top"><div className="jw-brand"><Icon name="bag" size={18} /><h1>求职工作台</h1></div><Status {...workbench} /></div>
+      <div className="jw-header-top"><Brand {...workbench} /><Status {...workbench} /></div>
       <Tabs counts={{ today: today.pending().length, inbox: inbox.pendingCount() }} current={tab} onSelect={id => workbench.goTab(id)} />
     </header>
     <main className={'jw-scroll page-' + tab} id="main-scroll"><div id="jw-panel" role="tabpanel" aria-labelledby={'jw-tab-' + tab} className="jw-container">
