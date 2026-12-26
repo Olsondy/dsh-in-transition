@@ -7,13 +7,17 @@ export const intentText = item => item ? [item.role, item.salary, item.city].fil
 /** Ego readiness and the read-only BOSS account check. Neither starts a task. */
 export function createAccountsController({ callHost, render, loadToday }) {
   const browser = { loading: false, result: null, error: '' };
-  const boss = { loaded: false, busy: false, error: '', records: [], selected: null, intentKey: '', confirmed: false };
+  const boss = { loaded: false, busy: false, error: '', records: [], selected: null, intentKey: '', confirmed: false, resumeAt: null };
   const changeBoss = values => { Object.assign(boss, values); render(); };
 
   const latest = () => boss.records.find(item => item.id === boss.selected) || [...boss.records].sort((left, right) => (right.observedAt || '').localeCompare(left.observedAt || ''))[0];
 
   async function load() {
-    try { Object.assign(boss, { records: await callHost('boss/list', {}), loaded: true }); }
+    try {
+      Object.assign(boss, { records: await callHost('boss/list', {}), loaded: true });
+      const current = latest();
+      boss.resumeAt = current?.observation?.login === 'observed' ? (await callHost('online/latest', { accountRecordId: current.id })).observedAt : null;
+    }
     catch (error) { boss.error = error.message; }
     render();
   }
@@ -45,6 +49,14 @@ export function createAccountsController({ callHost, render, loadToday }) {
     savedIntent() { const current = latest(); return current?.selectedIntent == null ? undefined : current.observation?.intents.find(item => item.key === current.selectedIntent); },
     open: () => operate('open', { id: crypto.randomUUID(), permittedScope: READ_ONLY }),
     read() { const current = latest(); if (current) return operate('read', { id: current.id, expectedRevision: current.revision, permittedScope: READ_ONLY }); },
+    /** Reads the published resume again, so an edit on BOSS counts right away. */
+    async readResume() {
+      const current = latest();
+      if (boss.busy || !current) return;
+      changeBoss({ busy: true, error: '' });
+      try { boss.resumeAt = (await callHost('online/inspect', { accountRecordId: current.id })).observedAt; } catch (error) { boss.error = error.message; }
+      changeBoss({ busy: false });
+    },
     confirmIdentity(confirmed) { changeBoss({ confirmed, ...(confirmed ? {} : { intentKey: '' }) }); },
     chooseIntent(intentKey) { changeBoss({ intentKey }); },
     select() { const current = latest(); if (current && boss.confirmed) return operate('select', { id: current.id, expectedRevision: current.revision, confirmedIdentity: true, intentKey: boss.intentKey || null }); },

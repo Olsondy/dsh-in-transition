@@ -29,14 +29,14 @@ export async function openBossFixture(facility, profile, run = runEgoScript) {
     // An explicitly requested controlled run may reopen a previously closed
     // space. An existing blocked/user-controlled page is never replaced.
     if (session) {
-      const status=await run(`const entry=(await listTaskSpaces()).find(item=>item.id===${session.spaceId});${print('{exists:!!entry}')}`,signal);
+      const status=await run(`const entry=(await listTaskSpaces()).find(item=>item.id===${session.spaceId}&&item.name==='BOSS 受控业务验收');${print('{exists:!!entry}')}`,signal);
       if(!status.exists)session=null;
     }
     if (!session) {
       const opened = await run(`const task=await taskSpace('BOSS 受控业务验收');const page=await task.newPage();await page.goto(${JSON.stringify(url)});${importBringForward}await bringForward(page);${print('{spaceId:task.spaceId,page:page.label}')}`, signal);
       await state.put('session', opened); session = opened;
     }
-    return `const entry=(await listTaskSpaces()).find(item=>item.id===${session.spaceId});if(!entry)throw Error('controlled-session-missing');const task=entry.ownership==='agentDelegatedToUser'?await takeOverTaskSpace(entry.id):await taskSpace(entry.id);const page=task.page(${JSON.stringify(session.page)});await page.goto(${JSON.stringify(url)});${importBringForward}await bringForward(page);if(!await page.evaluate(()=>document.visibilityState==='visible'&&document.hasFocus()))throw Error('foreground-lost');`;
+    return `const entry=(await listTaskSpaces()).find(item=>item.id===${session.spaceId}&&item.name==='BOSS 受控业务验收');if(!entry)throw Error('controlled-session-missing');const task=entry.ownership==='agentDelegatedToUser'?await takeOverTaskSpace(entry.id):await taskSpace(entry.id);const page=task.page(${JSON.stringify(session.page)});await page.goto(${JSON.stringify(url)});${importBringForward}await bringForward(page);if(!await page.evaluate(()=>document.visibilityState==='visible'&&document.hasFocus()))throw Error('foreground-lost');`;
   }
   async function observe(job, kind, signal) { return run(await pageSource(address(job, kind), signal) + `const value=await page.evaluate(()=>JSON.parse(document.querySelector('#business-evidence').textContent));${print('value')}`, signal); }
   const store = {

@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { z } from 'zod';
 import { parseResumeContent } from './resume-parser.js';
@@ -10,8 +10,14 @@ const source = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('attachment'), reference, name: z.string(), digest: z.string(), observedAt: z.string().datetime() }).strict(),
 ]);
 const scope = z.object({ purpose: z.enum(['reply', 'preparation']), platform: z.enum(['all', 'boss', 'zhaopin']), context: z.string().trim().min(1).max(240) }).strict();
-const fact = z.object({ id, version: version.positive(), materialId: id, materialVersion: version.positive(), label: z.string().trim().min(1).max(120), value: z.string().trim().min(1).max(4000), source, scope, confirmedAt: z.string().datetime(), status: z.enum(['confirmed', 'withdrawn']), supersedes: z.array(reference).max(20) }).strict();
+// Earlier records were quoted from a material and may carry a narrower scope or the retired 'preparation' purpose.
+const fact = z.object({ id, version: version.positive(), materialId: id.optional(), materialVersion: version.positive().optional(), label: z.string().trim().min(1).max(120), value: z.string().trim().min(1).max(4000), source, scope, confirmedAt: z.string().datetime(), status: z.enum(['confirmed', 'withdrawn']), supersedes: z.array(reference).max(20) }).strict();
 const material = z.object({ id, version: version.positive(), source, text: z.string().max(200000), state: z.enum(['draft', 'unreadable']), error: z.string().nullable(), createdAt: z.string().datetime() }).strict();
+/** Every Agent receives the whole list, so it stays short enough to be read in full. */
+export const FACT_LIMIT = 40, FACT_LENGTH = 1000;
+const factText = z.string().trim().min(1).max(FACT_LENGTH);
+// Pay, start dates and contact details are the owner's decision each time. Work such as "薪酬系统" is not a commitment.
+const perConversation = /(?:期望|最低)[^，。；\n]{0,4}(?:薪|工资|待遇)|(?:目前|当前|现在)的?(?:薪资|月薪|年薪|工资)|(?:薪资|月薪|年薪|工资)[^，。；\n]{0,4}(?:\d|[一二两三四五六七八九十]+[万千])|到岗(?!位)|(?:随时|[\d一二两三四]+\s*个?[天周月]内?|下个?月)[^，。；\n]{0,4}入职|1\d{10}|微信号|[\w.+-]+@[\w-]+\.\w+/;
 const fail = (code, message) => { const error = new Error(message); error.code = 'materials/' + code; throw error; };
 const parse = (schema, value) => { const result = schema.safeParse(value); if (!result.success) fail('invalid', '资料请求无效，请检查来源、版本、用途和范围。'); return result.data; };
 
@@ -28,8 +34,18 @@ export async function openPersonalMaterials(facility, profile, resumes, parser =
   const activeFacts = () => {
     const history = [...facts.entries()].map(([, item]) => item);
     const replaced = new Set(history.flatMap(item => item.supersedes.map(ref => ref.id)));
-    return [...new Set(history.map(item => item.id))].map(key => latest(facts, key)).filter(item => item.status === 'confirmed' && !replaced.has(item.id));
+    return [...new Set(history.map(item => item.id))].map(key => latest(facts, key)).filter(item => item.status === 'confirmed' && item.scope.purpose === 'reply' && !replaced.has(item.id));
   };
+  /** @param entry.label - the question it answers, when it was remembered from a conversation. */
+  const put = ({ id: key, expectedVersion, value, label = '关于我', context = '*' }) => queue(async () => {
+    if (perConversation.test(value)) fail('per-conversation', '薪资、到岗时间和联系方式每次由你决定，不用写在这里。');
+    const current = checkVersion(facts, key, expectedVersion);
+    if (!current && activeFacts().length >= FACT_LIMIT) fail('limit', `最多 ${FACT_LIMIT} 条，请先移除不需要的。`);
+    const now = new Date().toISOString();
+    const record = fact.parse({ supersedes: [], label, scope: { purpose: 'reply', platform: 'all', context }, ...current, id: key, version: expectedVersion + 1, value, source: { kind: 'manual', label: '本人填写', observedAt: now }, confirmedAt: now, status: 'confirmed' });
+    await facts.put(record.id + ':' + record.version, record);
+    return structuredClone(record);
+  });
   const store = {
     list() { return { materials: [...materials.entries()].map(([, item]) => structuredClone(item)), facts: [...facts.entries()].map(([, item]) => structuredClone(item)), reusable: activeFacts().map(item => structuredClone(item)) }; },
     parse(payload, signal) {
@@ -68,25 +84,13 @@ export async function openPersonalMaterials(facility, profile, resumes, parser =
         await save(record); return structuredClone(record);
       });
     },
-    confirm(payload) {
-      const input = parse(z.object({ id, expectedVersion: version, material: reference, label: z.string().trim().min(1).max(120), value: z.string().trim().min(1).max(4000), scope, supersedes: z.array(reference).max(20).default([]), confirmed: z.literal(true) }).strict(), payload);
-      return queue(async () => {
-        checkVersion(facts, input.id, input.expectedVersion);
-        const basis = materials.get(input.material.id + ':' + input.material.version);
-        if (!basis || basis.state !== 'draft') fail('basis-missing', '请先保存可读资料草稿或手工修正。');
-        if (latest(materials, basis.id).version !== basis.version) fail('stale', '资料草稿已有修正版本，请重新核对后确认。');
-        if (!basis.text.includes(input.value)) fail('quote-required', '事实内容须逐字取自所选已保存草稿；请先修正草稿再确认，不自动补造。');
-        const others = activeFacts().filter(item => item.id !== input.id && item.label === input.label && item.scope.purpose === input.scope.purpose && (item.scope.platform === 'all' || input.scope.platform === 'all' || item.scope.platform === input.scope.platform) && (item.scope.context === '*' || input.scope.context === '*' || item.scope.context === input.scope.context));
-        const conflicts = others.filter(item => item.value !== input.value);
-        if (conflicts.some(item => !input.supersedes.some(ref => ref.id === item.id && ref.version === item.version))) fail('fact-conflict', '同一适用范围已有不同内容。请明确选择替代哪些事实，不会自动合并。');
-        input.supersedes.forEach(ref => {
-          const item = latest(facts, ref.id);
-          if (!item || item.version !== ref.version || !conflicts.some(conflict => conflict.id === item.id)) fail('conflict', '待替代事实已变化，请重新核对。');
-        });
-        const record = fact.parse({ id: input.id, version: input.expectedVersion + 1, materialId: basis.id, materialVersion: basis.version, label: input.label, value: input.value, source: basis.source, scope: input.scope, confirmedAt: new Date().toISOString(), status: 'confirmed', supersedes: input.supersedes });
-        await facts.put(record.id + ':' + record.version, record);
-        return structuredClone(record);
-      });
+    /** Adds or rewrites one line the owner wrote about themselves. */
+    fact(payload) { return put(parse(z.object({ id, expectedVersion: version, value: factText }).strict(), payload)); },
+    /** Host-only: keeps an answer given in a conversation; answering the same question again rewrites it. */
+    remember({ label, value, context = '*' }) {
+      const input = parse(z.object({ label: z.string().trim().min(1).max(120), value: factText }), { label, value });
+      const same = activeFacts().find(item => item.label === input.label && item.scope.context === context);
+      return put({ id: same?.id || randomUUID(), expectedVersion: same?.version || 0, ...input, context });
     },
     withdraw(payload) {
       const input = parse(z.object({ id, expectedVersion: version.positive() }).strict(), payload);
@@ -104,8 +108,11 @@ export function materialsHandler(store) {
     if (signal?.aborted) return failure('materials/cancelled', '请求已取消。');
     try {
       const operation = endpoint.split('/')[1];
-      if (!['list', 'parse', 'save', 'confirm', 'withdraw'].includes(operation)) return failure('materials/not-found', '资料操作不存在。');
+      if (!['list', 'parse', 'save', 'fact', 'withdraw'].includes(operation)) return failure('materials/not-found', '资料操作不存在。');
       return { ok: true, value: await store[operation](payload, signal) };
     } catch (error) { return failure(error.code?.startsWith('materials/') || error.code?.startsWith('resumes/') ? error.code : 'materials/failed', error.code?.startsWith('materials/') || error.code?.startsWith('resumes/') ? error.message : '个人资料操作失败，未确认结果；请重新载入核对。'); }
   };
 }
+
+/** What one Agent run may know about the owner. Synthetic records never see entries meant for real ones. */
+export const factsFor = (reusable, { live, context }) => reusable.filter(item => ['all', 'boss'].includes(item.scope.platform) && (item.scope.context === context || live && item.scope.context === '*'));

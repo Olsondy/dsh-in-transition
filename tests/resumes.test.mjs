@@ -305,17 +305,15 @@ test('canonical base64, format magic, extension, MIME, size and SHA-256 are chec
     mediaType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }));
   assert.equal(docxRecord.bytes, docx.length);
   assert.equal((await store.check(check(docxRecord))).ready, true);
-  await assert.rejects(store.check(check(docxRecord, 'online-sync')), { code: 'resumes/content-unavailable' });
   const max = Buffer.concat([Buffer.from('%PDF-'), Buffer.alloc(MAX_RESUME_BYTES - 5, 65)]);
   assert.equal((await store.import(upload(max))).bytes, MAX_RESUME_BYTES);
 });
 
-test('attachment delivery never requires parsed text; online synchronization and reply have independent prerequisites', async t => {
+test('attachment delivery never requires parsed text; reply has its own prerequisite', async t => {
   const { runtime } = await fixture(t);
   const store = await runtime().open();
   const record = await store.import(upload());
   assert.equal((await store.check(check(record))).ready, true);
-  await assert.rejects(store.check(check(record, 'online-sync')), { code: 'resumes/content-unavailable' });
   await assert.rejects(store.check(check(record, 'reply')), { code: 'resumes/facts-required' });
   assert.equal((await store.check(check(record))).ready, true);
 });
@@ -343,7 +341,6 @@ test('only trusted Host observations can record platform sources; account identi
   const fresh = async () => ({ available: true, ...target, attachmentId: observed.attachmentId, version: observed.version });
   assert.equal((await store.check(check(record), undefined, fresh)).ready, true);
   assert.equal((await resumesHandler(store, fresh)('resumes/check', check(record), undefined, owner)).value.ready, true);
-  await assert.rejects(store.check(check(record, 'online-sync'), undefined, fresh), { code: 'resumes/content-unavailable' });
   await assert.rejects(store.recordPlatformAttachment({ ...observed, expectedVersion: 1, accountId: 'fixture-other-account' }), { code: 'resumes/source-mismatch' });
   const next = await store.recordPlatformAttachment({ ...observed, expectedVersion: 1, version: 'fixture-platform-v2' });
   assert.equal(next.version, 2);

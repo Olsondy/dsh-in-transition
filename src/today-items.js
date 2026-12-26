@@ -3,10 +3,8 @@ import { resolve } from 'node:path';
 import { z } from 'zod';
 import { bossApplicationPrerequisite } from './boss-account.js';
 
-export function projectPendingItems(tasks, materials, boss, applications = { runs: [] }, conversations = { records: [], drafts: [] }, online = {tasks:[]}) {
+export function projectPendingItems(tasks, materials, boss, applications = { runs: [] }, conversations = { records: [], drafts: [] }) {
   const items = [];
-  for(const task of online.tasks){const unknown=task.operations.some(op=>op.status==='unknown'||op.status==='sending'&&task.state!=='running');if(!unknown&&['finished','cancelled','running'].includes(task.state))continue;items.push({key:'online:'+task.id,basis:String(task.revision),kind:unknown?'unknown':'decision',title:unknown?'在线简历保存结果待核对':'在线简历同步待处理',description:(task.environment==='controlled'?'受控合成 · ':'BOSS · ')+task.basis.source.name,source:'在线同步 '+task.id.slice(0,8),tab:'settings',anchor:'sec-sync',onlineId:task.id,environment:task.environment});}
-
   for (const run of applications.runs) {
     const unknown=run.targets.some(target=>Object.values(target.receipts).some(item=>item.status==='unknown'));
     if (!unknown && ['finished','cancelled','running'].includes(run.state)) continue;
@@ -28,20 +26,20 @@ export function projectPendingItems(tasks, materials, boss, applications = { run
   }
   const latest = new Map();
   for (const item of materials.materials) if (!latest.has(item.id) || latest.get(item.id).version < item.version) latest.set(item.id, item);
-  for (const item of latest.values()) if (!materials.reusable.some(fact => fact.materialId === item.id && fact.materialVersion === item.version)) {
-    items.push({ key: 'material:' + item.id, basis: String(item.version), kind: 'material', title: item.state === 'unreadable' ? '简历正文未读出，可手工补充' : '资料草稿等待本人核对与确认', description: item.source.kind === 'attachment' ? item.source.name + ' · 原附件保留' : item.source.label, source: '资料 v' + item.version, tab: 'settings', anchor: 'sec-resumes', materialId: item.id });
+  for (const item of latest.values()) if (item.state === 'unreadable') {
+    items.push({ key: 'material:' + item.id, basis: String(item.version), kind: 'material', title: '简历正文未读出，可手工补充', description: item.source.kind === 'attachment' ? item.source.name + ' · 原附件保留' : item.source.label, source: '资料 v' + item.version, tab: 'settings', anchor: 'sec-resumes', materialId: item.id });
   }
   const account = boss.sort((left, right) => (right.observedAt || '').localeCompare(left.observedAt || ''))[0];
   if (account && !bossApplicationPrerequisite(account).ready) items.push({ key: 'boss:' + account.id, basis: String(account.revision), kind: 'prerequisite', title: 'BOSS 身份或求职意向待核对', description: account.error || account.observation?.reason || '完成官方登录后，主动读取当前账号资料。', source: 'BOSS 只读核对 ' + account.id.slice(0, 8), tab: 'settings', anchor: 'sec-accounts' });
   return items;
 }
 
-export async function openTodayItems(facility, profile, tasks, materials, boss, applications, conversations, online) {
+export async function openTodayItems(facility, profile, tasks, materials, boss, applications, conversations) {
   const identity = createHash('sha256').update(resolve(profile.dir)).digest('hex').slice(0, 24);
   const schema = z.object({ basis: z.string(), deferred: z.boolean(), at: z.string().datetime() }).strict();
   const domain = await facility.open({ name: 'job_workbench_today_' + identity, version: 1, tables: { reminders: { valueSchema: schema } } });
   const table = domain.table('reminders');
-  const list = () => projectPendingItems(tasks.list(), materials.list(), boss.list(), applications?.list(), conversations?.list(), online?.list()).map(item => ({ ...item, deferred: item.kind !== 'unknown' && table.get(item.key)?.basis === item.basis && !!table.get(item.key)?.deferred }));
+  const list = () => projectPendingItems(tasks.list(), materials.list(), boss.list(), applications?.list(), conversations?.list()).map(item => ({ ...item, deferred: item.kind !== 'unknown' && table.get(item.key)?.basis === item.basis && !!table.get(item.key)?.deferred }));
   return {
     list,
     async remind(payload) {

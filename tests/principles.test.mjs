@@ -14,7 +14,7 @@ import { loadWorkbenchPrinciples, snapshotPrinciples, defaultAiPreferences } fro
 
 test('principles loader requires every stable section and packaging explicitly includes prompts', async t => {
   const s = await runtime(t), loaded = loadWorkbenchPrinciples();
-  assert.equal(Object.keys(loaded.sections).length, 8);
+  assert.equal(Object.keys(loaded.sections).length, 7);
   assert.deepEqual(Object.keys(snapshotPrinciples('opening').sections), ['硬边界','默认表达','首次沟通开场白','优先级与快照']);
   assert.throws(() => loadWorkbenchPrinciples(new URL('./missing.md', import.meta.url)));
   const invalid = join(s.profile.dir, '..', 'invalid.md');

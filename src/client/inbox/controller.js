@@ -223,7 +223,7 @@ export function createInboxController({ callHost, render, latestBoss, browserRea
     answerOf: id => state.answers.get(id) || '',
     /** The next words to the assistant answer this question; null takes that back. */
     answer(id, question) { if (question) state.answers.set(id, question); else state.answers.delete(id); render(); },
-    /** Not asked again anywhere; it is not saved as a fact about the owner. */
+    /** Not asked again anywhere; it is not saved to the owner's list. */
     async decline(conversationId, question) {
       if (await operate('decline', { conversationId, question, declined: true })) notify('以后不再问这个', '撤销', () => { clearTimeout(noticeTimer); change({ notice: null }); operate('decline', { conversationId, question, declined: false }); });
     },

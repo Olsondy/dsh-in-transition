@@ -24,7 +24,7 @@ async function fixture(t,generate,online){
   await applications.collect({accountRecordId:account.id,environment:'live'});
   const jobs=applications.list().jobs.sort((a,b)=>a.title.localeCompare(b.title)),ctx={get:name=>name==='agentDefaultModel'?{currentSelection:()=>({provider:'synthetic',model:'default'})}:undefined};
   const open=async()=>s.keep(await openJobFit(s.facility,s.profile,applications,boss,browser,materials,plans,ctx,online,async(_ctx,input,_model,signal)=>{calls.push(input);return generate?generate(input,signal):answer();})),store=await open();
-  return{...s,store,open,jobs,calls,effects:()=>effects,reads:()=>reads,breakPage:title=>{broken=title;},assess:(list=jobs)=>store.assess({id:randomUUID(),jobIds:list.map(job=>job.id)})};
+  return{...s,store,open,materials,jobs,calls,effects:()=>effects,reads:()=>reads,breakPage:title=>{broken=title;},assess:(list=jobs)=>store.assess({id:randomUUID(),jobIds:list.map(job=>job.id)})};
 }
 
 test('company size alone never becomes a strong outsourcing signal',()=>{
@@ -110,13 +110,13 @@ test('list arrangement hides only owner-skipped rows and puts suggested contacts
   assert.deepEqual([...arrange(jobs,'')].map(job=>job.id),['c','a','b']);assert.deepEqual([...arrange(jobs,'skipped')].map(job=>job.id),['b','d']);
 });
 
-test('the BOSS online resume is preferred, refreshed daily and survives an unavailable page',async t=>{
+test('the BOSS online resume is preferred and completed by the owner list, refreshed daily and survives an unavailable page',async t=>{
   const snapshot={education:[],fields:{advantage:'合成优势'},work:[{organization:'合成公司',title:'工程师',start:'2020-01',end:'2022-03',description:'开发合成服务',achievements:'合成业绩'}],projects:[{organization:'',title:'合成项目',role:'负责人',start:'',end:'',description:'项目内容',achievements:''}]};
   assert.match(onlineResumeText(snapshot),/合成优势[\s\S]*合成公司 \| 工程师 \| 2020-01 至 2022-03\n开发合成服务\n合成业绩[\s\S]*合成项目 \| 负责人\n项目内容/);
   let reads=0,broken=true;const saved={id:randomUUID(),observedAt:'2026-01-01T00:00:00.000Z',snapshot};
   const online={latestResume:identity=>identity==='Synthetic candidate'?saved:null,inspect:async()=>{reads++;if(broken)throw Error('page');saved.observedAt=new Date().toISOString();}};
-  const s=await fixture(t,undefined,online),first=await s.assess([s.jobs[0]]);
-  assert.match(first.notice,/2026-01-01/);assert.equal(first.ready,1);assert.match(s.calls[0].resume,/开发合成服务/);assert.doesNotMatch(s.calls[0].resume,/Node\.js/);assert.equal(s.store.list().assessments[0].basis.resume.name,'BOSS 在线简历');assert.deepEqual(s.calls[0].facts,[]);
+  const s=await fixture(t,undefined,online);await s.materials.fact({id:randomUUID(),expectedVersion:0,value:'做过无障碍适配'});const first=await s.assess([s.jobs[0]]);
+  assert.match(first.notice,/2026-01-01/);assert.equal(first.ready,1);assert.match(s.calls[0].resume,/开发合成服务/);assert.doesNotMatch(s.calls[0].resume,/Node\.js/);assert.equal(s.store.list().assessments[0].basis.resume.name,'BOSS 在线简历');assert.deepEqual(s.calls[0].facts,[{label:'关于我',value:'做过无障碍适配'}]);
   broken=false;assert.equal((await s.assess([s.jobs[0]])).notice,'');await s.assess([s.jobs[0]]);assert.equal(reads,2);
 });
 

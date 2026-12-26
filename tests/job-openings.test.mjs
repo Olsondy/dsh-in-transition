@@ -22,7 +22,7 @@ async function fixture(t,generator,choose,live){
   const applications=s.keep(await openBossApplications(s.facility,s.profile,{list:()=>[account]}, {},plans,browser,browser));
   await applications.collect({accountRecordId:account.id,environment:'controlled'});
   const jobs=applications.list().jobs.sort((a,b)=>a.title.localeCompare(b.title)),facts=[];
-  for(const job of jobs){const value=job.title==='alpha'?'使用 JavaScript 开发前端应用':'使用 Node.js 开发缓存服务',material=await materials.save({id:randomUUID(),expectedVersion:0,text:value+'。未确认解析上下文。',sourceLabel:'synthetic manual fixture'});facts.push(await materials.confirm({id:randomUUID(),expectedVersion:0,material:{id:material.id,version:1},label:'技术经历 '+job.title,value,scope:{purpose:'reply',platform:'boss',context:'job:'+job.id},confirmed:true}));}
+  for(const job of jobs){const value=job.title==='alpha'?'使用 JavaScript 开发前端应用':'使用 Node.js 开发缓存服务';facts.push(await materials.remember({label:'技术经历 '+job.title,value,context:'job:'+job.id}));}
   const ctx={get:name=>name==='agentDefaultModel'?{currentSelection:()=>selected}:undefined};
   const generate=async(_ctx,basis,selection,signal)=>{calls.push({basis,selection});return generator?generator(basis,signal):{text:'您好，我'+basis.facts[0].value+'，想了解'+basis.job.description+'的具体职责。',questions:[],citations:[{factId:basis.facts[0].id,quote:basis.facts[0].value}]};};
   const open=async()=>s.keep(await openJobOpenings(s.facility,s.profile,applications,{list:()=>[account]},browser,materials,plans,ctx,generate,choose,live)),store=await open();
@@ -41,7 +41,7 @@ test('PUA salaries are masked, visible official detail promotes plaintext and re
 test('per-JD tool-free opening generation freezes model, principles, fact versions and immutable history across edits and rewrite',async t=>{
   const s=await fixture(t);const run=await s.batch();assert.equal(run.state,'finished');assert.equal(s.reads(),2);assert.equal(s.calls.length,2);assert.equal(s.effects(),0);
   assert.notEqual(s.store.list().drafts[0].text,s.store.list().drafts[1].text);
-  for(const call of s.calls){assert.equal(call.basis.principles.scenario,'opening');assert.ok(call.basis.principles.sections['首次沟通开场白']);assert.deepEqual(call.selection,model);assert.equal(call.basis.facts.length,1);assert.equal(call.basis.facts[0].version,1);assert.ok(call.basis.resumeHighlights[0].unconfirmedContext);assert.ok(call.basis.jdDigest);}
+  for(const call of s.calls){assert.equal(call.basis.principles.scenario,'opening');assert.ok(call.basis.principles.sections['首次沟通开场白']);assert.deepEqual(call.selection,model);assert.equal(call.basis.facts.length,1);assert.equal(call.basis.facts[0].version,1);assert.ok(call.basis.jdDigest);}
   const before=s.store.list().drafts[0],edited=await s.store.edit({id:before.id,expectedRevision:before.revision,text:'本人编辑的首句'});assert.equal(edited.author,'user');assert.deepEqual(edited.basis,before.basis);
   await assert.rejects(s.store.edit({id:before.id,expectedRevision:before.revision,text:'过期编辑'}),{code:'openings/conflict'});
   s.setModel({provider:'changed',model:'changed'});await s.store.generate({id:randomUUID(),jobIds:[before.jobId],rewriteId:before.id});assert.equal(s.calls.at(-1).basis.rewriteText,'本人编辑的首句');assert.equal(s.store.list().drafts.length,3);assert.deepEqual(s.store.list().drafts.find(item=>item.id===before.id).basis,before.basis);
@@ -82,6 +82,8 @@ test('saved greetings need no confirmed facts and are not blocked by hard requir
   const texts=s.store.list().drafts.map(item=>item.text).sort();assert.deepEqual(texts,['您好\n合成招呼 前端','您好\n想了解缓存优化\n合成招呼 前端'].sort());
   assert.ok(s.store.list().drafts.every(item=>item.basis.greetingId===greetings[1].id));
   const reads=s.reads();s.browser.detail=async()=>{throw Error('page closed');};assert.equal((await s.batch()).rows[0].state,'prepared');assert.equal(s.reads(),reads);assert.equal(s.effects(),0);
+  await s.materials.remember({label:'技术',value:'做过缓存项目',context:'job:'+s.jobs[0].id});await s.batch();
+  assert.deepEqual(seen.filter(basis=>basis.facts.length).map(basis=>[basis.job.id,basis.facts[0].value]),[[s.jobs[0].id,'做过缓存项目']]);
 });
 
 test('cancellation stops current and remaining work, preserves prior drafts and loading does not restart',async t=>{

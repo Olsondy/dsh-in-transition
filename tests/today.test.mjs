@@ -5,10 +5,6 @@ import { runtime } from './helpers/runtime.mjs';
 import { openControlledTasks } from '../src/controlled-tasks.js';
 import { openTodayItems, projectPendingItems } from '../src/today-items.js';
 
-test('Today retains online-resume unknowns and links the exact source workflow without changing receipts',()=>{
-  const id=randomUUID(),task={id,revision:3,state:'cancelled',environment:'controlled',basis:{source:{name:'synthetic.docx'}},operations:[{status:'unknown'}]},items=projectPendingItems([],{materials:[],reusable:[]},[],{runs:[]},{records:[],drafts:[]},{tasks:[task]});assert.equal(items[0].kind,'unknown');assert.equal(items[0].onlineId,id);assert.equal(items[0].anchor,'sec-sync');assert.equal(task.operations[0].status,'unknown');
-});
-
 test('Today projects real persisted blocked/unknown tasks, links originals and never resolves them through reminders', async testContext => {
   const state = await runtime(testContext);
   let tasks;

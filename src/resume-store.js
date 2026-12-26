@@ -52,7 +52,7 @@ const platformSchema = z.object({
 }).strict();
 const checkSchema = z.object({
   reference: referenceSchema,
-  purpose: z.enum(['attachment-delivery', 'online-sync', 'reply']),
+  purpose: z.enum(['attachment-delivery', 'reply']),
   target: targetSchema,
 }).strict();
 
@@ -301,7 +301,6 @@ export async function openResumeStore(facility, profile, attachmentCapability) {
       cancelled(signal);
       const input = parse(checkSchema, payload);
       find(input.reference);
-      if (input.purpose === 'online-sync') fail('content-unavailable', '附件存储未提供正文解析与字段映射，不能据此执行在线简历同步。');
       if (input.purpose === 'reply') fail('facts-required', '辅助回复需要独立的已确认个人事实，不能把附件存在视为内容已确认。');
       await store.resolveAttachment(input.reference, input.target, signal, verifyPlatformAttachment);
       return { reference: input.reference, purpose: input.purpose, target: input.target,

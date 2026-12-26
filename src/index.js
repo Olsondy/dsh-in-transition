@@ -14,7 +14,6 @@ import { createBossLiveBrowser } from './boss-live-browser.js';
 import { openBossFixture } from './boss-fixture.js';
 import { openBossConversations, conversationsHandler } from './boss-conversations.js';
 import { openOnlineResume, onlineResumeHandler } from './online-resume.js';
-import { openOnlineResumeFixture } from './online-resume-fixture.js';
 import { createOnlineResumeBrowser } from './online-resume-browser.js';
 import { openJobOpenings, openingsHandler } from './job-openings.js';
 import { openJobFit, fitHandler } from './job-fit.js';
@@ -26,25 +25,24 @@ export const inject = ['storageDomain', 'connection', 'profileContext'];
 export async function apply(ctx) {
   const profile = ctx.get('profileContext');
   const feedback = await openFeedbackStore(ctx.storageDomain, profile);
-  let plans, resumes, reviews, tasks, materials, boss, today, applications, conversations, fixture, online, onlineFixture, openings, fit, readinessRequest;
+  let plans, resumes, reviews, tasks, materials, boss, today, applications, conversations, fixture, online, openings, fit, readinessRequest;
   const unregister = [];
   try {
     plans = await openPlanStore(ctx.storageDomain, profile);
     // ctx.get is the documented optional lookup. A missing attachment provider
     // must disable imports without disabling interview notes and plans.
     resumes = await openResumeStore(ctx.storageDomain, profile, ctx.get('attachments'));
-    reviews = await openInterviewReviews(ctx.storageDomain, profile, feedback, ctx, undefined, plans);
     tasks = await openControlledTasks(ctx.storageDomain, profile, plans, createEgoTaskDriver());
     materials = await openPersonalMaterials(ctx.storageDomain, profile, resumes);
+    reviews = await openInterviewReviews(ctx.storageDomain, profile, feedback, ctx, undefined, plans, materials);
     boss = await openBossAccount(ctx.storageDomain, profile, createBossBrowser());
     fixture = await openBossFixture(ctx.storageDomain, profile);
     applications = await openBossApplications(ctx.storageDomain, profile, boss, resumes, plans, createBossLiveBrowser(), fixture);
     openings = await openJobOpenings(ctx.storageDomain, profile, applications, boss, fixture, materials, plans, ctx, undefined, undefined, createBossLiveBrowser());
     conversations = await openBossConversations(ctx.storageDomain, profile, boss, materials, plans, applications, createBossLiveBrowser(), fixture, ctx, undefined, identity => online?.latestResume(identity));
-    onlineFixture = await openOnlineResumeFixture(ctx.storageDomain, profile, fixture);
-    online = await openOnlineResume(ctx.storageDomain, profile, boss, resumes, materials, createOnlineResumeBrowser(), onlineFixture);
+    online = await openOnlineResume(ctx.storageDomain, profile, boss, createOnlineResumeBrowser());
     fit = await openJobFit(ctx.storageDomain, profile, applications, boss, fixture, materials, plans, ctx, online);
-    today = await openTodayItems(ctx.storageDomain, profile, tasks, materials, boss, applications, conversations, online);
+    today = await openTodayItems(ctx.storageDomain, profile, tasks, materials, boss, applications, conversations);
     ctx.effect(() => {
       const handleFeedback = feedbackHandler(feedback);
       const handlePlans = plansHandler(plans, signal => describeWorkbenchModel(ctx, signal));
@@ -60,13 +58,13 @@ export async function apply(ctx) {
       const handlers = {
         ...Object.fromEntries(['list','assess','cancel','decide'].map(name => ['fit/' + name, fitHandler(fit)])),
         ...Object.fromEntries(['list','generate','edit','cancel','send','resolve'].map(name => ['openings/' + name, openingsHandler(openings)])),
-        ...Object.fromEntries(['list','configure','inspect','catalog','savePreferences','source','mapping','prepare','decide','run','reconcile','resolveUnknown','recompare','stop'].map(name => ['online/' + name, handleOnline])),
+        ...Object.fromEntries(['latest','inspect'].map(name => ['online/' + name, handleOnline])),
         ...Object.fromEntries(['list','collect','read','draft','resolve','remember','decline','restore','say','send','reconcile','generate','progress','trace','models','chooseModel','syncDrafts','cancelDrafting','edit','skip'].map(name => ['conversations/' + name, handleConversations])),
         ...Object.fromEntries(['list','collect','attachments','detail','prepare','run','reconcile','stop','end','controlled'].map(name => ['applications/' + name, handleApplications])),
         'materials/list': handleMaterials,
         'materials/parse': handleMaterials,
         'materials/save': handleMaterials,
-        'materials/confirm': handleMaterials,
+        'materials/fact': handleMaterials,
         'materials/withdraw': handleMaterials,
         'boss/list': handleBoss,
         'boss/open': handleBoss,
@@ -162,13 +160,6 @@ export async function apply(ctx) {
           }
         },
       }));
-      unregister.push(ctx.connection.fetch.register({
-        path: '/api/jobWorkbench/online-fixture', methods: ['GET','POST'], requestBody: 'buffered',
-        async fetch(request) {
-          if(request.method==='GET')return new Response(onlineFixture.page(new URL(request.url).searchParams.get('lease')),{headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-store'}});
-          try{return Response.json(await onlineFixture.commit(await request.json()));}catch{return new Response('controlled online scope changed',{status:409});}
-        },
-      }));
       return async () => {
         try {
           for (const dispose of unregister) await dispose();
@@ -176,14 +167,14 @@ export async function apply(ctx) {
           await Promise.all([openings.close(), fit.close()]);
           await Promise.all([online.close(), conversations.close(), applications.close(), reviews.close(), tasks.close(), today.close()]);
           await materials.close();
-          await Promise.all([boss.close(), fixture.close(), onlineFixture.close(), plans.close(), feedback.close(), resumes.close()]);
+          await Promise.all([boss.close(), fixture.close(), plans.close(), feedback.close(), resumes.close()]);
         }
       };
     });
   } catch (error) {
     await Promise.allSettled(unregister.map(dispose => Promise.resolve().then(dispose)));
     await Promise.allSettled([openings?.close(), fit?.close()]);
-    await Promise.allSettled([online?.close(), onlineFixture?.close(), conversations?.close(), applications?.close(), today?.close(), boss?.close(), materials?.close(), tasks?.close(), reviews?.close(), plans?.close(), feedback.close(), resumes?.close(), fixture?.close()]);
+    await Promise.allSettled([online?.close(), conversations?.close(), applications?.close(), today?.close(), boss?.close(), materials?.close(), tasks?.close(), reviews?.close(), plans?.close(), feedback.close(), resumes?.close(), fixture?.close()]);
     throw error;
   }
 }

@@ -21,8 +21,8 @@ async function fixture(t){
 }
 
 test('drafts preserve context and confirmed fact versions; preparing never sends',async t=>{
-  const s=await fixture(t),material=await s.materials.save({id:randomUUID(),expectedVersion:0,text:'熟悉 JavaScript',sourceLabel:'Synthetic source'}),fact=await s.materials.confirm({id:randomUUID(),expectedVersion:0,material:{id:material.id,version:1},label:'技术经历',value:'熟悉 JavaScript',scope:{purpose:'reply',platform:'boss',context:'*'},confirmed:true});
-  const draft=await s.draft({text:undefined,factIds:[fact.id]});assert.match(draft.text,/熟悉 JavaScript/);assert.equal(draft.facts[0].materialVersion,1);assert.equal(s.effects(),0);assert.equal(draft.state,'prepared');
+  const s=await fixture(t),fact=await s.materials.remember({label:'技术经历',value:'熟悉 JavaScript'});
+  const draft=await s.draft({text:undefined,factIds:[fact.id]});assert.match(draft.text,/熟悉 JavaScript/);assert.equal(draft.facts[0].version,1);assert.equal(s.effects(),0);assert.equal(draft.state,'prepared');
   const result=await s.send(draft);assert.equal(result.state,'success');assert.equal(s.effects(),1);await assert.rejects(s.send(result),{code:'conversations/consent'});
 });
 test('stale latest messages, account and changed rules prevent sends before dispatch',async t=>{
@@ -35,14 +35,14 @@ test('unknown results block new sends and reconcile from new outgoing evidence w
   const next=await s.draft();await assert.rejects(s.send(next),{code:'conversations/unknown'});const checked=await s.store.reconcile({id:draft.id});assert.equal(checked.state,'success');assert.equal(s.effects(),1);
 });
 test('scope, withdrawn facts, ended opportunities, finite followups and owner guard fail closed',async t=>{
-  const s=await fixture(t),material=await s.materials.save({id:randomUUID(),expectedVersion:0,text:'合成事实',sourceLabel:'Synthetic source'}),fact=await s.materials.confirm({id:randomUUID(),expectedVersion:0,material:{id:material.id,version:1},label:'事实',value:'合成事实',scope:{purpose:'preparation',platform:'all',context:'*'},confirmed:true});
+  const s=await fixture(t),fact=await s.materials.remember({label:'事实',value:'合成事实',context:'conversation:'+randomUUID()});
   await assert.rejects(s.draft({factIds:[fact.id]}),{code:'conversations/facts'});const draft=await s.draft();s.end();await assert.rejects(s.send(draft),{code:'conversations/ended'});assert.equal(s.effects(),0);
   const handler=conversationsHandler(s.store);assert.equal((await handler('conversations/list',{},undefined,{principal:{kind:'api'}})).ok,false);assert.equal((await handler('conversations/list',{},undefined,owner)).ok,true);
 });
 
 test('finite followups, withdrawn versions and fresh platform intent guard dispatch',async t=>{
   const s=await fixture(t);assert.equal((await s.send(await s.draft())).state,'success');assert.equal((await s.send(await s.draft({text:'合成跟进一次'}))).state,'success');await assert.rejects(s.send(await s.draft({text:'合成跟进两次'})),{code:'conversations/limit'});assert.equal(s.effects(),2);
-  const material=await s.materials.save({id:randomUUID(),expectedVersion:0,text:'合成技术事实',sourceLabel:'Synthetic source'}),fact=await s.materials.confirm({id:randomUUID(),expectedVersion:0,material:{id:material.id,version:1},label:'技术',value:'合成技术事实',scope:{purpose:'reply',platform:'boss',context:'*'},confirmed:true});const draft=await s.draft({factIds:[fact.id]});await s.materials.withdraw({id:fact.id,expectedVersion:1});await assert.rejects(s.send(draft),{code:'conversations/facts'});
+  const fact=await s.materials.remember({label:'技术',value:'合成技术事实'});const draft=await s.draft({factIds:[fact.id]});await s.materials.withdraw({id:fact.id,expectedVersion:1});await assert.rejects(s.send(draft),{code:'conversations/facts'});
 });
 
 test('changed platform intent blocks a prepared reply without changing saved platform intent',async t=>{
