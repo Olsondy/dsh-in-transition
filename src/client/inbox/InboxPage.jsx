@@ -23,10 +23,10 @@ function Conversation({ inbox, record, goTab }) {
   // In the narrow layout the list, and the row that had focus, is gone.
   useEffect(() => { if (!scroll.current.closest('.chat').querySelector('.chat-side').offsetParent) title.current.focus(); }, [record.id]);
   const by = item => [{ incoming: descriptor.name, outgoing: '我' }[item.direction] || '系统', item.time].filter(Boolean).join(' · ');
-  return <section className="chat-pane" aria-label={'与' + descriptor.name + '的对话'}>
+  return <section className="island-main chat-pane" aria-label={'与' + descriptor.name + '的对话'}>
     <div ref={scroll} className="chat-scroll"><div className="chat-flow reply-flow">
       <header className="chat-head">
-        <IconButton icon="back" className="chat-back" label="返回对话列表" onClick={() => inbox.select(null)} />
+        <IconButton icon="back" className="island-back" label="返回对话列表" onClick={() => inbox.select(null)} />
         <div><h3 ref={title} tabIndex={-1}>{[descriptor.name, descriptor.title].filter(Boolean).join(' · ')}</h3><p className="muted">{[descriptor.company, thread?.positionTitle, thread?.salary].filter(Boolean).join(' · ')}</p></div>
       </header>
       {messages.map((item, index) => <Bubble key={index} mine={item.direction === 'outgoing'} by={by(item)}>{item.text}</Bubble>)}
@@ -38,7 +38,7 @@ function Conversation({ inbox, record, goTab }) {
 
 function List({ inbox }) {
   const { state } = inbox, records = inbox.visible(), rows = inbox.rows();
-  return <nav className="chat-side" aria-label="对话列表">
+  return <nav className="island-side chat-side" aria-label="对话列表">
     <SegmentedFilter label="按回复状态筛选" value={state.filter} onChange={inbox.setFilter} items={[{ value: 'todo', label: '待回复', count: records.filter(record => isTodo(inbox.statusOf(record))).length }, { value: 'all', label: '全部', count: records.length }]} />
     {rows.length ? <GlideList className="chat-list">{rows.map(record => <Row key={record.id} inbox={inbox} record={record} />)}</GlideList>
       : <Empty title={!state.loaded ? '正在载入…' : records.length ? '都处理完了' : '还没有对话'}>{state.loaded && !records.length && <Button disabled={state.busy || state.syncing} onClick={inbox.refresh}>{state.environment === 'controlled' ? '读取测试消息' : '读取 BOSS 消息'}</Button>}</Empty>}
@@ -54,9 +54,9 @@ export function InboxPage({ workbench: { inbox, goTab } }) {
     </PageHead>
     {state.error && <Banner role="alert">{state.error}</Banner>}
     {state.paused && !state.error && <Banner role="alert" action={<Button size="sm" disabled={state.busy} onClick={inbox.refresh}>重新读取</Button>}>自动同步已暂停：{state.paused}</Banner>}
-    <div className="surface chat" data-view={record ? 'pane' : 'list'}>
+    <div className="surface island chat" data-view={record ? 'pane' : 'list'}>
       <List inbox={inbox} />
-      {record ? <Conversation key={record.id} inbox={inbox} record={record} goTab={goTab} /> : <section className="chat-pane"><Empty title="选择一个对话" /></section>}
+      {record ? <Conversation key={record.id} inbox={inbox} record={record} goTab={goTab} /> : <section className="island-main chat-pane"><Empty title="选择一个对话" /></section>}
     </div>
     <div className="page-extra"><Disclosure summary="测试环境" reveal={controlled}><div className="surface surface-pad row-wrap">
       <Field label="数据环境"><Select aria-label="对话数据环境" disabled={state.busy || !!state.drafting} value={state.environment} onChange={inbox.setEnvironment} options={[['live', '真实账号'], ['controlled', '受控合成']]} /></Field>

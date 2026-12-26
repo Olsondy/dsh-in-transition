@@ -77,7 +77,7 @@ export function JobsPage({ workbench }) {
     <Head jobs={jobs} view={view} onSettings={openAccounts} />
     {jobs.application.error && <Banner role="alert">{jobs.application.error}</Banner>}
     {jobs.fit.message && <Banner>{jobs.fit.message}</Banner>}
-    <div className="jobs-split">
+    <div className="surface island jobs" data-view={view.opened ? 'pane' : 'list'}>
       <JobList jobs={jobs} view={view} />
       <JobDetail jobs={jobs} view={view} inbox={inbox} onImport={pickFile} onConversation={openConversation} onAccount={openAccounts} />
     </div>

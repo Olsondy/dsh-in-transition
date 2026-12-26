@@ -46,7 +46,7 @@ export function JobList({ jobs, view }) {
   const s = jobs.application, { filters } = s;
   const narrowed = [filters.education, filters.experience, view.past].filter(Boolean).length;
   const filtered = !!(filters.fit || filters.education || filters.experience || filters.keyword.trim());
-  return <section className="surface jobs-pane" aria-label="岗位列表">
+  return <section className="island-side" aria-label="岗位列表">
     <div className="jobs-tools">
       <SegmentedFilter label="按决定查看" value={filters.fit} onChange={value => jobs.setFilter('fit', value)} items={STAGES.map(([value, label]) => ({ value, label, count: view.stageCount(value) }))} />
       <div className="job-search">

@@ -1,11 +1,5 @@
 /* 沟通收件箱：列表与对话同在一块面上，靠底色区分，不画线 */
-.page-inbox { container: page / size; padding-bottom: 12px; }
-.page-inbox > .jw-container { display: flex; flex-direction: column; height: 100%; min-height: 480px; }
-.page-inbox > .jw-container > * { flex: none; }
-.page-inbox .page-extra { margin-top: 8px; }
-.page-inbox .chat { flex: 1; min-height: 0; display: grid; grid-template-columns: 292px minmax(0, 1fr); }
-
-.chat-side { display: flex; flex-direction: column; min-height: 0; padding: 12px; background: var(--jw-side-bg); }
+.chat { --jw-island-side: 292px; }
 .chat-side .jw-segmented { flex: none; margin-bottom: 8px; }
 .glide-list { position: relative; min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--dsw-alias-border-l2) transparent; }
 .glide-list ul { list-style: none; }
@@ -19,16 +13,13 @@
 .chat-row:focus-visible { outline-offset: -2px; }
 .chat-row > strong, .chat-row > .sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-row > :nth-child(even) { justify-self: end; }
-.chat-row .jw-tag[data-tone="neutral"] { background: color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent); }
 
-.chat-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.chat-pane { display: flex; flex-direction: column; }
 .chat-pane > .empty, .chat-side > .empty { margin: auto; }
 .chat-scroll { flex: 1; min-height: 0; overflow: auto; padding: 0 24px 32px; scrollbar-width: thin; scrollbar-color: var(--dsw-alias-border-l2) transparent; mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }
 .chat-flow { max-width: 780px; min-height: 100%; margin: 0 auto; }
 .chat-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 16px 0 12px; background: var(--dsw-alias-bg-layer-1); }
 .chat-head > div { flex: 1; min-width: 0; }
-.chat-head h3:focus { outline: none; }
-.jw-button.chat-back { display: none; }
 
 /* 对话与草稿：岗位详情的「对方回复」共用 */
 .reply-flow { display: flex; flex-direction: column; gap: 16px; }
@@ -104,9 +95,6 @@
 .job-block .composer { width: 100%; margin: 0; }
 
 @container page (max-width: 760px) {
-  .page-inbox .chat { grid-template-columns: minmax(0, 1fr); }
-  .chat[data-view="list"] .chat-pane, .chat[data-view="pane"] .chat-side { display: none; }
-  .jw-button.chat-back { display: inline-flex; }
   .chat-head { margin-left: -8px; }
   .chat-scroll { padding-inline: 16px; }
   .chat-pane .composer { width: calc(100% - 24px); margin-bottom: 12px; }

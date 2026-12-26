@@ -7,7 +7,7 @@ import { arrangeFitJobs, controlledAccountId, emptyFilters, filterLocalJobs, job
  * @param deps.render - publishes the current state to the page, synchronously.
  */
 export function createJobsController(deps) {
-  const { callHost, render, isDisposed, latestBoss, plansState, resumesState, showToast, revealDetail, revealConfirmation } = deps;
+  const { callHost, render, isDisposed, latestBoss, plansState, resumesState, showToast, revealConfirmation } = deps;
 
   const application = {
     loaded: false, busy: false, error: '', environment: 'live', jobs: [], runs: [], selected: [], active: null, actions: ['contact'],
@@ -47,9 +47,9 @@ export function createJobsController(deps) {
     const selection = past ? [] : s.selected.filter(id => jobs.some(item => item.id === id && !item.ended));
     if (selection.length !== s.selected.length) dropApproval();
     s.selected = selection;
-    const runs = s.runs.filter(item => item.environment === s.environment);
+    const runs = s.runs.filter(item => item.environment === s.environment), chosen = jobs.find(item => item.id === s.active);
     return {
-      account, intent, past, allJobs, matched, jobs, runs, job: jobs.find(item => item.id === s.active) || jobs[0],
+      account, intent, past, allJobs, matched, jobs, runs, job: chosen || jobs[0], opened: !!chosen,
       currentCount: current.length, historyCount: history.length, working: isWorking(),
       unread: past ? [] : fitTargets(jobs, []), targets: past ? [] : fitTargets(jobs, s.selected),
       stageCount: stage => arrange(matched, stage).length,
@@ -160,7 +160,7 @@ export function createJobsController(deps) {
     setView(view) { change({ view, active: null }); },
     setEnvironment(environment) { change({ environment, selected: [], confirm: null, approved: false }); },
     setMode(mode) { change({ mode }); },
-    select(jobId) { change({ active: jobId }); revealDetail(); },
+    select(jobId) { change({ active: jobId }); },
     toggleTarget(jobId, on) { change({ selected: toggle(application.selected, jobId, on), confirm: null, approved: false }); },
     clearTargets() { change({ selected: [], confirm: null, approved: false }); },
 
