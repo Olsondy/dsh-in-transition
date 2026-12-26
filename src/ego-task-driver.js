@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { importBringForward } from './ego-foreground.js';
 
-export function runEgoScript(source, signal, timeoutMs = 20000) {
+export function runEgoScript(source, signal, timeoutMs = 20000, maxBytes = 65536) {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) return reject(new Error('tasks/cancelled'));
     let output = '', bytes = 0, stopped = false;
@@ -9,7 +9,7 @@ export function runEgoScript(source, signal, timeoutMs = 20000) {
     const stop = () => { stopped = true; child.kill(); };
     const timer = setTimeout(stop, timeoutMs);
     signal?.addEventListener('abort', stop, { once: true });
-    const collect = chunk => { bytes += chunk.byteLength; if (bytes > 65536) stop(); else output += chunk.toString('utf8'); };
+    const collect = chunk => { bytes += chunk.byteLength; if (bytes > maxBytes) stop(); else output += chunk.toString('utf8'); };
     child.stdout.on('data', collect); child.stderr.on('data', collect);
     child.once('error', () => { clearTimeout(timer); signal?.removeEventListener('abort', stop); reject(new Error('tasks/browser-unavailable')); });
     child.once('close', code => {

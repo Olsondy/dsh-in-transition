@@ -1,5 +1,6 @@
-import { useRef } from 'react';
+import { Fragment, useRef } from 'react';
 import { Banner, Button, Field, FilePicker, IconButton, PageHead, Select, Tag } from '../ui/index.jsx';
+import { PLATFORMS, inPhrase } from '../../platforms.js';
 import { JobDetail } from './JobDetail.jsx';
 import { JobList } from './JobList.jsx';
 import { SendReview } from './SendReview.jsx';
@@ -16,14 +17,17 @@ function Progress({ jobs }) {
 }
 
 function Head({ jobs, view, onSettings }) {
-  const s = jobs.application, { intent, account, unread } = view, controlled = s.environment === 'controlled';
+  const s = jobs.application, { scopes, targetsToRead, unread } = view, controlled = s.environment === 'controlled', several = scopes.length > 1;
+  const named = (platform, text) => several ? PLATFORMS[platform].short + ' ' + text : text;
   return <PageHead title="岗位与投递" meta={<>
-    <Button variant="link" title="在平台与规则中更改" onClick={onSettings}>{intent ? [intent.role, intent.city, intent.salary].filter(Boolean).join(' · ') : '选择求职意向'}</Button>
-    {!controlled && !account?.identityConfirmedAt && <Tag tone="warning">身份待本人核对</Tag>}
+    {(several ? scopes : [scopes[0] || {}]).map(({ platform, account, intent }) => <Fragment key={platform || 'none'}>
+      <Button variant="link" title="在平台与规则中更改" onClick={onSettings}>{platform ? named(platform, intent ? [intent.role, intent.city, intent.salary].filter(Boolean).join(' · ') : '选择求职意向') : '选择求职意向'}</Button>
+      {!controlled && !account?.identityConfirmedAt && <Tag tone="warning">{platform ? named(platform, '身份待本人核对') : '身份待本人核对'}</Tag>}
+    </Fragment>)}
   </>}>
     <Progress jobs={jobs} />
     <IconButton icon="refresh" label="刷新记录" onClick={jobs.refresh} />
-    <Button variant={unread.length ? 'outline' : 'primary'} disabled={view.working} onClick={() => jobs.operate('collect')}>读取 BOSS 岗位</Button>
+    <Button variant={unread.length ? 'outline' : 'primary'} disabled={view.working} onClick={() => jobs.operate('collect')}>{targetsToRead.length === 1 ? inPhrase('读取', targetsToRead[0].platform, '岗位') : '读取岗位'}</Button>
     {unread.length > 0 && <Button variant="primary" disabled={view.working} onClick={jobs.assessUnread}>判断未看岗位 · {unread.length}</Button>}
   </PageHead>;
 }

@@ -7,6 +7,7 @@ import { runIsolatedAgent, runReplyAgent, validateReplyOutput } from './reply-ag
 import { factsFor } from './personal-materials.js';
 import { workbenchModel } from './workbench-model.js';
 import { principlesPrompt, snapshotPrinciples } from './workbench-principles.js';
+import { platformInfo, platformOf } from './platforms.js';
 
 const id=z.string().uuid(), revision=z.number().int().positive();
 const fail=(code,message)=>{const error=Error(message);error.code='openings/'+code;throw error;};
@@ -86,7 +87,8 @@ export async function openJobOpenings(facility,profile,applications,boss,control
       if(input.jobIds.length>limit)fail('limit','本次选择超过已保存的单次上限。');
       const jobs=input.jobIds.map(key=>applications.list().jobs.find(job=>job.id===key));
       if(jobs.some(job=>!job))fail('missing','岗位已不可用。');
-      const current=scoped(jobs[0]);for(const job of jobs){scoped(job);if(job.accountRecordId!==current.id||job.environment!==jobs[0].environment)fail('scope','同一批次只能使用同一账号与环境。');}
+      const started=new Map(jobs.map(job=>[platformOf(job),scoped(job)])),begun=job=>started.get(platformOf(job));
+      if(jobs.some(job=>job.environment!==jobs[0].environment||job.accountRecordId!==begun(job).id))fail('scope','同一批次每个平台只能使用一个账号。');
       if(jobs[0].environment==='controlled'&&controlled.configure)controlled.configure(origin);
       let previous;
       if(input.rewriteId){previous=drafts.get(input.rewriteId);if(!previous||jobs.length!==1||previous.jobId!==jobs[0].id)fail('invalid','重写必须绑定原草稿岗位。');}
@@ -99,7 +101,7 @@ export async function openJobOpenings(facility,profile,applications,boss,control
         await queue(()=>runs.put(run.id,run));
         try{
           for(const selected of jobs){
-            controller.signal.throwIfAborted();let draft;
+            controller.signal.throwIfAborted();let draft;const current=begun(selected);
             try{
               const fresh=scoped(selected);if(fresh.revision!==current.revision)fail('scope','账号依据发生变化，已停止本批。');
               // A greeting only needs the saved JD; fact-based drafts re-read official details, serially.
@@ -148,6 +150,7 @@ export async function openJobOpenings(facility,profile,applications,boss,control
       const draft=drafts.get(input.id);if(!draft||draft.revision!==input.expectedRevision||draft.state==='generating'||dispatched(draft))fail('conflict','草稿已变化，请载入后重试。');
       if(entries(drafts).some(item=>item.jobId===draft.jobId&&dispatched(item)))fail('sent','这个岗位已经发送过或结果待核对，未重复发送。');
       const job=applications.list().jobs.find(item=>item.id===draft.jobId);if(!job)fail('missing','岗位已不可用。');
+      if(!platformInfo(job).sends)fail('unavailable',platformInfo(job).name+'的岗位请本人在官方页面沟通，工作台不发送。');
       const current=scoped(job),driver=job.environment==='controlled'?controlled:live;if(!driver?.greet)fail('unavailable','当前环境不能发送。');
       const release=acquireBrowser();
       // The request may outlive the page that started it; a click in flight is never aborted half-way.

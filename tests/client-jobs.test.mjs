@@ -13,12 +13,12 @@ const query = { accountRecordId: controlledAccountId, accountObservationId: cont
 const position = (id, extra) => ({ id, environment: 'controlled', accountRecordId: controlledAccountId, title: 'Synthetic ' + id, company: '合成公司', salary: '20-30K', url: 'https://www.zhipin.com/job_detail/' + id + '.html', querySources: [{ query }], ...extra });
 const draft = extra => ({ id: 'draft', jobId: 'a', revision: 3, state: 'prepared', text: '原草稿', questions: [], createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z', basis: { model: { provider: 'p', model: 'm' }, principles: { digest: 'd' }, jdDigest: 'j', facts: [] }, ...extra });
 
-function harness(reply = () => ({})) {
+function harness(reply = () => ({}), extra = {}) {
   const calls = [];
   const jobs = createJobsController({
     callHost: async (endpoint, payload) => { calls.push([endpoint, structuredClone(payload)]); return reply(endpoint, payload); },
-    render() {}, isDisposed: () => false, latestBoss: () => null, showToast() {},
-    plansState: { rules: { maxBatch: 10 } }, resumesState: { records: [], loaded: true }, loadConversations() {}, async loadToday() {},
+    render() {}, isDisposed: () => false, latestAccounts: () => [], showToast() {},
+    plansState: { rules: { maxBatch: 10 } }, resumesState: { records: [], loaded: true }, loadConversations() {}, async loadToday() {}, ...extra,
   });
   Object.assign(jobs.application, { environment: 'controlled', loaded: true, jobs: [position('a', { education: '本科' }), position('b', { education: '大专' })] });
   jobs.sync();
@@ -145,4 +145,31 @@ test('a batch offers only finished greetings of selected positions, within the l
   assert.deepEqual(sends(calls), []); assert.match(page(jobs), /role="alert">合成公司 · Synthetic b：招呼语需为 1 至 500 字。/);
   jobs.toggleTarget('b', false); assert.deepEqual(ids(), ['da']);
   jobs.toggleTarget('a', false); assert.doesNotMatch(page(jobs), /确认发送/);
+});
+
+test('one read covers every checked platform, keeps what arrived and marks where a position is from', async () => {
+  const intent = { key: '0', role: '合成职位', city: '合成城市', salary: '面议' };
+  const account = (platform, ready = true) => ({ id: platform + '-account', platform, accountObservationId: null, identityConfirmedAt: ready ? '2026-01-01' : null, selectedIntent: '0', prerequisite: { ready }, observation: { intents: [intent] } });
+  const found = platform => position(platform, { environment: 'live', accountRecordId: platform + '-account', ...(platform === 'boss' ? {} : { platform, url: 'https://www.zhaopin.com/jobdetail/x.htm' }), querySources: [{ query: { accountRecordId: platform + '-account', accountObservationId: null, intent } }] });
+  let accounts = [account('boss'), account('zhaopin')], broken = false;
+  const { jobs, calls } = harness((endpoint, payload) => {
+    if (endpoint === 'applications/collect' && broken && payload.accountRecordId === 'boss-account') throw Error('页面未加载');
+    return endpoint === 'applications/list' ? { jobs: [found('boss'), found('zhaopin')] } : endpoint === 'openings/list' ? { drafts: ['boss', 'zhaopin'].map(jobId => draft({ id: 'draft-' + jobId, jobId })) } : endpoint === 'fit/list' ? { assessments: [], decisions: [] } : {};
+  }, { latestAccounts: () => accounts });
+  const read = () => calls.splice(0).filter(([endpoint]) => endpoint === 'applications/collect').map(([, payload]) => payload.accountRecordId);
+  Object.assign(jobs.application, { environment: 'live', jobs: [] });
+  assert.match(page(jobs), />读取岗位</); await jobs.operate('collect'); assert.deepEqual(read(), ['boss-account', 'zhaopin-account']); assert.equal(jobs.application.error, '');
+  assert.match(page(jobs), /智联 · 合成公司/); assert.match(page(jobs), /BOSS · 合成公司/);
+
+  broken = true; await jobs.operate('collect'); assert.deepEqual(read(), ['boss-account', 'zhaopin-account']);
+  assert.equal(jobs.application.error, 'BOSS：页面未加载'); assert.equal(jobs.application.jobs.length, 2);
+
+  // The filter narrows the list and the next read alike.
+  jobs.setFilter('platform', 'zhaopin'); assert.match(page(jobs), />读取智联岗位</); await jobs.operate('collect'); assert.deepEqual(read(), ['zhaopin-account']);
+  assert.deepEqual(jobs.sync().jobs.map(job => job.id), ['zhaopin']);
+  const detail = page(jobs); assert.match(detail, /复制并前往智联/); assert.doesNotMatch(detail, />发送…</);
+  jobs.resetFilters(); jobs.toggleTarget('boss', true); jobs.toggleTarget('zhaopin', true); assert.deepEqual(jobs.sync().sendable.map(item => item.job.id), ['boss']);
+
+  // An account that still needs checking is left out as long as another one is ready.
+  accounts = [account('boss'), account('zhaopin', false)]; assert.match(page(jobs), /智联 身份待本人核对/); broken = false; await jobs.operate('collect'); assert.deepEqual(read(), ['boss-account']);
 });

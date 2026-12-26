@@ -18,6 +18,7 @@
 | 读取 BOSS 在线简历 | [在线简历](../development/online-resume.md)、[ADR 0012](../decisions/0012-read-the-online-resume-without-writing-it.md) |
 | BOSS 官方登录交接、身份与已有意向观察 | [BOSS 只读核对](../development/boss-account.md)、[ADR 0003](../decisions/0003-use-ego-and-official-platform-login.md) |
 | BOSS 岗位与招聘对话 | [BOSS 业务实现](../development/boss-core-business.md)、[ADR 0004](../decisions/0004-scope-outbound-actions-and-record-observed-results.md)、[ADR 0005](../decisions/0005-separate-communication-and-interview-assistance.md) |
+| 智联账号与岗位读取、多平台岗位 | [智联岗位读取](../development/zhaopin-jobs.md)、[ADR 0003](../decisions/0003-use-ego-and-official-platform-login.md) |
 | 岗位合适度判断、收藏池与本人决定 | [合适度判断](../development/job-fit.md)、[工作原则与偏好](../development/workbench-principles.md) |
 | 岗位薪资明文、批量首句草稿与建联边界 | [薪资与首句草稿](../development/job-openings.md)、[工作原则与偏好](../development/workbench-principles.md) |
 | 岗位卡片元数据、详情补齐与本地列表筛选 | [岗位元数据与本地筛选](../development/job-list-metadata.md)、[BOSS 业务实现](../development/boss-core-business.md) |

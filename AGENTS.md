@@ -58,7 +58,9 @@
 | `src/ego-task-driver.js` | 用户明确启动的可见 Ego 受控页面操作，不接受真实平台目标 |
 | `src/ego-foreground.js` | 还原最小化的 Ego 窗口并把目标页置前 |
 | `src/browser-coordinator.js` | 受控任务与 BOSS 只读核对共用的 Host 进程内浏览器锁 |
-| `src/boss-account.js`、`src/boss-browser.js`、`src/boss-dom.js` | BOSS 只读会话、官方登录交接、可见 DOM 观察与明确选择 |
+| `src/platforms.js` | 各招聘平台的名称、官方域名、岗位链接与能否发送，Host 与 Client 共用 |
+| `src/boss-account.js`、`src/boss-browser.js`、`src/boss-dom.js` | 平台账号的只读会话、官方登录交接与明确选择；BOSS 可见 DOM 观察 |
+| `src/zhaopin-dom.js`、`src/zhaopin-browser.js`、`src/zhaopin-live-operations.js` | 智联身份、意向与岗位的只读读取，不投递、不发送 |
 | `src/boss-applications.js`、`src/boss-jobs-dom.js` | 岗位读取、来源记录与机会结束 |
 | `src/boss-conversations.js`、`src/boss-messages-dom.js` | 近期对话、助手起草与对话内交谈、本人决定、发送与回执 |
 | `src/conversation-status.js` | 对话适用哪份草稿、处于什么状态，收件箱与今日共用 |

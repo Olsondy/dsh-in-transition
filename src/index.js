@@ -11,6 +11,7 @@ import { openBossAccount, bossHandler } from './boss-account.js';
 import { openTodayItems, todayHandler } from './today-items.js';
 import { openBossApplications, applicationsHandler } from './boss-applications.js';
 import { createBossLiveBrowser } from './boss-live-browser.js';
+import { createZhaopinAccountBrowser, createZhaopinLiveBrowser } from './zhaopin-browser.js';
 import { openBossFixture } from './boss-fixture.js';
 import { openBossConversations, conversationsHandler } from './boss-conversations.js';
 import { openOnlineResume, onlineResumeHandler } from './online-resume.js';
@@ -25,7 +26,7 @@ export const inject = ['storageDomain', 'connection', 'profileContext'];
 export async function apply(ctx) {
   const profile = ctx.get('profileContext');
   const feedback = await openFeedbackStore(ctx.storageDomain, profile);
-  let plans, resumes, reviews, tasks, materials, boss, today, applications, conversations, fixture, online, openings, fit, readinessRequest;
+  let plans, resumes, reviews, tasks, materials, boss, zhaopin, today, applications, conversations, fixture, online, openings, fit, readinessRequest;
   const unregister = [];
   try {
     plans = await openPlanStore(ctx.storageDomain, profile);
@@ -36,12 +37,14 @@ export async function apply(ctx) {
     materials = await openPersonalMaterials(ctx.storageDomain, profile, resumes);
     reviews = await openInterviewReviews(ctx.storageDomain, profile, feedback, ctx, undefined, plans, materials);
     boss = await openBossAccount(ctx.storageDomain, profile, createBossBrowser());
+    zhaopin = await openBossAccount(ctx.storageDomain, profile, createZhaopinAccountBrowser(), 'zhaopin');
+    const accounts = { list: () => [...boss.list(), ...zhaopin.list()] };
     fixture = await openBossFixture(ctx.storageDomain, profile);
-    applications = await openBossApplications(ctx.storageDomain, profile, boss, createBossLiveBrowser(), fixture);
-    openings = await openJobOpenings(ctx.storageDomain, profile, applications, boss, fixture, materials, plans, ctx, undefined, undefined, createBossLiveBrowser());
+    applications = await openBossApplications(ctx.storageDomain, profile, boss, createBossLiveBrowser(), fixture, { accounts: zhaopin, browser: createZhaopinLiveBrowser() });
+    openings = await openJobOpenings(ctx.storageDomain, profile, applications, accounts, fixture, materials, plans, ctx, undefined, undefined, createBossLiveBrowser());
     conversations = await openBossConversations(ctx.storageDomain, profile, boss, materials, plans, applications, createBossLiveBrowser(), fixture, ctx, undefined, identity => online?.latestResume(identity));
     online = await openOnlineResume(ctx.storageDomain, profile, boss, createOnlineResumeBrowser());
-    fit = await openJobFit(ctx.storageDomain, profile, applications, boss, fixture, materials, plans, ctx, online);
+    fit = await openJobFit(ctx.storageDomain, profile, applications, accounts, fixture, materials, plans, ctx, online);
     today = await openTodayItems(ctx.storageDomain, profile, tasks, materials, boss, conversations);
     ctx.effect(() => {
       const handleFeedback = feedbackHandler(feedback);
@@ -51,6 +54,7 @@ export async function apply(ctx) {
       const handleTasks = tasksHandler(tasks);
       const handleMaterials = materialsHandler(materials);
       const handleBoss = bossHandler(boss);
+      const handleZhaopin = bossHandler(zhaopin);
       const handleToday = todayHandler(today);
       const handleApplications = applicationsHandler(applications);
       const handleConversations = conversationsHandler(conversations);
@@ -70,6 +74,7 @@ export async function apply(ctx) {
         'boss/open': handleBoss,
         'boss/read': handleBoss,
         'boss/select': handleBoss,
+        ...Object.fromEntries(['list','open','read','select'].map(name => ['zhaopin/' + name, handleZhaopin])),
         'today/list': handleToday,
         'today/remind': handleToday,
         'feedback/list': handleFeedback,
@@ -166,14 +171,14 @@ export async function apply(ctx) {
           await Promise.all([openings.close(), fit.close()]);
           await Promise.all([online.close(), conversations.close(), applications.close(), reviews.close(), tasks.close(), today.close()]);
           await materials.close();
-          await Promise.all([boss.close(), fixture.close(), plans.close(), feedback.close(), resumes.close()]);
+          await Promise.all([boss.close(), zhaopin.close(), fixture.close(), plans.close(), feedback.close(), resumes.close()]);
         }
       };
     });
   } catch (error) {
     await Promise.allSettled(unregister.map(dispose => Promise.resolve().then(dispose)));
     await Promise.allSettled([openings?.close(), fit?.close()]);
-    await Promise.allSettled([online?.close(), conversations?.close(), applications?.close(), today?.close(), boss?.close(), materials?.close(), tasks?.close(), reviews?.close(), plans?.close(), feedback.close(), resumes?.close(), fixture?.close()]);
+    await Promise.allSettled([online?.close(), conversations?.close(), applications?.close(), today?.close(), boss?.close(), zhaopin?.close(), materials?.close(), tasks?.close(), reviews?.close(), plans?.close(), feedback.close(), resumes?.close(), fixture?.close()]);
     throw error;
   }
 }
