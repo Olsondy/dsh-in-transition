@@ -22,7 +22,7 @@ function Conversation({ inbox, record, goTab }) {
   useLayoutEffect(() => { const box = scroll.current; if (status === 'generating' && box.scrollHeight - box.scrollTop - box.clientHeight < 240) box.scrollTop = box.scrollHeight; }, [live, status]);
   // In the narrow layout the list, and the row that had focus, is gone.
   useEffect(() => { if (!scroll.current.closest('.chat').querySelector('.chat-side').offsetParent) title.current.focus(); }, [record.id]);
-  const by = item => [{ incoming: descriptor.name, outgoing: '我' }[item.direction] || '系统', item.time].filter(Boolean).join(' · ');
+  const by = item => [{ incoming: descriptor.name, outgoing: '我', system: '系统' }[item.direction], item.time].filter(Boolean).join(' · ');
   return <section className="island-main chat-pane" aria-label={'与' + descriptor.name + '的对话'}>
     <div ref={scroll} className="chat-scroll"><div className="chat-flow reply-flow">
       <header className="chat-head">

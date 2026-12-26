@@ -7,13 +7,13 @@ export { lastSpoken };
 
 export const isDone = status => ['success', 'skipped', 'ended'].includes(status);
 export const hasDraft = status => ['prepared', 'ask'].includes(status);
-export const isTodo = status => !isDone(status) && status !== 'waiting';
+export const isTodo = status => !isDone(status) && !['waiting', 'unread'].includes(status);
 /** What 「全部起草」 would work on. */
 export const needsDraft = status => ['pending', 'failed', 'stale'].includes(status);
 
 const LABELS = {
   pending: ['新消息', 'info'], generating: ['正在起草', 'neutral'], prepared: ['有草稿', 'info'], ask: ['等你回答', 'warning'], stale: ['有新消息', 'warning'], failed: ['起草失败', 'warning'],
-  sending: ['正在发送', 'neutral'], unknown: ['结果待核对', 'warning'], blocked: ['待处理', 'warning'], withdrawn: ['岗位已下架', 'neutral'], waiting: ['等待对方', 'neutral'],
+  sending: ['正在发送', 'neutral'], unknown: ['结果待核对', 'warning'], blocked: ['待处理', 'warning'], withdrawn: ['岗位已下架', 'neutral'], waiting: ['等待对方', 'neutral'], unread: ['未读取', 'neutral'],
   success: ['已发送', 'success'], skipped: ['不回复', 'neutral'], ended: ['机会已结束', 'neutral'],
 };
 /** @returns [label, tone] of a list row. */
@@ -68,5 +68,6 @@ export function shownMessages(record, status) {
   if (!record.preview) return messages;
   if (isNotice(record.preview)) return messages.at(-1)?.text === record.preview ? messages : preview('system');
   if (status === 'waiting' && lastSpoken(messages)?.direction !== 'outgoing') return preview('outgoing');
+  if (status === 'unread') return preview('unknown');
   return !messages.length || record.previewChanged ? preview('incoming') : messages;
 }

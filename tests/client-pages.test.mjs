@@ -192,6 +192,13 @@ test('the inbox shows new text, answers sent on BOSS and withdrawn positions as 
   const html = render({ inbox: page, goTab() {} }); assert.match(html, /新消息/); assert.equal(html.match(/最新的话/g).length, 2); assert.match(html, /我先发的/); assert.match(html, /等待对方/);
 });
 
+test('a chat saved before senders were known is not waiting for a reply until it is opened', async () => {
+  const { page, sent } = harness(createInboxController, () => ({ records: [record('old', { thread: null, preview: '您好，想聊聊这个岗位' }), record('listed', { thread: null, messageAt: 'x', preview: '在吗', previewOutgoing: false })], drafts: [] }), { latestBoss: () => ({ id: 'boss' }) });
+  await page.load(); assert.deepEqual(page.state.records.map(page.statusOf), ['unread', 'pending']); assert.deepEqual([page.pendingCount(), page.draftable()], [1, 1]);
+  page.setFilter('all'); page.state.selected = 'old'; const html = (await component('src/client/inbox/InboxPage.jsx', 'InboxPage'))({ inbox: page, goTab() {} }); assert.match(html, /未读取/); assert.doesNotMatch(html, /系统/);
+  await page.select('old'); assert.deepEqual(sent('conversations/generate').map(item => [item.conversationId, item.auto]), [['old', true]]);
+});
+
 test('a withdrawn position offers a reply, and an empty decision from before is drafted again', async () => {
   const { page } = harness(createInboxController, () => ({ records: [record('gone', { jobWithdrawn: 'c' }), record('old')], drafts: [draft('old', 'decision', { text: '', required: ['到岗'] })] }));
   await page.load(); assert.deepEqual(page.state.records.map(page.statusOf), ['withdrawn', 'pending']);

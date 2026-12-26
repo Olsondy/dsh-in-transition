@@ -1,6 +1,6 @@
 {
   "name": "dsh-in-transition",
-  "version": "0.16.1",
+  "version": "0.16.2",
   "private": true,
   "type": "module",
   "description": "DSH 求职工作台插件：在 DeepSeek Harness 中串联简历、岗位、沟通起草与面试复盘。",

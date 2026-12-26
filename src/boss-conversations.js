@@ -12,7 +12,7 @@ import { startTrace } from './reply-trace.js';
 import { chosenModel, modelCatalog, modelChoiceSchema, workbenchModel } from './workbench-model.js';
 import { FACT_LENGTH, factsFor } from './personal-materials.js';
 import { snapshotPrinciples } from './workbench-principles.js';
-import { draftFits } from './conversation-status.js';
+import { draftFits, senderUnknown } from './conversation-status.js';
 import { forBoss, scheduleDue } from './plan-schedule.js';
 
 const id=z.string().uuid(),revision=z.number().int().positive();
@@ -204,7 +204,7 @@ export async function openBossConversations(facility,profile,boss,materials,plan
       const candidates=plan?rules.actionScope==='collect'?[]:store.list().records.filter(record=>answerable(record,input)):target?store.list().records.filter(record=>record.accountRecordId===input.accountRecordId&&record.environment===input.environment&&!['unknown','sending','generating'].includes(latestDraft(record.id)?.state)&&(record.jobUrl?record.jobUrl===target.url:record.descriptor.name===target.recruiter?.name&&sameCompany(record.descriptor.company,target.company))):batch?store.list().records.filter(record=>{
         if(record.accountRecordId!==input.accountRecordId||record.environment!==input.environment||record.ended)return false;
         const previous=latestDraft(record.id),last=record.thread?.messages.at(-1)?.text||'';
-        if(['unknown','sending','generating'].includes(previous?.state)||record.previewOutgoing||!record.thread&&isNotice(record.preview))return false;
+        if(['unknown','sending','generating'].includes(previous?.state)||record.previewOutgoing||!record.thread&&(isNotice(record.preview)||senderUnknown(record)))return false;
         if(previous?.basis.listedAt&&['prepared','decision'].includes(previous.state))return false;
         const contextual=previous&&(previous.state==='success'?record.thread?.messages.at(-1)?.direction==='incoming'&&digest(record.thread.messages.filter(item=>item.direction==='incoming').at(-1))!==digest(previous.basis.messages.filter(item=>item.direction==='incoming').at(-1)):previous.contextDigest!==record.contextDigest);
         const changed=record.previewChanged||contextual||!record.messageAt&&!isNotice(record.preview)&&record.preview&&last&&!record.preview.startsWith(last)&&!last.startsWith(record.preview);

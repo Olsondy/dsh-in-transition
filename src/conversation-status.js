@@ -13,6 +13,9 @@ export function findDraft(drafts, record) {
 
 export const lastIncoming = messages => messages?.filter(item => item.direction === 'incoming').at(-1);
 
+/** Saved before the list told who wrote its last line, and neither listed nor opened since: it may well be the owner's own. */
+export const senderUnknown = record => !record.thread && record.previewOutgoing === undefined && !record.previewChanged;
+
 /** An unknown or running send outranks everything: it must stay visible until it is settled. */
 export function conversationStatus(record, draft) {
   const last = lastSpoken(record.thread?.messages), text = record.thread?.messages.at(-1)?.text || '', notice = isNotice(record.preview), listed = !!draft?.basis?.listedAt;
@@ -25,6 +28,7 @@ export function conversationStatus(record, draft) {
   if (!listed) {
     if (newPreview) return 'pending';
     if (notice && !last && !draft) return 'waiting';
+    if (senderUnknown(record) && !draft) return 'unread';
     // The owner may have answered on BOSS itself.
     if (record.previewOutgoing && last?.direction !== 'outgoing') return 'waiting';
     if (last?.direction === 'outgoing' && !['decision', 'success'].includes(draft?.state)) return 'waiting';
