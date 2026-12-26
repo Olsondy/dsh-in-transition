@@ -19,7 +19,7 @@ function Head({ jobs, view, onSettings }) {
   const s = jobs.application, { intent, account, unread } = view, controlled = s.environment === 'controlled';
   return <PageHead title="岗位与投递" meta={<>
     <Button variant="link" title="在平台与规则中更改" onClick={onSettings}>{intent ? [intent.role, intent.city, intent.salary].filter(Boolean).join(' · ') : '选择求职意向'}</Button>
-    {controlled ? <Tag tone="warning">合成环境</Tag> : !account?.identityConfirmedAt && <Tag tone="warning">身份待本人核对</Tag>}
+    {!controlled && !account?.identityConfirmedAt && <Tag tone="warning">身份待本人核对</Tag>}
   </>}>
     <Progress jobs={jobs} />
     <IconButton icon="refresh" label="刷新记录" onClick={jobs.refresh} />
@@ -62,14 +62,6 @@ function BatchApply({ jobs, view, onImport }) {
   </div></Disclosure>;
 }
 
-function TestEnvironment({ jobs }) {
-  const s = jobs.application;
-  return <Disclosure summary="测试环境" reveal={s.environment === 'controlled'}><div className="surface surface-pad row-wrap">
-    <Field label="数据环境"><Select aria-label="数据环境" value={s.environment} onChange={jobs.setEnvironment} options={[['live', '真实 BOSS'], ['controlled', '受控合成页面']]} /></Field>
-    <Field label="受控故障"><Select aria-label="受控故障" value={s.mode} onChange={jobs.setMode} options={FAULTS} /></Field>
-  </div></Disclosure>;
-}
-
 export function JobsPage({ workbench }) {
   const { jobs, inbox, goTab, openConversation, importForJobs } = workbench, view = jobs.sync(), file = useRef(null);
   const pickFile = () => file.current.click(), openAccounts = () => goTab('settings', 'accounts');
@@ -81,7 +73,10 @@ export function JobsPage({ workbench }) {
       <JobList jobs={jobs} view={view} />
       <JobDetail jobs={jobs} view={view} inbox={inbox} onImport={pickFile} onConversation={openConversation} onAccount={openAccounts} />
     </div>
-    <div className="page-extra"><BatchApply jobs={jobs} view={view} onImport={pickFile} /><TestEnvironment jobs={jobs} /></div>
+    <div className="page-extra">
+      <BatchApply jobs={jobs} view={view} onImport={pickFile} />
+      {jobs.application.environment === 'controlled' && <Field label="受控故障"><Select aria-label="受控故障" value={jobs.application.mode} onChange={jobs.setMode} options={FAULTS} /></Field>}
+    </div>
     <FilePicker ref={file} accept=".pdf,.doc,.docx" onPick={importForJobs} />
   </>;
 }

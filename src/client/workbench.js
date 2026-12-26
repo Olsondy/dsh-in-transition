@@ -20,7 +20,7 @@ const SECTION_OF = { 'sec-accounts': 'accounts', 'sec-resumes': 'materials', 'se
  * @param publish - re-renders the shell and returns once the DOM is updated.
  */
 export function mountWorkbench(root, ctx, publish) {
-  const requests = new Set(), view = { tab: 'today', section: 'accounts', toast: null };
+  const requests = new Set(), view = { tab: 'today', section: 'accounts', toast: null, testing: false };
   let disposed = false;
   const render = () => { if (!disposed) publish(); };
 
@@ -47,7 +47,7 @@ export function mountWorkbench(root, ctx, publish) {
   function goTab(tab, section) {
     Object.assign(view, { tab, toast: null }, section && { section }); render();
     const scroll = root.querySelector('#main-scroll'); if (scroll) scroll.scrollTop = 0;
-    if (tab === 'inbox') inbox.autoSync(SYNC_ON_OPEN); else inbox.leave();
+    if (tab === 'inbox') inbox.autoSync(SYNC_ON_OPEN);
   }
 
   const base = { callHost, render, loadToday: () => today.load() };
@@ -66,6 +66,17 @@ export function mountWorkbench(root, ctx, publish) {
     revealConfirmation() { scrollTo(root.querySelector('#application-confirm')); },
   });
 
+  /** An operation in progress belongs to the data it started with. */
+  const isBusy = () => !!(jobs.isWorking() || inbox.state.busy || inbox.state.drafting || online.state.busy || tasks.state.running);
+  /** The only switch between the real account and synthetic test data. It moves every page together and is not saved. */
+  function setTesting(testing) {
+    if (testing === view.testing) return;
+    if (isBusy()) { view.toast = { text: '当前操作完成后再切换。', tone: 'info' }; return render(); }
+    Object.assign(view, { testing, toast: null });
+    for (const page of [today, jobs, inbox, online]) page.setEnvironment(testing ? 'controlled' : 'live');
+    if (view.tab === 'inbox') inbox.autoSync(SYNC_ON_OPEN);
+  }
+
   function load() {
     for (const page of [interviews, plans, tasks, materials, accounts, today, jobs, inbox, online]) page.load();
     materials.loadResumes();
@@ -77,15 +88,15 @@ export function mountWorkbench(root, ctx, publish) {
   const timer = setInterval(() => inbox.autoSync(SYNC_EVERY - 10_000), SYNC_EVERY);
 
   return {
-    view, today, accounts, materials, plans, tasks, interviews, inbox, online, jobs, goTab,
+    view, today, accounts, materials, plans, tasks, interviews, inbox, online, jobs, goTab, isBusy, setTesting,
     closeToast() { view.toast = null; render(); },
     async importForJobs(file) { const record = await materials.importFile(file); if (record) { jobs.adoptResume(record); render(); } },
-    openConversation(record) { inbox.reveal(record.id, record.environment); goTab('inbox'); showRow(record.id); },
+    openConversation(record) { inbox.select(record.id); goTab('inbox'); showRow(record.id); },
     /** Open the original record behind a Today item. */
     openItem(item) {
-      if (item.onlineId) online.openTask(item.onlineId, item.environment);
-      if (item.runId) jobs.openRun(item.runId, item.environment);
-      if (item.conversationId) inbox.reveal(item.conversationId, item.environment);
+      if (item.onlineId) online.selectTask(item.onlineId);
+      if (item.runId) jobs.openRun(item.runId);
+      if (item.conversationId) inbox.select(item.conversationId);
       if (item.materialId) materials.selectLatest(item.materialId);
       if (item.tab === 'tasks') tasks.edit({ focus: item.anchor });
       goTab(item.tab, SECTION_OF[item.anchor]);

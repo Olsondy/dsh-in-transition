@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { Banner, Button, Disclosure, Empty, Field, GlideList, IconButton, PageHead, SegmentedFilter, Select, Tag, Toast } from '../ui/index.jsx';
+import { Banner, Button, Empty, Field, GlideList, IconButton, PageHead, SegmentedFilter, Select, Tag, Toast } from '../ui/index.jsx';
 import { isTodo, messageLabel, shownMessages, statusTag } from './model.js';
 import { Bubble, Composer, Reply } from './Reply.jsx';
 
@@ -48,7 +48,7 @@ function List({ inbox }) {
 export function InboxPage({ workbench: { inbox, goTab } }) {
   const { state } = inbox, controlled = state.environment === 'controlled', record = inbox.current(), waiting = inbox.draftable(), batch = state.drafting && !state.drafting.id;
   return <>
-    <PageHead title="沟通收件箱" meta={controlled ? <Tag tone="warning">合成环境</Tag> : (state.syncing || state.syncedAt) && <span className="muted">{state.syncing ? '正在读取…' : clock(state.syncedAt) + ' 已同步'}</span>}>
+    <PageHead title="沟通收件箱" meta={!controlled && (state.syncing || state.syncedAt) && <span className="muted">{state.syncing ? '正在读取…' : clock(state.syncedAt) + ' 已同步'}</span>}>
       <IconButton icon="refresh" label={controlled ? '读取测试消息' : '读取 BOSS 最新消息'} disabled={state.busy || state.syncing} onClick={inbox.refresh} />
       {batch ? <Button className="raised" onClick={() => inbox.cancel()}>停止起草</Button> : <Button className="raised" disabled={state.busy || !!state.drafting || !waiting} onClick={inbox.draftAll}>全部起草{waiting > 0 && ' ' + waiting}</Button>}
     </PageHead>
@@ -58,10 +58,7 @@ export function InboxPage({ workbench: { inbox, goTab } }) {
       <List inbox={inbox} />
       {record ? <Conversation key={record.id} inbox={inbox} record={record} goTab={goTab} /> : <section className="island-main chat-pane"><Empty title="选择一个对话" /></section>}
     </div>
-    <div className="page-extra"><Disclosure summary="测试环境" reveal={controlled}><div className="surface surface-pad row-wrap">
-      <Field label="数据环境"><Select aria-label="对话数据环境" disabled={state.busy || !!state.drafting} value={state.environment} onChange={inbox.setEnvironment} options={[['live', '真实账号'], ['controlled', '受控合成']]} /></Field>
-      {controlled && <Field label="受控情形"><Select aria-label="受控测试情形" disabled={state.busy} value={state.mode} onChange={inbox.setMode} options={SITUATIONS} /></Field>}
-    </div></Disclosure></div>
+    {controlled && <div className="page-extra"><Field label="受控情形"><Select aria-label="受控测试情形" disabled={state.busy} value={state.mode} onChange={inbox.setMode} options={SITUATIONS} /></Field></div>}
     {state.notice && <Toast label={state.notice.label} onAction={state.notice.action}>{state.notice.text}</Toast>}
   </>;
 }
