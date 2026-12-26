@@ -1,18 +1,18 @@
 import { controlledAccountId } from '../jobs/model.js';
 import { effortLabel } from '../plans/controller.js';
-import { conversationStatus, findDraft, hasDraft, isTodo, needsDraft } from './model.js';
+import { conversationStatus, findDraft, hasDraft, isTodo, needsDraft, openAsks } from './model.js';
 
 const POLL = 1500, FOLLOW = 500, NOTICE = 5000, ADVANCE = 900;
 
 /**
  * Conversations, talking to the drafting assistant, and sending. One conversation is drafted at a time;
- * the last one asked for meanwhile waits in `queued`. Text the owner types lives in `edits` and `says`,
+ * the last one asked for meanwhile waits in `queued`. Text the owner types lives in `edits` and `says`, the question it answers in `answers`,
  * so a background reload never replaces it.
  */
 export function createInboxController({ callHost, render, latestBoss, browserReady = () => false, loadToday, loadMaterials }) {
   const state = {
     loaded: false, busy: false, error: '', environment: 'live', records: [], drafts: [], generations: [], filter: 'todo', selected: null,
-    edits: new Map(), says: new Map(), basis: new Set(), drafting: null, queued: null, live: null, trace: null, model: null, models: null, notice: null, mode: 'none',
+    edits: new Map(), says: new Map(), answers: new Map(), versions: new Set(), declined: {}, basis: new Set(), drafting: null, queued: null, live: null, trace: null, model: null, models: null, notice: null, mode: 'none',
     syncedAt: null, syncing: false, paused: '',
   };
   let noticeTimer, reloading = null;
@@ -29,6 +29,12 @@ export function createInboxController({ callHost, render, latestBoss, browserRea
   const accountReady = record => record.environment !== 'live' || !!latestBoss()?.prerequisite?.ready;
   const visible = () => state.records.filter(record => record.environment === state.environment);
   const openClaims = draft => (draft.claims || []).filter(claim => draftText(draft).includes(claim));
+
+  /** Words that led to no draft go back into the composer, unless the owner typed something new meanwhile. */
+  function giveBack({ id, said, payload }) {
+    if (!said || state.says.get(id)?.trim()) return;
+    state.says.set(id, said); if (payload.question) state.answers.set(id, payload.question);
+  }
 
   /** A result that needs no answer. It leaves on its own and never moves the page. */
   function notify(text, label, action) {
@@ -84,6 +90,7 @@ export function createInboxController({ callHost, render, latestBoss, browserRea
       const value = await callHost('conversations/' + operation, payload);
       if (operation === 'collect' && state.environment === 'live') state.paused = '';
       if (['send', 'resolve'].includes(operation)) state.edits.delete(value.id);
+      if (operation === 'restore') { state.edits.delete(payload.id); state.versions.clear(); }
       await load(); await loadToday();
       return value;
     } catch (error) { state.error = error.message; return null; }
@@ -93,7 +100,7 @@ export function createInboxController({ callHost, render, latestBoss, browserRea
   /** @param task - { operation, id, payload, said } where `id` is the conversation, or null for a batch. */
   async function draft(task) {
     if (state.drafting) {
-      if (state.queued?.said && state.queued.id !== task.id) state.says.set(state.queued.id, state.queued.said);
+      if (state.queued && state.queued.id !== task.id) giveBack(state.queued);
       return change({ queued: task });
     }
     const runId = crypto.randomUUID(), environment = task.payload?.environment || findRecord(task.id)?.environment || state.environment;
@@ -110,7 +117,7 @@ export function createInboxController({ callHost, render, latestBoss, browserRea
     clearInterval(poll); await reloading; await load(); await loadToday();
     const queued = state.queued;
     Object.assign(state, { drafting: null, queued: null, live: null });
-    if (task.said && !done && !state.says.get(task.id)) state.says.set(task.id, task.said);
+    if (!done) giveBack(task);
     // A failed draft explains itself in its conversation.
     const record = task.id && findRecord(task.id);
     change({ error: record && !task.said && statusOf(record) === 'failed' ? '' : reason });
@@ -200,20 +207,32 @@ export function createInboxController({ callHost, render, latestBoss, browserRea
     syncJob: job => state.drafting ? undefined : draft({ operation: 'syncDrafts', id: null, payload: { environment: job.environment, jobId: job.id } }),
     /** Stops the run shown for this conversation; one that only waits is taken back. */
     cancel(id = null) {
-      if (id && state.queued?.id === id) { if (state.queued.said) state.says.set(id, state.queued.said); return change({ queued: null }); }
+      if (id && state.queued?.id === id) { giveBack(state.queued); return change({ queued: null }); }
       if (state.drafting) callHost('conversations/cancelDrafting', { id: state.drafting.runId }).catch(error => change({ error: error.message }));
     },
 
     sayOf: id => state.says.get(id) || '',
     editSay(id, text) { state.says.set(id, text); },
     /** Talk to the assistant about one draft. It never reaches the recruiter. */
-    say(id, text) {
+    say(id, text, question = null) {
       const said = text.trim(), previous = draftOf(id); if (!said || !previous || working(id)) return;
       if (state.says.get(id)?.trim() === said) state.says.delete(id);
+      if (question) state.answers.delete(id);
       const shown = draftText(previous);
-      return draft({ operation: 'say', id, said, payload: { text: said, ...(shown !== previous.text ? { draftText: shown } : {}) } });
+      return draft({ operation: 'say', id, said, payload: { text: said, ...(question ? { question } : {}), ...(shown !== previous.text ? { draftText: shown } : {}) } });
     },
     remember: (conversationId, turnId) => operate('remember', { conversationId, turnId }).then(value => value && loadMaterials()),
+
+    asksOf: record => openAsks(draftOf(record.id), state.declined?.[record.environment]).filter(ask => ask.question !== state.answers.get(record.id)),
+    answerOf: id => state.answers.get(id) || '',
+    /** The next words to the assistant answer this question; null takes that back. */
+    answer(id, question) { if (question) state.answers.set(id, question); else state.answers.delete(id); render(); },
+    /** Not asked again anywhere; it is not saved as a fact about the owner. */
+    async decline(conversationId, question) {
+      if (await operate('decline', { conversationId, question, declined: true })) notify('以后不再问这个', '撤销', () => { clearTimeout(noticeTimer); change({ notice: null }); operate('decline', { conversationId, question, declined: false }); });
+    },
+    toggleVersion(id) { if (!state.versions.delete(id)) state.versions.add(id); render(); },
+    restore(id, from) { const draft = draftOf(id); if (draft && !working(id)) return operate('restore', { id: draft.id, expectedRevision: draft.revision, from, text: draftText(draft) }); },
 
     editDraft(draftId, text) { state.edits.set(draftId, text); },
     /** The owner vouches for one flagged sentence, or takes it out. */

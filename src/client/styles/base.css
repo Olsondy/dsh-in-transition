@@ -11,6 +11,7 @@
   --jw-selected-bg: color-mix(in srgb, var(--dsw-alias-brand-primary) 7%, var(--dsw-alias-bg-layer-1));
   --jw-side-bg: color-mix(in srgb, var(--dsw-alias-label-primary) 3.3%, var(--dsw-alias-bg-layer-1));
   --jw-mine-bg: var(--dsw-alias-button-primary-dimmed);
+  --jw-told-bg: color-mix(in srgb, var(--dsw-alias-state-business-primary) 12%, var(--dsw-alias-bg-layer-1));
   --jw-row-hover: color-mix(in srgb, var(--dsw-alias-interactive-bg-hover) 60%, transparent);
   --jw-row-selected: color-mix(in srgb, var(--dsw-alias-interactive-bg-active) 75%, transparent);
   --jw-border-divider: color-mix(in srgb, var(--dsw-alias-label-primary) 9%, var(--dsw-alias-bg-layer-1));

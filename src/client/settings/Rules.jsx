@@ -1,7 +1,7 @@
 import { LimitFields } from '../plans/PlansPage.jsx';
 import { Button, Disclosure, Empty, Field, Hint, Input, Panel, Select, TextArea } from '../ui/index.jsx';
 
-const SCENES = [['screening', '岗位筛选与解读'], ['opening', '首次沟通开场白'], ['reply', '收件箱多轮回复'], ['review', '面试复盘分析'], ['resume', '在线简历映射与同步辅助']];
+const SCENES = [['screening', '岗位筛选与解读'], ['opening', '首次沟通开场白'], ['reply', '收件箱多轮回复'], ['review', '面试复盘分析']];
 
 function Greeting({ plans, item, index }) {
   return <li className="stack-sm greeting">

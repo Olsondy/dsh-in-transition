@@ -70,9 +70,9 @@ test('words to the assistant go only to the assistant, with the wording on scree
 
 test('a run is followed above the draft while it writes, then folds into one line that opens on request', async () => {
   let release, prepared = false;
-  const steps = [{ kind: 'read', ms: 2000, done: true, text: '' }, { kind: 'think', ms: 65000, done: false, text: '对方在问**经历**' }];
+  const steps = [{ kind: 'read', ms: 2000, done: true, text: '' }, { kind: 'plan', ms: 1000, done: true, text: '先回答经历' }, { kind: 'think', ms: 65000, done: false, text: '对方在问**经历**' }];
   const { page, sent } = harness(createInboxController, endpoint => ({
-    'conversations/list': () => ({ records: [record('a', prepared ? { trace: { draftId: 'draft-a', ms: 14200, at: '2026-12-26T01:32:00.000Z', plan: '先回答经历' } } : {})], drafts: prepared ? [draft('a', 'prepared')] : [] }),
+    'conversations/list': () => ({ records: [record('a', prepared ? { trace: { draftId: 'draft-a', ms: 14200, at: '2026-12-26T01:32:00.000Z' } } : {})], drafts: prepared ? [draft('a', 'prepared')] : [] }),
     'conversations/generate': () => new Promise(resolve => { release = () => { prepared = true; resolve({ state: 'finished', rows: [] }); }; }),
     'conversations/progress': () => ({ run: { conversationId: 'a', ms: 67000, steps } }),
     'conversations/trace': () => ({ trace: { conversationId: 'a', draftId: 'draft-a', steps: steps.map(step => ({ ...step, done: true })) } }),
@@ -80,8 +80,22 @@ test('a run is followed above the draft while it writes, then folds into one lin
   const render = await component('src/client/inbox/InboxPage.jsx', 'InboxPage');
   await page.load(); const run = page.select('a'); while (!release || !page.state.live) await new Promise(setImmediate);
   const running = render({ inbox: page }); assert.match(running, /读取对话<\/span><span class="num">2 秒/); assert.match(running, /正在思考<\/span><span class="num">1 分 5 秒/); assert.match(running, /对方在问经历/); assert.match(running, /skeleton/);
-  release(); await run; const done = render({ inbox: page }); assert.match(done, /思考过程/); assert.match(done, /用时 14 秒/); assert.match(done, /先回答经历/); assert.doesNotMatch(done, /对方在问经历|skeleton/);
+  release(); await run; const done = render({ inbox: page }); assert.match(done, /思考过程/); assert.match(done, /用时 14 秒/); assert.doesNotMatch(done, /先回答经历|对方在问经历|skeleton/);
   await page.toggleTrace('a'); assert.match(render({ inbox: page }), /对方在问经历/); await page.toggleTrace('a'); assert.doesNotMatch(render({ inbox: page }), /对方在问经历/); assert.equal(sent('conversations/trace').length, 1);
+});
+
+test('the draft is a card between what the owner told the assistant and what the assistant asks', async () => {
+  const ask = (question, quote, blocking = false) => ({ question, quote, blocking }), at = minute => `2026-12-26T01:0${minute}:00.000Z`, basis = asks => ({ messages: [message('incoming', '你好，会合成工具甲吗')], asks });
+  const talk = [{ id: 't1', role: 'assistant', kind: 'asked', text: '做过车载吗？', at: at(2) }, { id: 't2', role: 'owner', kind: 'said', text: '换个说法', at: at(3) }].map(turn => ({ ...turn, contextDigest: 'c' }));
+  const drafts = [draft('a', 'prepared', { id: 'v2', text: '第二稿', at: at(4), basis: basis([ask('用过工具甲吗？', '合成工具甲'), ask('做过车载吗？', '车载优先'), ask('有证书吗？', '持证优先'), ask('哪天方便？', '', true)]) }), draft('a', 'prepared', { id: 'v1', text: '第一稿', at: at(1) })];
+  const { page, sent } = harness(createInboxController, endpoint => endpoint === 'conversations/list' ? { records: [record('a', { talk })], drafts, declined: { live: ['有证书吗？'], controlled: [] } } : { id: 'x', state: 'finished', rows: [] }, { latestBoss: () => ({ id: 'boss', prerequisite: { ready: true } }) });
+  const render = await component('src/client/inbox/InboxPage.jsx', 'InboxPage'); await page.load(); page.select('a'); let html = render({ inbox: page });
+  const order = ['第 1 版草稿', '换个说法</p>', '第二稿', '发送给合成联系人', '对方在等答复', '哪天方便？', '选答', '用过工具甲吗？', '对方提到「合成工具甲」', '做过车载吗？', '岗位要求提到「车载优先」'].map(text => html.indexOf(text));
+  assert.ok(order.every((index, position) => index > (order[position - 1] ?? -1)), order.join()); assert.doesNotMatch(html, /第一稿|有证书吗|第 2 版/);
+  page.toggleVersion('v1'); assert.match(render({ inbox: page }), /第一稿/); await page.restore('a', 'v1'); assert.deepEqual(sent('conversations/restore'), [{ id: 'v2', expectedRevision: 7, from: 'v1', text: '第二稿' }]);
+  page.answer('a', '做过车载吗？'); html = render({ inbox: page }); assert.match(html, /写下你的回答/); assert.doesNotMatch(html, /车载优先/);
+  await page.say('a', '做过一年', '做过车载吗？'); assert.deepEqual([sent('conversations/say')[0].text, sent('conversations/say')[0].question, page.answerOf('a')], ['做过一年', '做过车载吗？', '']);
+  await page.decline('a', '用过工具甲吗？'); assert.deepEqual(sent('conversations/decline'), [{ conversationId: 'a', question: '用过工具甲吗？', declined: true }]);
 });
 
 test('the composer names the model in use and keeps an effort only where the new model has it', async () => {

@@ -116,7 +116,7 @@ test('the owner can follow a run step by step, and its reasoning stays with the 
   assert.equal(seen.conversationId,conversationId);assert.equal(seen.steps.at(-1).text,'第2次思考');assert.equal(seen.steps.at(-1).done,false);assert.equal(s.store.progress().run,null);
   const {trace}=s.store.trace({conversationId}),draft=s.store.list().drafts.find(item=>item.conversationId===conversationId);
   assert.deepEqual(trace.steps.map(step=>[step.kind,step.text,step.unsupported,step.done]),[['read','',undefined,true],['job','',undefined,true],['think','第1次思考',undefined,true],['plan','思路1',undefined,true],['write','',undefined,true],['think','第2次思考',1,true],['plan','思路2',undefined,true],['write','',undefined,true]]);
-  assert.equal(trace.draftId,draft.id);assert.deepEqual(Object.keys(s.record(0).trace).sort(),['at','draftId','ms','plan']);assert.equal(s.record(0).trace.plan,'思路2');
+  assert.equal(trace.draftId,draft.id);assert.deepEqual(Object.keys(s.record(0).trace).sort(),['at','draftId','ms']);
   await s.store.say({id:randomUUID(),conversationId,text:'短一点'});const after=s.store.trace({conversationId}).trace;
   assert.deepEqual(after.steps.map(step=>step.kind),['think','plan','write']);assert.notEqual(after.draftId,draft.id);
 });
