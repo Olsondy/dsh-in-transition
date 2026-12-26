@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { Button, Icon, Select, TextArea, useDraftText } from '../ui/index.jsx';
-import { duration, hasDraft, isDone, lastIncoming, stepLabel } from './model.js';
+import { Button, Icon, IconButton, Select, TextArea, useDraftText } from '../ui/index.jsx';
+import { duration, hasDraft, isDone, lastIncoming, replyLog, stepLabel } from './model.js';
 
 const SEND_NOTE = '发出后无法撤回', SHORTCUTS = ['短一点', '换个说法'];
 
@@ -8,12 +8,30 @@ export function Bubble({ mine, by, children }) {
   return <div className={'bubble' + (mine ? ' mine' : '')}><span className="muted">{by}</span><p>{children}</p></div>;
 }
 
-/** What the owner and the assistant said about this reply; visibly not part of the conversation with the recruiter. */
+/** One line that opens to what it names. */
+function Fold({ open, onToggle, label, meta, children }) {
+  return <div className="fold">
+    <button type="button" className="fold-head" aria-expanded={open} onClick={onToggle}><span>{label}</span>{meta && <span className="num">{meta}</span>}<Icon name="chevron" size={14} /></button>
+    {open && <div className="fold-body">{children}</div>}
+  </div>;
+}
+
+function Version({ inbox, record, item }) {
+  const { state } = inbox;
+  return <Fold open={state.versions.has(item.id)} onToggle={() => inbox.toggleVersion(item.id)} label={`第 ${item.number} 版草稿`}>
+    <p>{item.text}</p><Button size="sm" disabled={state.busy || !!inbox.working(record.id)} onClick={() => inbox.restore(record.id, item.id)}>用回这一版</Button>
+  </Fold>;
+}
+
+/** What the owner said to the assistant: a bubble in its own colour, never the one of a message to the recruiter. */
+function Said({ text, question, children }) {
+  return <div className="said"><p><span className="sr-only">我对助手说：</span>{question && <span className="muted">{question}</span>}{text}</p>{children}</div>;
+}
+
 function Turns({ inbox, record, turns }) {
-  return turns.map(turn => turn.role === 'assistant' ? <p key={turn.id} className="told"><span className="sr-only">助手：</span>{turn.text}</p> : <div key={turn.id} className="said">
-    <p><span className="sr-only">我对助手说：</span>{turn.text}</p>
-    {turn.remember && <Button variant="link" disabled={!!turn.remembered || inbox.state.busy} onClick={() => inbox.remember(record.id, turn.id)}>{turn.remembered ? '已记住' : '记住，以后直接用'}</Button>}
-  </div>);
+  return turns.map(turn => turn.kind === 'version' ? <Version key={turn.id} inbox={inbox} record={record} item={turn} />
+    : turn.role === 'assistant' ? <p key={turn.id} className="told"><span className="sr-only">助手：</span>{turn.text}</p>
+      : <Said key={turn.id} text={turn.text} question={turn.question}>{turn.remember && <Button variant="link" disabled={!!turn.remembered || inbox.state.busy} onClick={() => inbox.remember(record.id, turn.id)}>{turn.remembered ? '已记住' : '记住，以后直接用'}</Button>}</Said>);
 }
 
 /** Reasoning as it arrives. It keeps its newest line in view unless the owner scrolls back. */
@@ -35,10 +53,20 @@ function Steps({ steps, live = false }) {
 function Process({ inbox, record, draft }) {
   const { trace } = record, open = inbox.state.trace?.conversationId === record.id && inbox.state.trace.draftId === draft.id;
   if (trace?.draftId !== draft.id) return null;
-  return <div className="process">
-    <button type="button" className="process-head" aria-expanded={open} onClick={() => inbox.toggleTrace(record.id)}><span>思考过程</span><span className="num">用时 {duration(trace.ms)} · {new Date(trace.at).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}</span><Icon name="chevron" size={14} /></button>
-    {open ? <Steps steps={inbox.state.trace.steps} /> : trace.plan && <p>{trace.plan}</p>}
-  </div>;
+  return <Fold open={open} onToggle={() => inbox.toggleTrace(record.id)} label="思考过程" meta={`用时 ${duration(trace.ms)} · ${new Date(trace.at).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}`}>{open && <Steps steps={inbox.state.trace.steps} />}</Fold>;
+}
+
+/** What the assistant wants to know from the owner; the draft can be sent without it. */
+function Asks({ inbox, record }) {
+  const asks = inbox.asksOf(record), { busy } = inbox.state;
+  return [[true, '助手想问你 · 对方在等答复'], [false, '助手想问你 · 选答']].map(([blocking, title]) => [title, asks.filter(ask => !!ask.blocking === blocking)]).filter(([, group]) => group.length).map(([title, group]) => <section key={title} className="asks">
+    <h4>{title}</h4>
+    <ul>{group.map(ask => <li key={ask.question}>
+      <div><p>{ask.question}</p>{ask.from && <span className="muted">{ask.from}「{ask.quote}」</span>}</div>
+      {!ask.blocking && <Button variant="ghost" disabled={busy} aria-label={'没有：' + ask.question} onClick={() => inbox.decline(record.id, ask.question)}>没有</Button>}
+      <Button className="raised" aria-label={'回答：' + ask.question} onClick={() => inbox.answer(record.id, ask.question)}>回答</Button>
+    </li>)}</ul>
+  </section>);
 }
 
 function Basis({ record, draft, onMaterials }) {
@@ -58,9 +86,9 @@ function Draft({ inbox, record, draft, onAccount, onMaterials }) {
     {claims.map(claim => <div key={claim} className="reply-claim" role="group" aria-label="需要核对的内容"><p>「{claim}」资料里没有写</p><div className="row-wrap"><Button size="sm" disabled={busy} onClick={() => inbox.resolve(record.id, claim, true)}>属实，保留</Button><Button size="sm" disabled={busy} onClick={() => inbox.resolve(record.id, claim, false)}>去掉</Button></div></div>)}
     {draft.basis.jobUnread && <p className="sub">岗位页没有加载出来，草稿未参考岗位描述</p>}
     <div className="reply-actions">
-      {!ready && <Button variant="link" onClick={onAccount}>核对账号与意向后发送</Button>}
-      <Button variant="ghost" aria-expanded={open} onClick={() => inbox.toggleBasis(record.id)}>依据</Button>
       <Button variant="ghost" disabled={busy} onClick={() => inbox.skip(record.id, true)}>不回复</Button>
+      <Button variant="ghost" aria-expanded={open} onClick={() => inbox.toggleBasis(record.id)}>依据</Button>
+      {!ready && <Button variant="link" onClick={onAccount}>核对账号与意向后发送</Button>}
       <Button variant="primary" title={SEND_NOTE} aria-description={SEND_NOTE} disabled={busy || !inbox.canSend(record)} onClick={() => inbox.send(record.id)}>发送给{name}</Button>
     </div>
     {open && <Basis record={record} draft={draft} onMaterials={onMaterials} />}
@@ -71,8 +99,8 @@ function Working({ inbox, record }) {
   const run = inbox.working(record.id), waiting = run && inbox.state.queued === run, { live } = inbox.state;
   const steps = live?.conversationId === record.id && live.steps.length ? live.steps : [{ kind: run?.said ? 'think' : 'read', ms: 0, text: '' }];
   return <>
-    {run?.said && <div className="said"><p>{run.said}</p></div>}
-    {!waiting && <div className="process"><Steps steps={steps} live /></div>}
+    {run?.said && <Said text={run.said} question={run.payload.question} />}
+    {!waiting && <div className="fold-body"><Steps steps={steps} live /></div>}
     <div className="reply-draft"><span className="sr-only" role="status">{waiting ? '等待上一条起草完成' : stepLabel(steps.at(-1))}</span><div className="reply-paper"><span className="muted">{waiting ? '等待上一条起草完成' : '回复草稿'}</span><div className="skeleton"><i /><i /></div></div></div>
   </>;
 }
@@ -101,16 +129,19 @@ function Outcome({ inbox, record, draft, status }) {
 
 /** The assistant's side of one conversation; shared by the inbox and the position detail. */
 export function Reply({ inbox, record, onAccount, onMaterials }) {
-  const status = inbox.statusOf(record), draft = inbox.draftOf(record.id), talk = record.talk || [];
-  const live = status !== 'waiting' && !isDone(status), current = talk.filter(turn => live && turn.contextDigest === record.contextDigest), earlier = talk.filter(turn => !current.includes(turn));
+  const status = inbox.statusOf(record), draft = inbox.draftOf(record.id), writing = status === 'generating';
+  // The assistant's questions stand under the draft while they are open; the log shows them only with their answer.
+  const talk = (record.talk || []).filter(turn => turn.kind !== 'asked'), live = status !== 'waiting' && !isDone(status);
+  const turns = talk.filter(turn => live && turn.contextDigest === record.contextDigest), earlier = talk.filter(turn => !turns.includes(turn));
+  const current = live ? replyLog(turns, inbox.state.drafts.filter(item => item.conversationId === record.id), record.contextDigest, !writing && draft ? draft.text : null) : [];
   // The run answers the owner's last words, so it stands before what the assistant said in return.
-  const answered = status === 'generating' ? current.length : current.findLastIndex(turn => turn.role === 'owner') + 1;
+  const answered = writing ? current.length : current.findLastIndex(turn => turn.role !== 'assistant') + 1;
   return <>
     {earlier.length > 0 && <details className="reply-earlier"><summary>起草过程</summary><Turns inbox={inbox} record={record} turns={earlier} /></details>}
     <Turns inbox={inbox} record={record} turns={current.slice(0, answered)} />
-    {draft && live && status !== 'generating' && status !== 'pending' && <Process inbox={inbox} record={record} draft={draft} />}
+    {draft && live && !writing && status !== 'pending' && <Process inbox={inbox} record={record} draft={draft} />}
     <Turns inbox={inbox} record={record} turns={current.slice(answered)} />
-    {status === 'generating' ? <Working inbox={inbox} record={record} /> : hasDraft(status) ? <Draft key={draft.id} inbox={inbox} record={record} draft={draft} onAccount={onAccount} onMaterials={onMaterials} /> : <Outcome inbox={inbox} record={record} draft={draft} status={status} />}
+    {writing ? <Working inbox={inbox} record={record} /> : hasDraft(status) ? <><Draft key={draft.id} inbox={inbox} record={record} draft={draft} onAccount={onAccount} onMaterials={onMaterials} /><Asks inbox={inbox} record={record} /></> : <Outcome inbox={inbox} record={record} draft={draft} status={status} />}
   </>;
 }
 
@@ -126,12 +157,14 @@ function ModelPicker({ inbox }) {
 
 /** Speaks to the assistant only; sending to the recruiter happens under the draft. */
 export function Composer({ inbox, record }) {
-  const status = inbox.statusOf(record), running = status === 'generating', failed = status === 'failed', input = useRef(null);
+  const status = inbox.statusOf(record), running = status === 'generating', failed = status === 'failed', question = inbox.answerOf(record.id), input = useRef(null);
   const text = useDraftText(() => inbox.sayOf(record.id), value => inbox.editSay(record.id, value)), empty = !text.value.trim();
+  useEffect(() => { if (question) input.current?.focus(); }, [question]);
   if (!running && !failed && !hasDraft(status)) return null;
-  const submit = () => { inbox.say(record.id, text.value); input.current?.focus(); };
+  const submit = () => { inbox.say(record.id, text.value, question || null); input.current?.focus(); };
   return <form className="composer" onSubmit={event => { event.preventDefault(); submit(); }} onPointerDown={event => { if (!event.target.closest('button, textarea')) { event.preventDefault(); input.current.focus(); } }}>
-    <TextArea ref={input} className="bare" rows={1} maxLength={2000} aria-label="告诉助手（不会发给对方）" placeholder={status === 'ask' && inbox.draftOf(record.id).required.length ? '回答助手，或告诉它怎么改' : failed ? '告诉助手怎么写' : '告诉助手怎么改'} {...text}
+    {question && <div className="composer-question"><span>{question}</span><IconButton icon="close" label="不回答这个问题" onClick={() => inbox.answer(record.id, null)} /></div>}
+    <TextArea ref={input} className="bare" rows={1} maxLength={2000} aria-label="告诉助手（不会发给对方）" placeholder={question ? '写下你的回答' : failed ? '告诉助手怎么写' : '告诉助手怎么改'} {...text}
       onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); if (!running) submit(); } }} />
     <div className="composer-tools">
       {!failed && SHORTCUTS.map(label => <Button key={label} className="soft" disabled={running} onClick={() => inbox.say(record.id, label)}>{label}</Button>)}

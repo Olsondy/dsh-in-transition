@@ -40,6 +40,23 @@ const LABELS = {
 /** @returns [label, tone] of a list row. */
 export const statusTag = (status, draft) => status === 'failed' && draft?.basis.stopped ? ['未起草', 'neutral'] : LABELS[status] || [status, 'neutral'];
 
+const plain = text => text.replace(/\s+/g, '');
+/** What the assistant still wants to know, with where it comes from. Blocking questions were asked by the recruiter. */
+export function openAsks(draft, declined = []) {
+  const refused = new Set(declined.map(plain)), theirs = plain((draft.basis.messages || []).filter(item => item.direction === 'incoming').map(item => item.text).join('\n'));
+  return (draft.basis.asks || []).filter(ask => !refused.has(plain(ask.question))).map(ask => ({ ...ask, from: !ask.quote ? '' : theirs.includes(plain(ask.quote)) ? '对方提到' : '岗位要求提到' }));
+}
+
+/**
+ * This round as it went: every replaced version of the draft and what the owner said to change it, oldest first.
+ * A version taken back is a copy, so equal texts count once and the one on screen is left out.
+ */
+export function replyLog(turns, drafts, contextDigest, shown) {
+  const versions = [];
+  for (const draft of [...drafts].sort((a, b) => a.at.localeCompare(b.at))) if (draft.contextDigest === contextDigest && ['prepared', 'decision'].includes(draft.state) && draft.text && !versions.some(item => item.text === draft.text)) versions.push({ kind: 'version', id: draft.id, at: draft.at, text: draft.text, number: versions.length + 1 });
+  return [...versions.filter(item => item.text !== shown), ...turns].sort((a, b) => (a.at || '').localeCompare(b.at || ''));
+}
+
 /** One step of a drafting run, as it happens and afterwards. */
 export function stepLabel({ kind, unsupported, done }) {
   const [running, finished] = unsupported ? [`有 ${unsupported} 句查不到依据，正在改写`, `改写查不到依据的 ${unsupported} 句`]

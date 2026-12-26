@@ -8,7 +8,7 @@
 /* 颜色、圆角与阴影取自 DSH 0.2.1-rc.5 主题；正式界面直接引用 --dsw-* 变量 */
 :root{
   color-scheme:light;
-  --canvas:#f9f9f9;--surface:#fff;--inset:#f5f6f7;--mine:#ebeef2;--hover:#f3f4f6;--selected:#e6e8eb;--thumb:#fff;--send:#4176e6;--send-hover:#3568d4;--tag:#0f111512;--rail:#f9fafb;--side:#f7f8f9;--side-2:#eff0f2;
+  --canvas:#f9f9f9;--surface:#fff;--inset:#f5f6f7;--mine:#ebeef2;--told:#e8effd;--hover:#f3f4f6;--selected:#e6e8eb;--thumb:#fff;--send:#4176e6;--send-hover:#3568d4;--tag:#0f111512;--rail:#f9fafb;--side:#f7f8f9;--side-2:#eff0f2;
   --ink:#0f1115;--ink-2:#61666b;--edge:#0000001f;
   --brand:#3563c9;--fill:#0f1115;--fill-hover:#353638;--on-fill:#fff;
   --warn:#83560f;--warn-bg:#fef3e1;--ok:#19703c;--ok-bg:#e9f9ef;--info:#2f5fc4;--info-bg:#ecf1fc;
@@ -17,7 +17,7 @@
 }
 [data-theme=dark]{
   color-scheme:dark;
-  --canvas:#1a1a1c;--surface:#232324;--inset:#353638;--mine:#43454a;--hover:#2c2c2e;--selected:#47484c;--thumb:#47484c;--send:#4176e6;--send-hover:#5686fe;--tag:#ffffff1a;--rail:#1b1b1c;--side:#2c2c2e;--side-2:#363739;
+  --canvas:#1a1a1c;--surface:#232324;--inset:#353638;--mine:#43454a;--told:#2b3a57;--hover:#2c2c2e;--selected:#47484c;--thumb:#47484c;--send:#4176e6;--send-hover:#5686fe;--tag:#ffffff1a;--rail:#1b1b1c;--side:#2c2c2e;--side-2:#363739;
   --ink:#f9fafb;--ink-2:#cfd3d6;--edge:#ffffff29;
   --brand:#7aaaff;--fill:#f9fafb;--fill-hover:#ebeef2;--on-fill:#0f1115;
   --warn:#f9c976;--warn-bg:#41321a;--ok:#8de0ac;--ok-bg:#1f3a2a;--info:#a5c5ff;--info-bg:#2b3850;
@@ -99,7 +99,7 @@ main{flex:1;min-height:0;width:100%;max-width:1436px;margin:0 auto;padding:20px 
 .tag.warn{background:var(--warn-bg);color:var(--warn)}.tag.info{background:var(--info-bg);color:var(--info)}.tag.ok{background:var(--ok-bg);color:var(--ok)}
 
 .pane{display:flex;flex-direction:column;min-width:0;min-height:0}
-.scroll{flex:1;min-height:0;overflow:auto;padding:0 24px 32px;scrollbar-width:thin;scrollbar-color:var(--edge) transparent;mask-image:linear-gradient(#000 calc(100% - 28px),transparent)}
+.scroll{flex:1;min-height:0;overflow:auto;scrollbar-gutter:stable both-edges;padding:0 24px 32px;scrollbar-width:thin;scrollbar-color:var(--edge) transparent;mask-image:linear-gradient(#000 calc(100% - 28px),transparent)}
 .flow{display:flex;flex-direction:column;gap:16px;max-width:780px;min-height:100%;margin:0 auto}
 
 .talk-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:8px;padding:16px 0 12px;background:var(--surface)}
@@ -111,27 +111,63 @@ main{flex:1;min-height:0;width:100%;max-width:1436px;margin:0 auto;padding:20px 
 .msg p{padding:8px 14px;border-radius:14px;background:var(--inset);white-space:pre-wrap;overflow-wrap:anywhere}
 .msg.mine{align-self:flex-end}.msg.mine p{background:var(--mine)}
 .msg .muted{display:block;margin-bottom:2px}.msg.mine .muted{text-align:right}
-.said{align-self:flex-end;max-width:82%;padding:0 4px;color:var(--ink-2);text-align:right;overflow-wrap:anywhere}
-.told{max-width:68ch;padding:0 4px;overflow-wrap:anywhere}
-.remember{align-self:flex-end;margin-top:-14px;padding:0 4px!important}
-.draft{align-self:flex-end;width:min(100%,640px)}
-.draft-body{padding:10px 16px 12px;border-radius:16px;background:var(--mine)}
+/* 本人对助手说的话：蓝色气泡；发给对方的消息是灰色气泡 */
+.said{align-self:flex-end;display:flex;flex-direction:column;align-items:flex-end;gap:2px;max-width:82%}
+.said p{padding:8px 14px;border-radius:14px;background:var(--told);overflow-wrap:anywhere}
+.said p span{display:block;color:var(--ink-2);font-size:12px}
+.told{max-width:68ch;overflow-wrap:anywhere}
+.fold{color:var(--ink-2);font-size:13px}
+.fold-head{display:inline-flex;align-items:center;gap:8px;min-height:28px;margin-left:-8px;padding:2px 8px;border:0;border-radius:6px;background:none;font-size:13px}
+.fold-head:hover{background:var(--inset)}
+.fold-head svg,.steps svg{width:14px;height:14px}
+.fold-head svg{transform:rotate(-90deg);transition:transform 150ms ease-out}
+.fold-head[aria-expanded=true] svg{transform:none}
+.fold-body{padding:12px 16px;border-radius:12px;background:var(--inset);color:var(--ink);font-size:14px;overflow-wrap:anywhere}
+.fold-head+.fold-body{margin-top:4px}
+.fold-body .btn{margin-top:8px;background:var(--surface)}
+.fold-body .steps+p{margin-top:8px}
+.num{font-size:12px;font-variant-numeric:tabular-nums}
+.steps{display:grid;gap:4px;margin:0;padding:0;list-style:none}
+.steps li{color:var(--ink-2);font-size:13px;display:grid;grid-template-columns:14px auto minmax(0,1fr);align-items:center;gap:0 8px;line-height:22px}
+.steps .run{color:var(--ink)}
+.steps .run svg{animation:turn 1s linear infinite}
+@keyframes turn{to{transform:rotate(1turn)}}
+/* 草稿是待处理的文件，不是消息：整宽、白底、带阴影，操作都在卡片里 */
+.draft{border-radius:16px;background:var(--surface);box-shadow:var(--lift)}
+.fold+.draft,.fold-body+.draft{margin-top:-8px}
+.draft-body{display:block;padding:12px 16px 4px}
 .draft label,.draft .label{display:block;color:var(--ink-2);font-size:12px}
-.draft textarea{display:block;width:100%;min-height:26px;padding:2px 0 0;border:0;outline:0;background:none;resize:none;field-sizing:content;line-height:1.7}
-.draft-body:has(textarea:focus){box-shadow:0 0 0 1.5px var(--brand)}
+.draft textarea{display:block;width:100%;min-height:26px;padding:4px 0 0;border:0;outline:0;background:none;resize:none;field-sizing:content;line-height:1.7}
+.draft:has(textarea:focus){box-shadow:0 0 0 1.5px var(--brand),var(--lift)}
+.draft [role=status]+.skeleton{padding-bottom:16px}
+/* 助手想问本人的事 */
+.asks{font-size:13px}
+.asks h4{margin:0 0 4px;font-size:13px;font-weight:600}
+.asks ul{list-style:none}
+.asks li{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;padding:8px 8px 8px 16px;border-radius:12px;background:var(--inset)}
+.asks li+li{margin-top:4px}
+.asks li>div{flex:1 1 260px;min-width:0}
+.asks li p{font-size:14px}
+.asks .btn{background:var(--surface)}
+.asks .btn.quiet{background:none}
+.reply-to{display:flex;align-items:center;gap:4px;width:fit-content;max-width:100%;margin:0 0 6px -8px;padding:0 0 0 10px;border-radius:8px;background:var(--told);font-size:13px}
+.reply-to span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.reply-to .btn{min-height:28px;width:28px;padding:0}
+.reply-to svg{width:14px;height:14px}
 .skeleton{display:grid;gap:12px;padding:10px 0 6px}
-.skeleton i{height:12px;border-radius:999px;background:var(--surface);animation:breathe 900ms ease-in-out infinite alternate}
+.skeleton i{height:12px;border-radius:999px;background:var(--mine);animation:breathe 900ms ease-in-out infinite alternate}
 .skeleton i:last-child{width:62%}
 @keyframes breathe{to{opacity:.45}}
-.check{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin-top:8px;padding:8px 8px 8px 16px;border-radius:12px;background:var(--warn-bg);color:var(--warn);font-size:13px}
+.check{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin:8px 12px 0;padding:8px 8px 8px 16px;border-radius:12px;background:var(--warn-bg);color:var(--warn);font-size:13px}
 .check p{flex:1 1 220px}
 .check .btn{min-height:28px;background:var(--surface);color:var(--ink)}
-.draft-foot{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:8px}
+.draft-foot{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 12px 12px 4px}
+.draft-foot .primary{margin-left:auto}
 
 .quotes{list-style:none;font-size:13px}
 .quotes li+li{margin-top:12px}
 .quotes span{color:var(--ink-2);font-size:12px}
-.draft .quotes{margin-top:8px;padding:12px 16px;border-radius:12px;background:var(--inset)}
+.draft .quotes{margin:0 12px 12px;padding:12px 16px;border-radius:12px;background:var(--inset)}
 .notice{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:12px 12px 12px 16px;border-radius:16px;background:var(--inset)}
 .notice p{flex:1 1 260px}
 details{color:var(--ink-2);font-size:13px}
@@ -144,7 +180,9 @@ details p{padding:2px 0}
 textarea::placeholder{color:var(--ink-2);opacity:1}
 .tools{display:flex;align-items:center;gap:8px;margin:10px 0 0 -10px}
 .tools .btn{border-radius:999px}
-.tools .btn.icon{width:34px;min-height:34px;margin-left:auto;background:var(--send);color:#fff}
+.tools select{min-width:0;margin-left:auto;padding:4px 8px;border:0;border-radius:999px;background:none;color:var(--ink-2);font-size:13px;text-overflow:ellipsis}
+.tools select:hover{background:var(--inset)}
+.tools .btn.icon{flex:none;width:34px;min-height:34px;background:var(--send);color:#fff}
 .tools .btn.icon:hover{background:var(--send-hover)}
 .tools .btn.icon svg{stroke-width:2}
 .ask form:has(textarea:placeholder-shown) .go{background:var(--send);opacity:.4;cursor:default}
@@ -195,6 +233,15 @@ textarea::placeholder{color:var(--ink-2);opacity:1}
 // 交互原型：回复、来源与延时均为预设，不读取平台、不调用模型、不发送。
 const RESUME='BOSS 在线简历', JD='岗位描述';
 const seed=()=>[
+ {id:'bai',scene:'用快捷指令改过一次，助手有两个问题',name:'白女士',title:'招聘专员',company:'澄江智行',job:'AI 平台工程师',salary:'15-25K',time:'18:20',state:'ready',
+  thread:[['in','Hello，你好，看到你的简历，觉得蛮合适的，要聊一下吗？','18:20']],
+  turns:[['prev','您好，可以聊的。我近一年做过几个 AI Agent 平台，和岗位里提到的 Agent 功能比较接近。想了解一下，这个岗位目前主要做什么？'],['said','换个说法']],
+  plan:'对方只是打招呼，先答应聊，再带上一条和岗位最接近的经历，最后问清岗位偏平台还是偏应用。',
+  draft:'您好，可以聊。我近一年从 0 到 1 交付过几个 AI Agent 平台，岗位里的 Agent 功能验证正是我在做的。想先问下，这个岗位更偏平台接口，还是 Agent 应用落地？',
+  short:'您好，可以聊。这个岗位更偏平台接口，还是 Agent 应用落地？',alt:'您好，方便的。我这一年主要在做 AI Agent 平台，想先了解一下，你们现在是在搭平台，还是已经在做具体应用？',
+  asks:[{q:'你有车载项目经验吗？',src:'有车载项目经验者优先',use:a=>`您好，可以聊。车载方面，我${a}；近一年主要在做 AI Agent 平台。想先问下，这个岗位更偏平台接口，还是 Agent 应用落地？`},
+   {q:'你在 AI 安全或隐私保护方面有相关经验吗？',src:'关注 AI 安全与用户隐私保护',use:a=>`您好，可以聊。我近一年主要在做 AI Agent 平台，安全和隐私这块，我${a}。想先问下，这个岗位更偏平台接口，还是 Agent 应用落地？`}],
+  basis:[[RESUME,'近一年从 0 到 1 独立交付多个 AI Agent 平台'],[JD,'负责大模型与 Agent 功能的 DEMO 和验证']]},
  {id:'wu',scene:'点开新消息，自动起草',name:'吴先生',title:'技术经理',company:'青禾数智',job:'AI 应用开发工程师',salary:'25-35K',time:'18:02',state:'new',
   thread:[['in','你好，刚刚看了你的简历，觉得挺适合我们的岗位，不知道方不方便聊一聊？','18:02']],
   draft:'您好，方便的。看到岗位既做 Agent 产品，也负责内部工具落地，这两块我都做过一些。想先了解一下，目前团队更侧重哪一边？',
@@ -203,20 +250,20 @@ const seed=()=>[
   basis:[[RESUME,'负责内部 Agent 平台与工具接入'],[JD,'参与 AI Agent 产品研发，并推动内部工具落地']]},
  {id:'lin',scene:'需要本人回答时间',name:'林女士',title:'HRBP',company:'云阶软件',job:'全栈工程师',salary:'22-32K',time:'17:46',state:'ask',
   thread:[['in','你好，简历通过初筛了。','17:40'],['out','您好，谢谢告知，期待进一步交流。','17:43'],['in','那我们约个线上面试吧，这周什么时候方便？大概 45 分钟','17:46']],
-  tell:['对方想约这周的线上面试，约 45 分钟。你哪天方便？'],
+  asks:[{q:'这周哪天方便线上面试？大概 45 分钟',must:true}],
   draft:'您好，线上面试没问题。我确认一下这周的时间，稍后回复您。',
   answer:a=>`您好，线上面试没问题。我${a}方便，您看这个时间可以吗？`,
   short:a=>a?`您好，可以的，我${a}方便。`:'您好，没问题，时间我稍后回复您。',
   alt:a=>a?`您好，谢谢安排。${a}我都可以，麻烦您定个具体时间。`:'您好，谢谢安排，线上可以。我看一下这周的时间再跟您确认。',
-  hint:'回答助手，例如：周三下午两点以后',basis:[[JD,'支持线上面试']]},
+  basis:[[JD,'支持线上面试']]},
  {id:'zhou',scene:'自动起草，并向你提问',name:'周先生',title:'研发负责人',company:'衡石科技',job:'AI 测试平台开发',salary:'28-40K',time:'17:31',state:'new',
   thread:[['in','我们在做 AI 自动化测试平台，JD 里提到的 Playwright 你有实际用过吗？','17:31']],
-  tell:['对方问你有没有实际用过 Playwright，资料里没有写。用过的话做过什么？'],after:'ask',
+  asks:[{q:'你实际用过 Playwright 吗？用过的话做过什么？',must:true}],
   draft:'您好，看了岗位，我对 AI 自动化测试平台这个方向很感兴趣。平台目前主要覆盖哪些业务的测试场景？',
   answer:a=>`您好，Playwright ${a}。也想了解一下，平台目前主要覆盖哪些业务的测试场景？`,
   short:a=>a?`您好，Playwright ${a}。平台主要测哪些业务？`:'您好，对这个方向很感兴趣。平台主要测哪些业务？',
   alt:a=>a?`您好，${a}，用的就是 Playwright。你们平台现在更多是测 Web 还是客户端？`:'您好，这个方向正好是我想做的。你们平台现在更多是测 Web 还是客户端？',
-  remember:true,hint:'回答助手，例如：用过，给后台系统写过端到端测试',basis:[[JD,'熟悉 Playwright 等自动化测试框架']]},
+  remember:true,basis:[[JD,'熟悉 Playwright 等自动化测试框架']]},
  {id:'he',scene:'草稿里有一句没有来源',name:'何女士',title:'招聘专员',company:'山岚网络',job:'后端开发工程师',salary:'20-30K',time:'16:58',state:'ask',
   thread:[['in','您好，请问目前还在看机会吗？','16:58']],
   draft:'您好，还在看机会。我目前已经离职，可以随时沟通。方便介绍一下团队现在的主要业务吗？',claim:'我目前已经离职',
@@ -234,7 +281,7 @@ const seed=()=>[
   thread:[['in','我们这边主要做企业知识库，感兴趣吗？','13:05']],draft:'您好，感兴趣的。知识库目前是面向企业客户交付，还是内部使用？',short:'您好，感兴趣。是面向客户还是内部使用？',alt:'您好，这个方向我有兴趣。你们的知识库现在主要服务哪类企业？',basis:[[JD,'企业知识库产品研发']]},
  {id:'tan',scene:'等待对方回复',name:'谭先生',title:'技术总监',company:'星屿科技',job:'全栈开发',salary:'25-35K',time:'昨天',state:'waiting',
   thread:[['in','方便说下现在的技术栈吗？','昨天 15:20'],['out','您好，主要是 TypeScript、React 和 Node.js。','昨天 15:32']]},
-].map(c=>({turns:[],...c,turns:c.tell&&c.state!=='new'?c.tell.map(t=>['told',t]):[]}));
+].map(c=>({turns:[],asks:[],plan:'先回应对方的话，再问一个和岗位有关的问题。',...c,trace:{at:c.time,steps:[['读取对话',2.1],['查看岗位',1.4],['思考',2.3],['写草稿',1.2]]}}));
 
 const LABEL={ready:['有草稿','info'],ask:['等你回答','warn'],new:['新消息','info'],working:['正在起草',''],stopped:['未起草',''],stale:['有新消息','warn'],sending:['正在发送',''],unknown:['结果待核对','warn'],closed:['岗位已下架',''],failed:['起草失败','warn'],waiting:['等待对方',''],sent:['已发送','ok'],skipped:['不回复','']};
 const TODO=['unknown','ready','ask','stale','new','working','stopped','sending','failed','closed'];
@@ -271,11 +318,14 @@ function renderPane(scroll=true){
   const old=$('say')?.dataset.id===c.id?$('say').value:'';
   const live=['ready','ask'].includes(c.state), working=c.state==='working', done=['sent','waiting','skipped'].includes(c.state);
   const msgs=c.thread.map(([d,t,at])=>`<div class="msg ${d==='out'?'mine':''}"><span class="muted">${d==='out'?'我':esc(c.name)} · ${at}</span><p>${esc(t)}</p></div>`).join('');
-  const turns=c.turns.map(([k,t,x],i)=>k==='said'?`<p class="said"><span class="sr">我对助手说：</span>${esc(t)}</p>`+(x?`<button class="btn link remember" data-act="remember" data-i="${i}" ${x==='done'?'disabled':''}>${x==='done'?'已记住':'记住，以后直接用'}</button>`:''):`<p class="told"><span class="sr">助手：</span>${esc(t)}</p>`).join('');
+  const turn=([k,t,x,q],i)=>k==='prev'?fold('prev'+i,c,`第 ${c.turns.slice(0,i+1).filter(x=>x[0]==='prev').length} 版草稿`,'',`<p>${esc(t)}</p><button class="btn soft" data-act="swap" data-i="${i}" ${working?'disabled':''}>用回这一版</button>`)
+    :k==='told'?`<p class="told"><span class="sr">助手：</span>${esc(t)}</p>`
+    :`<div class="said"><p><b class="sr">我对助手说：</b>${q?`<span>${esc(q)}</span>`:''}${esc(t)}</p>${x?`<button class="btn link" data-act="remember" data-i="${i}" ${x==='done'?'disabled':''}>${x==='done'?'已记住':'记住，以后直接用'}</button>`:''}</div>`;
+  const turns=c.turns.map(turn).join('');
   const note=(t,b='')=>`<div class="notice"><p>${t}</p>${b}</div>`;
   const skip='<button class="btn quiet" data-act="skip">不回复</button>';
   const button=(a,l)=>`<button class="btn primary" data-act="${a}">${l}</button>`;
-  const work=live?draftCard(c):working?`<div class="draft" role="status"><div class="draft-body"><span class="label">${c.phase}</span><div class="skeleton"><i></i><i></i></div></div></div>`:({
+  const work=live?process(c)+draftCard(c)+askList(c):working?`<div class="fold-body">${stepList(c.steps)}</div><div class="draft"><div class="draft-body"><span class="label" role="status">回复草稿<span class="sr">，正在起草</span></span><div class="skeleton"><i></i><i></i></div></div></div>`:({
     sending:()=>note('正在发送…'),
     skipped:()=>note('已设为不回复。','<button class="btn" data-act="restore">恢复</button>'),
     stopped:()=>note('已停止起草。',skip+button('draft','继续起草')),
@@ -286,24 +336,41 @@ function renderPane(scroll=true){
   }[c.state]?.()||'');
   const priv=done?(c.turns.length?`<details><summary>起草过程</summary>${turns}</details>`:'')+work:turns+work;
   p.innerHTML=`<div class="scroll" id="scroll"><div class="flow"><div class="talk-head"><button class="btn icon back" data-act="back" aria-label="返回对话列表">${icon('<path d="m15 18-6-6 6-6"/>')}</button><div><h3 tabindex="-1">${esc(c.name)} · ${esc(c.title)}</h3><p class="muted">${esc(c.company)} · ${esc(c.job)} · ${c.salary}</p></div></div>${msgs}${priv}</div></div>
-  ${live||working?`<div class="ask"><form id="form"><textarea id="say" data-id="${c.id}" rows="1" aria-label="告诉助手（不会发给对方）" placeholder="${esc(c.state==='ask'&&c.hint||'告诉助手怎么改')}">${esc(old)}</textarea><div class="tools">${['短一点','换个说法'].map(t=>`<button type="button" class="btn soft" data-quick="${t}" ${working?'disabled':''}>${t}</button>`).join('')}${working?`<button type="button" class="btn icon" data-act="stop" aria-label="停止起草" title="停止起草">${icon('<rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/>')}</button>`:`<button class="btn icon go" aria-label="告诉助手">${icon('<path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z"/><path d="M20.7 3.3 9.34 14.66"/>')}</button>`}</div></form></div>`:''}`;
+  ${live||working?`<div class="ask"><form id="form">${c.replyTo?`<div class="reply-to"><span>${esc(c.replyTo.q)}</span><button type="button" class="btn icon" data-act="unreply" aria-label="不回答这个问题" title="不回答这个问题">${icon('<path d="M18 6 6 18M6 6l12 12"/>')}</button></div>`:''}<textarea id="say" data-id="${c.id}" rows="1" aria-label="告诉助手（不会发给对方）" placeholder="${c.replyTo?'写下你的回答':'告诉助手怎么改'}">${esc(old)}</textarea><div class="tools">${['短一点','换个说法'].map(t=>`<button type="button" class="btn soft" data-quick="${t}" ${working?'disabled':''}>${t}</button>`).join('')}<select id="model" aria-label="起草回复使用的模型">${['跟随工作台默认','GPT','DeepSeek'].map(m=>`<option ${m===model?'selected':''}>${m}</option>`).join('')}</select>${working?`<button type="button" class="btn icon" data-act="stop" aria-label="停止起草" title="停止起草">${icon('<rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/>')}</button>`:`<button class="btn icon go" aria-label="告诉助手">${icon('<path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z"/><path d="M20.7 3.3 9.34 14.66"/>')}</button>`}</div></form></div>`:''}`;
   if(scroll){const s=$('scroll');s.scrollTop=s.scrollHeight}
+}
+const chevron='<path d="m6 9 6 6 6-6"/>';
+const fold=(key,c,label,extra,body)=>{const on=c.folds?.[key];return `<div class="fold"><button type="button" class="fold-head" data-act="fold" data-key="${key}" aria-expanded="${!!on}"><span>${label}</span>${extra}${icon(chevron)}</button>${on?`<div class="fold-body">${body}</div>`:''}</div>`};
+const stepList=steps=>`<ol class="steps">${steps.map(([l,t])=>`<li class="${t==null?'run':''}">${icon(t==null?'<path d="M21 12a9 9 0 1 1-6.22-8.56"/>':'<path d="M20 6 9 17l-5-5"/>')}<span>${l}</span><span class="num" ${t==null?'id="tick"':''}>${t==null?'':t.toFixed(1)+' 秒'}</span></li>`).join('')}</ol>`;
+const process=c=>fold('trace',c,'思考过程',`<span class="num">用时 ${Math.round(c.trace.steps.reduce((n,x)=>n+x[1],0))} 秒 · ${c.trace.at}</span>`,stepList(c.trace.steps)+`<p>${esc(c.plan)}</p>`);
+function askList(c){
+  const group=(must,title)=>{const rows=c.asks.map((a,i)=>[a,i]).filter(([a])=>!!a.must===must&&a!==c.replyTo);return rows.length?`<section class="asks"><h4>${title}</h4><ul>${rows.map(([a,i])=>`<li><div><p>${esc(a.q)}</p>${a.src?`<span class="muted">岗位要求提到「${esc(a.src)}」</span>`:''}</div>${must?'':`<button class="btn quiet" data-act="none" data-i="${i}">没有</button>`}<button class="btn" data-act="answer" data-i="${i}">回答</button></li>`).join('')}</ul></section>`:''};
+  return group(true,'助手想问你 · 对方在等答复')+group(false,'助手想问你 · 选答');
 }
 function draftCard(c){
   const flagged=c.claim&&c.draft.includes(c.claim);
   return `<div class="draft"><div class="draft-body"><label for="draft">回复草稿</label><textarea id="draft" rows="1">${esc(c.draft)}</textarea></div>
   ${flagged?`<div class="check"><p>「${esc(c.claim)}」资料里没有写</p><button class="btn" data-act="keep">属实，保留</button><button class="btn" data-act="drop">去掉</button></div>`:''}
-  <div class="draft-foot">${c.basis?.length?`<button class="btn quiet" data-act="basis" aria-expanded="${!!c.open}">依据</button>`:''}<button class="btn quiet" data-act="skip">不回复</button><button class="btn primary" data-act="send" title="发出后无法撤回" aria-description="发出后无法撤回" ${flagged||!c.draft.trim()?'disabled':''}>发送给${esc(c.name)}</button></div>
+  <div class="draft-foot"><button class="btn quiet" data-act="skip">不回复</button>${c.basis?.length?`<button class="btn quiet" data-act="basis" aria-expanded="${!!c.open}">依据</button>`:''}<button class="btn primary" data-act="send" title="发出后无法撤回" aria-description="发出后无法撤回" ${flagged||!c.draft.trim()?'disabled':''}>发送给${esc(c.name)}</button></div>
   ${c.open?quotes(c):''}</div>`;
 }
 const render=()=>{renderList();renderPane()};
 const update=c=>{renderList();if(c.id===sel)renderPane()};
 
+let model='跟随工作台默认';
+const settled=c=>c.claim&&c.draft.includes(c.claim)||c.asks.some(a=>a.must)?'ask':'ready';
+function work(c,steps,done){
+  const run=c.run=(c.run||0)+1;c.steps=[];c.state='working';
+  const step=i=>{
+    if(c.run!==run||c.state!=='working')return;
+    if(i)c.steps.at(-1)[1]=steps[i-1][1];
+    if(i===steps.length){c.trace={at:clock(),steps:c.steps};c.folds={};return done()}
+    c.steps.push([steps[i][0],null]);c.since=Date.now();update(c);wait(steps[i][1]*1000,()=>step(i+1));
+  };step(0);
+}
+setInterval(()=>{const c=current(),t=$('tick');if(t&&c?.since)t.textContent=((Date.now()-c.since)/1000).toFixed(1)+' 秒'},100);
 function draft(c,then){
-  const run=c.run=(c.run||0)+1,alive=()=>c.run===run&&c.state==='working';
-  c.back='stopped';c.phase='正在读取对话';c.state='working';update(c);
-  wait(1000,()=>{if(!alive())return;c.phase='正在起草';update(c);
-    wait(1600,()=>{if(!alive())return;c.state=c.after||'ready';if(c.after)c.turns.push(...c.tell.map(t=>['told',t]));update(c);then?.()})});
+  c.undo=null;work(c,[['读取对话',.9],['查看岗位',.6],['思考',1.4],['写草稿',.8]],()=>{c.state=settled(c);update(c);then?.()});
 }
 function open(id,focus=true){
   sel=id;const c=current();$('scene').value=id;
@@ -315,26 +382,33 @@ const clock=()=>new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-
 function next(from){const c=data.find(x=>x.state==='ready'&&x.id!==from);if(c)open(c.id)}
 
 function say(c,text){
-  const before=c.state,run=c.run=(c.run||0)+1;
-  c.turns.push(['said',text]);c.back=before;c.phase='正在修改';c.state='working';update(c);
-  wait(1300,()=>{
-    if(c.run!==run||c.state!=='working')return;
+  const ask=c.replyTo||(c.asks.filter(a=>a.must).length===1&&!/短|精简|简单|换|改写|重写/.test(text)?c.asks.find(a=>a.must):null);
+  c.undo={turns:[...c.turns],state:c.state,replyTo:c.replyTo};
+  c.turns.push(['prev',c.draft],['said',text,null,ask?.q]);c.replyTo=null;c.folds={};
+  work(c,[['思考',1.3],['写草稿',.8]],()=>{
     const pick=/短|精简|简单/.test(text)?c.short:/换|改写|重写/.test(text)?c.alt:null;
-    const value=typeof pick==='function'?pick(c.ans):pick;
-    if(value){c.draft=value;c.state=before==='ask'&&(c.claim?value.includes(c.claim):!c.ans)?'ask':'ready'}
-    else if(before==='ask'&&c.answer){c.ans=text.replace(/[。.!！]+$/,'').replace(/^我/,'');c.draft=c.answer(c.ans);c.state='ready';if(c.remember)c.turns.at(-1)[2]='offer'}
-    else{c.turns.push(['told','原型只演示「短一点」「换个说法」和回答助手的问题，草稿没有改动。']);c.state=before}
-    update(c);
+    if(ask){
+      const a=text.replace(/[。.!！]+$/,'').replace(/^我/,'');c.asks=c.asks.filter(x=>x!==ask);
+      if(ask.must)c.ans=a;c.draft=(ask.use||c.answer)(a);if(!ask.must||c.remember)c.turns.at(-1)[2]='offer';
+    }else if(pick)c.draft=typeof pick==='function'?pick(c.ans):pick;
+    else{c.turns.splice(-2,1);c.turns.push(['told','原型只演示「短一点」「换个说法」和回答助手的问题，草稿没有改动。'])}
+    c.state=settled(c);update(c);
   });
 }
+let lastAsk;
 const act={
   back(){sel=null;render()},
   basis(c){c.open=!c.open;renderPane(false)},
   draft(c){draft(c)},
-  stop(c){c.state=c.back;if(c.back!=='stopped')c.turns.pop();batch=null;update(c)},
+  stop(c){c.state=c.undo?.state||'stopped';if(c.undo){c.turns=c.undo.turns;c.replyTo=c.undo.replyTo}batch=null;update(c)},
+  fold(c,b){const k=b.dataset.key;c.folds={...c.folds,[k]:!c.folds?.[k]};renderPane(false);$('pane').querySelector(`[data-key="${k}"]`).focus()},
+  swap(c,b){const t=c.turns[b.dataset.i];[t[1],c.draft]=[c.draft,t[1]];c.folds={};c.state=settled(c);update(c)},
+  answer(c,b){c.replyTo=c.asks[b.dataset.i];renderPane();$('say').focus()},
+  unreply(c){c.replyTo=null;renderPane();$('say').focus()},
+  none(c,b){const [a]=c.asks.splice(b.dataset.i,1);renderPane(false);toast(`以后不再问这个 <button class="btn" data-unask>撤销</button>`);lastAsk=[c,a,+b.dataset.i]},
   redraft(c){c.draft=c.redraft;draft(c)},
-  keep(c){c.claim=null;c.state='ready';c.turns=[];update(c)},
-  drop(c){c.draft=c.draft.includes(c.claim)&&c.without||c.draft;c.claim=null;c.state='ready';c.turns=[];update(c)},
+  keep(c){c.claim=null;c.state=settled(c);update(c)},
+  drop(c){c.draft=c.draft.includes(c.claim)&&c.without||c.draft;c.claim=null;c.state=settled(c);update(c)},
   remember(c,b){c.turns[b.dataset.i][2]='done';renderPane(false)},
   skip(c){c.prev=c.state;c.state='skipped';update(c);toast(`${esc(c.name)}已设为不回复 <button class="btn" data-restore="${c.id}">撤销</button>`)},
   restore(c){c.state=c.prev==='working'?'stopped':c.prev||'ready';update(c)},
@@ -356,6 +430,7 @@ document.addEventListener('click',e=>{
   else if(b.dataset.filter){filter=b.dataset.filter;renderList()}
   else if(b.dataset.id)open(b.dataset.id);
   else if(b.dataset.open){open(b.dataset.open);$('toast').hidden=true}
+  else if('unask' in b.dataset){const [c,a,i]=lastAsk;c.asks.splice(i,0,a);$('toast').hidden=true;update(c)}
   else if(b.dataset.restore){const c=get(b.dataset.restore);if(c.state==='skipped')act.restore(c);$('toast').hidden=true}
 });
 $('rows').addEventListener('pointerover',e=>{if(e.pointerType==='mouse'){mouse=[e.clientX,e.clientY];glide(e.target)}});
@@ -375,10 +450,11 @@ $('all').onclick=()=>{
 };
 $('refresh').onclick=()=>{$('synced').textContent='正在读取…';wait(900,()=>$('synced').textContent=clock()+' 已同步')};
 $('scene').innerHTML=data.map(c=>`<option value="${c.id}">${c.scene}</option>`).join('');
+document.addEventListener('change',e=>{if(e.target.id==='model')model=e.target.value});
 $('scene').onchange=e=>open(e.target.value,false);
 $('theme').onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'':'dark'};
 $('reset').onclick=()=>{epoch++;data=seed();batch=null;filter='todo';sel=null;$('toast').hidden=true;$('synced').textContent='18:13 已同步';start()};
-function start(){if(innerWidth>820)open('wu',false);else render()}
+function start(){if(innerWidth>820)open('bai',false);else render()}
 document.addEventListener('pointerdown',e=>{if(e.target.matches('#form,.tools')){e.preventDefault();$('say').focus()}});
 start();
 </script>

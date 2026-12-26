@@ -42,6 +42,30 @@ test('an answer rewrites this reply without reopening BOSS and is reused elsewhe
   await s.check(1);assert.match(s.draft(1).text,/搭过客服流程/);assert.deepEqual(s.draft(1).basis.asks,[]);
   assert.equal((await s.store.send({id:draft.id,expectedRevision:draft.revision,confirmed:true})).state,'success');
 });
+test('a question picked by the owner is answered as such, and new wording keeps the ones still open',async t=>{
+  const other={question:'有可以展示的作品吗？',quote:'欢迎携带作品沟通'},s=await fixture(t,basis=>({...reply(basis),text:basis.instruction?'您好，'+basis.instruction+'。':'您好，方便聊。',asks:basis.instruction?[]:[ask,other]}));await s.check(0);
+  const id=s.draft(0).conversationId,say=(text,question)=>s.store.say({id:randomUUID(),conversationId:id,text,...(question?{question}:{})}),open=()=>s.draft(0).basis.asks.map(item=>item.question);
+  await say('短一点');assert.deepEqual(open(),[ask.question,other.question]);
+  await say('搭过客服流程',ask.question);assert.deepEqual(open(),[other.question]);assert.equal(s.bases.at(-1).question,ask.question);
+  const said=s.store.list().records.find(item=>item.id===id).talk.findLast(turn=>turn.kind==='said');assert.equal(said.question,ask.question);assert.deepEqual(said.remember,{question:ask.question,value:'搭过客服流程'});
+  await say('短一点');assert.ok(s.bases.at(-1).facts.some(fact=>fact.ephemeral&&fact.label.includes(ask.question)&&fact.value==='搭过客服流程'));
+});
+test('experience the owner does not have is not asked again anywhere, stores no fact, and can be taken back',async t=>{
+  const s=await fixture(t,reply);await s.check(0);const conversationId=s.draft(0).conversationId,decline=declined=>s.store.decline({conversationId,question:ask.question,declined});
+  await decline(true);assert.deepEqual(s.store.list().declined,{live:[ask.question],controlled:[]});assert.equal(s.materials.list().reusable.length,0);
+  await s.check(1);assert.deepEqual(s.bases.at(-1).declined,[ask.question]);assert.deepEqual(s.draft(1).basis.asks,[]);
+  await decline(false);assert.deepEqual(s.store.list().declined.live,[]);
+});
+test('an earlier version comes back with its own open checks, and the replaced one keeps the owner\'s edits',async t=>{
+  const claim='我目前已经离职。';let text='您好，方便聊。'+claim;const s=await fixture(t,()=>({text,questions:[],citations:[]}));await s.check(0);
+  const first=s.draft(0),id=first.conversationId;assert.deepEqual(first.claims,[claim]);text='您好，可以聊。';await s.store.say({id:randomUUID(),conversationId:id,text:'换个说法'});
+  const second=s.draft(0),calls=s.bases.length;await s.store.restore({id:second.id,expectedRevision:second.revision,from:first.id,text:'您好，可以聊聊。'});
+  const back=s.draft(0);assert.deepEqual([back.text,back.claims,back.state],[first.text,[claim],'decision']);assert.notEqual(back.id,first.id);assert.equal(s.bases.length,calls);
+  assert.equal(s.store.list().drafts.find(item=>item.id===second.id).text,'您好，可以聊聊。');
+  await assert.rejects(s.store.send({id:back.id,expectedRevision:back.revision,text:back.text,confirmed:true}),{code:'conversations/claims'});
+  await assert.rejects(s.store.restore({id:second.id,expectedRevision:second.revision+1,from:first.id}),{code:'conversations/conflict'});
+  s.rows[0].messages.push({direction:'incoming',text:'还在吗？',time:'10:20',failed:false});await s.check(0);const fresh=s.draft(0);await assert.rejects(s.store.restore({id:fresh.id,expectedRevision:fresh.revision,from:first.id}),{code:'conversations/conflict'});
+});
 test('a question to the owner comes with a draft, and a changed resume blocks sending',async t=>{
   const question='对方想约面试，你哪天方便？';let output={text:'您好，线上面试没问题，我确认时间后回复您。',questions:[question],citations:[]};const s=await fixture(t,basis=>output||reply(basis));await s.check(0);
   assert.deepEqual([s.draft(0).state,s.draft(0).text,s.draft(0).required],['prepared',output.text,[question]]);
