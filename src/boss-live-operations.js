@@ -1,6 +1,7 @@
 import { readBossJobsDOM } from './boss-jobs-dom.js';
 import { readBossMessagesDOM } from './boss-messages-dom.js';
 import { readBossDOM } from './boss-dom.js';
+import { readBossAttachmentsDOM, readSettledResume, sendBossResume } from './boss-resume.js';
 import { bossPage } from './boss-session.js';
 import { bringForward } from './ego-foreground.js';
 import { jobQuerySchema, readBossJobQueryDOM } from './boss-job-query.js';
@@ -106,9 +107,19 @@ export async function performBossOperation(input, helpers) {
       await guard(); value = await readChat();
       if (JSON.stringify(value.selected?.descriptor) !== JSON.stringify(input.descriptor)) throw Error('recipient-changed');
       value.jobUrl = await linkedJob();
+      value.resume = await readSettledResume(page);
     }
     return value;
   }
+  if (input.operation === 'resume-files') {
+    await navigate('https://www.zhipin.com/web/geek/resume');
+    await page.waitForFunction(() => !!document.querySelector('.resume-attachment') && !!document.querySelector('.nav-figure .label-text'), undefined, { timeout: 8000 });
+    // The section stands empty until its files are loaded; an account without any keeps it that way.
+    await page.waitForFunction(() => !!document.querySelector('.resume-attachment .annex-content'), undefined, { timeout: 6000 }).catch(() => {});
+    const seen = await page.evaluate(readBossDOM);
+    return { foreground: seen.foreground, identity: seen.displayName, verification: seen.login === 'verification', files: await page.evaluate(readBossAttachmentsDOM) };
+  }
+  if (input.operation === 'resume-send') { await bringForward(page); return sendBossResume(input, { page, guard, readChat, linkedJob }); }
   if (input.operation === 'send') {
     await bringForward(page); await guard(input.context?.expectedIdentity, true);
     const before = await readChat();

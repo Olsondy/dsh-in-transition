@@ -63,6 +63,7 @@
 | `src/zhaopin-dom.js`、`src/zhaopin-browser.js`、`src/zhaopin-live-operations.js` | 智联身份、意向与岗位的只读读取，不投递、不发送 |
 | `src/boss-applications.js`、`src/boss-jobs-dom.js` | 岗位读取、来源记录与机会结束 |
 | `src/boss-conversations.js`、`src/boss-messages-dom.js` | 近期对话、助手起草与对话内交谈、本人决定、发送与回执 |
+| `src/boss-resume.js`、`src/resume-status.js` | 在单个对话中按本人确认发送一份附件简历，以及能否发送与当前结果 |
 | `src/conversation-status.js` | 对话适用哪份草稿、处于什么状态，收件箱与今日共用 |
 | `src/boss-chat-list.js` | 对话列表的消息时间、系统提示与新消息判断 |
 | `src/reply-agent.js` | 固定默认模型快照的隔离起草 Agent、提示词与工具门禁 |

@@ -14,6 +14,7 @@ import { FACT_LENGTH, factsFor } from './personal-materials.js';
 import { snapshotPrinciples } from './workbench-principles.js';
 import { draftFits, senderUnknown } from './conversation-status.js';
 import { MAX_DRAFTS, forBoss, scheduleDue } from './plan-schedule.js';
+import { resumeHold, resumeStatus, sameFile } from './resume-status.js';
 
 const id=z.string().uuid(),revision=z.number().int().positive();
 const fail=(code,message)=>{const error=new Error(message);error.code='conversations/'+code;throw error;};
@@ -22,7 +23,12 @@ const stamp=()=>new Date().toISOString();
 const stableId=value=>{const hex=digest(value);return hex.slice(0,8)+'-'+hex.slice(8,12)+'-4'+hex.slice(13,16)+'-8'+hex.slice(17,20)+'-'+hex.slice(20,32);};
 const plain=text=>text.replace(/\s+/g,'');
 const scope=(fact,key)=>['all','boss'].includes(fact.scope.platform)&&['*','conversation:'+key].includes(fact.scope.context);
-const schema=z.object({id,revision,accountRecordId:id,environment:z.enum(['live','controlled']),identityDigest:z.string(),descriptor:z.object({name:z.string().min(1).max(2000),company:z.string().max(2000),title:z.string().max(2000),avatar:z.string().max(1000)}).strict(),preview:z.string(),previewTime:z.string().optional(),previewChanged:z.boolean().optional(),previewSince:z.string().optional(),rowPreview:z.string().optional(),previewOutgoing:z.boolean().optional(),messageAt:z.string().optional(),jobWithdrawn:z.string().optional(),observedAt:z.string(),thread:z.unknown().nullable(),jobUrl:z.string().nullable(),contextDigest:z.string().nullable(),ended:z.boolean()}).strict();
+// `marks` are the lines BOSS itself wrote about a resume in this chat, oldest first.
+const markSchema=z.object({mid:z.string(),kind:z.enum(['requested','delivered','file']),file:z.string()}),fileSchema=z.object({name:z.string().min(1).max(500),description:z.string().max(500)}).strict();
+const resumeSchema=z.object({available:z.boolean(),asked:z.boolean(),marks:z.array(markSchema)});
+/** One confirmed resume. `known` are the marks that were there before it, so older sends never count as its receipt. */
+const deliverySchema=z.object({id,revision,conversationId:id,accountRecordId:id,at:z.string(),file:fileSchema,direct:z.boolean(),jobUrl:z.string(),known:z.array(z.string()),state:z.enum(['sending','requested','delivered','unknown','blocked']),requestedAt:z.string().optional(),deliveredAt:z.string().optional(),settledByOwner:z.boolean().optional(),receipt:z.string()}).strict();
+const schema=z.object({id,revision,accountRecordId:id,environment:z.enum(['live','controlled']),identityDigest:z.string(),descriptor:z.object({name:z.string().min(1).max(2000),company:z.string().max(2000),title:z.string().max(2000),avatar:z.string().max(1000)}).strict(),preview:z.string(),previewTime:z.string().optional(),previewChanged:z.boolean().optional(),previewSince:z.string().optional(),rowPreview:z.string().optional(),previewOutgoing:z.boolean().optional(),messageAt:z.string().optional(),jobWithdrawn:z.string().optional(),observedAt:z.string(),thread:z.unknown().nullable(),jobUrl:z.string().nullable(),contextDigest:z.string().nullable(),ended:z.boolean(),resume:resumeSchema.optional()}).strict();
 // What the owner and the assistant said about one conversation. `edited` and `kept` are the owner's own wording of a draft.
 const turnSchema=z.object({id,at:z.string(),contextDigest:z.string(),role:z.enum(['owner','assistant']),kind:z.enum(['said','kept','edited','asked','note']),text:z.string(),question:z.string().optional(),remember:z.object({question:z.string(),value:z.string()}).strict().optional(),remembered:id.optional()}).strict();
 const talkSchema=z.object({conversationId:id,turns:z.array(turnSchema)}).strict();
@@ -34,6 +40,7 @@ const unreadable={
   'origin-changed':'BOSS 页面已跳转，请在「平台与规则」重新登录后重试。',
   'signed-out':'BOSS 登录已失效，请在「平台与规则」重新登录后重试。',
   'recipient-changed':'近期聊天列表中没有唯一找到这位联系人，请先重新同步。',
+  'identity-changed':'当前 BOSS 账号与已核对的账号不同。',
 };
 // These need the owner; retrying on a timer cannot fix them.
 const needsOwner=['verification-required','origin-changed','signed-out'];
@@ -44,9 +51,9 @@ const LIST_AGE=60_000,PLAN_TRIES=3;
 
 /** Private profile records; model drafting and browser effects are separate explicit actions. */
 export async function openBossConversations(facility,profile,boss,materials,plans,applications,browser,controlled,ctx,generateReply=runReplyAgent,latestResume=()=>null){
-  const domain=await facility.open({name:'job_workbench_conversations_'+digest(resolve(profile.dir)).slice(0,24),version:1,tables:{threads:{valueSchema:schema},drafts:{valueSchema:draftSchema},history:{valueSchema:z.unknown()},jobs:{valueSchema:z.unknown()},queue:{valueSchema:z.unknown()},talks:{valueSchema:talkSchema},traces:{valueSchema:z.unknown()},settings:{valueSchema:z.unknown()}}});
+  const domain=await facility.open({name:'job_workbench_conversations_'+digest(resolve(profile.dir)).slice(0,24),version:1,tables:{threads:{valueSchema:schema},drafts:{valueSchema:draftSchema},history:{valueSchema:z.unknown()},jobs:{valueSchema:z.unknown()},queue:{valueSchema:z.unknown()},talks:{valueSchema:talkSchema},traces:{valueSchema:z.unknown()},resumes:{valueSchema:deliverySchema},settings:{valueSchema:z.unknown()}}});
   const threads=domain.table('threads'),drafts=domain.table('drafts'),history=domain.table('history');
-  const jobs=domain.table('jobs'),dispositions=domain.table('queue'),talks=domain.table('talks'),traces=domain.table('traces'),settings=domain.table('settings'),generating=new Set(),activeRuns=new Map();
+  const jobs=domain.table('jobs'),dispositions=domain.table('queue'),talks=domain.table('talks'),traces=domain.table('traces'),settings=domain.table('settings'),resumes=domain.table('resumes'),generating=new Set(),activeRuns=new Map();
   const entries=table=>[...table.entries()].map(([,value])=>structuredClone(value));
   let live=null,writes=Promise.resolve(),closing=false,syncedAt=null,attemptedAt=0;const controllers=new Set();
   const queue=operation=>{const pending=writes.then(operation);writes=pending.catch(()=>{});return pending;};
@@ -64,7 +71,26 @@ export async function openBossConversations(facility,profile,boss,materials,plan
     const current=account(record),observed=await driver(record.environment).conversation(current.session,record.descriptor,signal).catch(error=>unread(error,signal));check(observed,current);
     if(!observed.selected||digest(observed.selected.descriptor)!==digest(record.descriptor))fail('recipient','没有唯一核对到原对话对象，未采用其他同名联系人。');
     let jobUrl=null;try{const url=new URL(observed.jobUrl);if(url.origin==='https://www.zhipin.com'&&/^\/job_detail\/[A-Za-z0-9_-]+\.html$/.test(url.pathname)&&!url.search&&!url.hash)jobUrl=url.href;}catch{}
-    record.thread=observed.selected;record.preview=observed.selected.messages.at(-1)?.text||record.preview;record.previewChanged=false;record.previewOutgoing=lastSpoken(observed.selected.messages)?.direction==='outgoing';record.jobUrl=jobUrl;record.contextDigest=digest({descriptor:record.descriptor,messages:observed.selected.messages,jobUrl});record.ended=!!observed.selected.ended;record.observedAt=stamp();record.revision++;await queue(()=>threads.put(record.id,record));return record;
+    record.thread=observed.selected;record.preview=observed.selected.messages.at(-1)?.text||record.preview;record.previewChanged=false;record.previewOutgoing=lastSpoken(observed.selected.messages)?.direction==='outgoing';record.jobUrl=jobUrl;record.contextDigest=digest({descriptor:record.descriptor,messages:observed.selected.messages,jobUrl});record.ended=!!observed.selected.ended;record.observedAt=stamp();record.revision++;if(observed.resume)record.resume=resumeSchema.parse(observed.resume);await queue(()=>threads.put(record.id,record));await settleResumes(record);return record;
+  };
+  const saveDelivery=record=>queue(async()=>{await resumes.put(record.id,record);return structuredClone(record);});
+  /** Applies what BOSS wrote after a send. A request and its delivery are separate facts; nothing else ends an unknown result. */
+  const applyMarks=(delivery,marks)=>{
+    const seen=marks.filter(mark=>!delivery.known.includes(mark.mid)),wrong=seen.find(mark=>mark.kind==='file'&&mark.file!==delivery.file.name);
+    if(seen.some(mark=>mark.kind==='requested'))delivery.requestedAt??=stamp();
+    if(seen.some(mark=>mark.kind==='delivered'))delivery.deliveredAt??=stamp();
+    const state=delivery.deliveredAt?'delivered':delivery.requestedAt?'requested':delivery.state;if(state===delivery.state)return false;
+    delivery.state=state;delivery.receipt=(state==='delivered'?'BOSS 显示简历已发送给对方。':'BOSS 显示请求已发出，等待对方同意。')+(wrong?`页面上的文件是「${wrong.file}」，与确认的不同，请核对。`:'');return true;
+  };
+  const settleResumes=async record=>{for(const delivery of entries(resumes))if(delivery.conversationId===record.id&&['requested','unknown'].includes(delivery.state)&&applyMarks(delivery,record.resume?.marks||[])){delivery.revision++;await saveDelivery(delivery);}};
+  /** The attachments first, then the chat, so the page ends up where the resume is sent from. */
+  const observeResume=async(record,signal)=>{
+    if(resumeHold(record)==='机会已结束'||ended(record))fail('ended','机会已结束，不再发简历。');
+    const current=account(record);if(!bossApplicationPrerequisite(current).ready)fail('prerequisite','请先核对 BOSS 账号并选择求职意向。');
+    if(plans.list().rules.actionScope==='collect')fail('rules','当前规则只允许收集岗位，不能发简历。');
+    const listed=await driver(record.environment).resumeFiles(current.session,signal).catch(error=>unread(error,signal));check(listed,current);
+    const files=z.array(fileSchema).parse(listed.files),fresh=await read(record,signal);if(ended(fresh))fail('ended','机会已结束，不再发简历。');
+    return{current,files,record:fresh};
   };
   const latestDraft=key=>entries(drafts).filter(item=>item.conversationId===key&&draftFits(item,threads.get(key))).sort((a,b)=>b.at.localeCompare(a.at)||b.revision-a.revision)[0];
   // What the owner already wrote for recruiters: saved greetings and the resume published on this account.
@@ -106,6 +132,7 @@ export async function openBossConversations(facility,profile,boss,materials,plan
     const expectedRevision=draft.revision;draft.claims=(draft.claims||[]).filter(claim=>text.includes(claim));draft.text=text;draft.basis.author='本人编辑';settle(draft);draft.revision++;return saveDraft(draft,expectedRevision);
   };
   for(const value of entries(drafts))if(['sending','generating'].includes(value.state)){value.receipt=value.state==='sending'?'上次发送会话中断，先只读核对，不自动重发。':'上次起草已中断；不会自动调用模型。';value.state=value.state==='sending'?'unknown':'failed';value.revision++;await drafts.put(value.id,value);}
+  for(const delivery of entries(resumes))if(delivery.state==='sending'){delivery.state='unknown';delivery.receipt='上次发送中断，请到 BOSS 核对。';delivery.revision++;await resumes.put(delivery.id,delivery);}
   for(const job of entries(jobs))if(job.state==='running'){job.state='interrupted';job.reason='上次批次已中断，请主动重新发起。';await jobs.put(job.id,job);}
   const brief=trace=>trace?{draftId:trace.draftId,ms:trace.ms,at:trace.at}:null;
   // Experience the owner said they do not have. Synthetic conversations keep their own list.
@@ -127,7 +154,7 @@ export async function openBossConversations(facility,profile,boss,materials,plan
       if(!settled&&!listed)trace.step('read');
       const record=listed?fromList(original):settled?original:await locked(signal,active=>read(original,active)),current=account(record),messages=record.thread.messages;
       if(!listed&&previous?.basis.listedAt&&sawAll(previous,record,current)){await adopt(previous,record);if(!asked)return{conversationId:key,draftId:previous.id,state:previous.state};}
-      if(!asked&&(messages.at(-1)?.direction!=='incoming'||dispositions.get(key)?.contextDigest===record.contextDigest||previous?.state==='prepared'&&previous.contextDigest===record.contextDigest))return{conversationId:key,state:'unchanged'};
+      if(!asked&&(lastSpoken(messages)?.direction!=='incoming'||dispositions.get(key)?.contextDigest===record.contextDigest||previous?.state==='prepared'&&previous.contextDigest===record.contextDigest))return{conversationId:key,state:'unchanged'};
       if(!record.jobUrl||ended(record))return{conversationId:key,state:'blocked'};
       if(!asked&&withdrawnBefore===record.contextDigest)return{conversationId:key,state:'withdrawn'};
       const turns=turnsOf(key),edited=draftText?.trim()&&previous&&draftText.trim()!==previous.text||previous?.basis.author==='本人编辑';
@@ -253,7 +280,7 @@ export async function openBossConversations(facility,profile,boss,materials,plan
     return store.list();
   }
   const store={
-    list(){return {syncedAt,planRuns:structuredClone(planRuns()),declined:{live:declined('live'),controlled:declined('controlled')},model:{chosen:modelChoice(),inherited:workbenchModel(ctx,plans.list().rules).data||null},records:entries(threads).map(item=>({...item,ended:ended(item),disposition:dispositions.get(item.id)||null,talk:turnsOf(item.id).filter(entry=>['said','asked','note'].includes(entry.kind)),trace:brief(traces.get(item.id))})).sort((a,b)=>(b.messageAt||'').localeCompare(a.messageAt||'')||b.observedAt.localeCompare(a.observedAt)),drafts:entries(drafts).sort((a,b)=>b.at.localeCompare(a.at)||b.revision-a.revision),generations:entries(jobs).sort((a,b)=>b.at.localeCompare(a.at))};},
+    list(){return {syncedAt,planRuns:structuredClone(planRuns()),declined:{live:declined('live'),controlled:declined('controlled')},model:{chosen:modelChoice(),inherited:workbenchModel(ctx,plans.list().rules).data||null},records:entries(threads).map(item=>({...item,ended:ended(item),disposition:dispositions.get(item.id)||null,talk:turnsOf(item.id).filter(entry=>['said','asked','note'].includes(entry.kind)),trace:brief(traces.get(item.id))})).sort((a,b)=>(b.messageAt||'').localeCompare(a.messageAt||'')||b.observedAt.localeCompare(a.observedAt)),drafts:entries(drafts).sort((a,b)=>b.at.localeCompare(a.at)||b.revision-a.revision),deliveries:entries(resumes).sort((a,b)=>b.at.localeCompare(a.at)),generations:entries(jobs).sort((a,b)=>b.at.localeCompare(a.at))};},
     /** @param payload.auto - opening a conversation drafts only what still waits for a reply. */
     generate(payload,signal){const input=validate(z.object({id,conversationId:id,auto:z.boolean().optional()}).strict(),payload);return startDrafting(input,signal,false);},
     /** The owner talks to the assistant. Nothing said here is ever sent to the recruiter. */
@@ -342,8 +369,43 @@ export async function openBossConversations(facility,profile,boss,materials,plan
       }catch{draft.state='unknown';draft.receipt='发送后的结果未确认，先只读核对，不自动重发。';}draft.revision++;return saveDraft(draft);
     });},
     reconcile(payload,signal){const input=validate(z.object({id}).strict(),payload);return locked(signal,async active=>{const draft=getDraft(input.id);if(draft.state!=='unknown')fail('state','只有未知发送需要核对。');const record=await read(find(draft.conversationId),active);const count=list=>list.filter(item=>item.direction==='outgoing'&&item.text===draft.text&&!item.failed).length;if(record.jobUrl===draft.basis.jobUrl&&count(record.thread.messages)>count(draft.basis.messages)){draft.state='success';draft.receipt='只读核对已找到新增发出消息，未重新发送。';}else draft.receipt='仍未找到可确认的新增回执，保持未知；请在原对话人工核对。';draft.revision++;return saveDraft(draft);});},
+    /** Everything the owner has to see before confirming. Nothing is clicked in the chat. */
+    checkResume(payload,signal){const input=validate(z.object({id}).strict(),payload);return locked(signal,async active=>{
+      const{files,record}=await observeResume(find(input.id),active),hold=resumeHold(record);if(hold||!record.resume?.available)fail('resume-hold',hold||'BOSS 现在不能在这个对话里发简历。');if(!record.jobUrl)fail('context','没有读到这个对话关联的岗位，不能发简历。');
+      return{conversationId:record.id,files,direct:record.resume.asked,jobUrl:record.jobUrl,before:resumeStatus(record,entries(resumes)).state};
+    });},
+    /** Sends exactly what the owner confirmed, once. Any difference from what they saw stops it before the click. */
+    sendResume(payload,signal){const input=validate(z.object({id,conversationId:id,file:fileSchema,direct:z.boolean(),jobUrl:z.string().url(),again:z.boolean(),confirmed:z.literal(true)}).strict(),payload);return locked(signal,async active=>{
+      if(resumes.get(input.id))return structuredClone(resumes.get(input.id));
+      const unsettled=()=>entries(resumes).some(item=>item.conversationId===input.conversationId&&['sending','unknown'].includes(item.state));
+      if(unsettled())fail('unknown','上一次发简历的结果还没有核对，不能再发。');
+      const{current,files,record}=await observeResume(find(input.conversationId),active),same=files.filter(file=>sameFile(file,input.file));
+      if(same.length!==1)fail('resume-file','BOSS 账号里的附件已变化，没有发送，请重新选择。');
+      if(record.jobUrl!==input.jobUrl)fail('target','对话关联的岗位已变化，没有发送。');
+      if(!record.resume?.available)fail('resume-hold','BOSS 现在不能在这个对话里发简历。');
+      if(record.resume.asked!==input.direct)fail('resume-mode',input.direct?'对方的索要已经处理过，没有发送，请重新确认。':'对方刚刚索要了简历，没有发送，请重新确认。');
+      if(!input.again&&resumeStatus(record,entries(resumes)).state!=='none')fail('resume-repeat','这段对话里已经发过简历，没有重复发送。');
+      if(active.aborted)fail('cancelled','本次发送已停止。');
+      const delivery=deliverySchema.parse({id:input.id,revision:1,conversationId:record.id,accountRecordId:record.accountRecordId,at:stamp(),file:input.file,direct:input.direct,jobUrl:record.jobUrl,known:record.resume.marks.map(mark=>mark.mid),state:'sending',receipt:'正在 BOSS 中发送。'});await saveDelivery(delivery);
+      let result;try{result=await driver(record.environment).sendResume(current.session,{descriptor:record.descriptor,file:input.file,single:files.length===1,direct:input.direct,expectedIdentity:current.observation.displayName,expectedJobUrl:record.jobUrl},active);}catch{result={status:'unknown',reason:'发送过程中断。',marks:[]};}
+      delivery.revision++;
+      if(result.status==='blocked'){delivery.state='blocked';delivery.receipt='没有发送：'+(unreadable[result.reason]||result.reason);}
+      else if(result.status!=='sent'||!applyMarks(delivery,z.array(markSchema).parse(result.marks))){delivery.state='unknown';delivery.receipt=(result.reason||'没有看到 BOSS 的发送提示。')+'简历可能已经发出。';}
+      else{
+        const latest=find(record.id),draft=latestDraft(record.id),spoken=thread=>thread.messages.filter(item=>item.direction!=='system').map(item=>[item.direction,item.text]),before=spoken(record.thread);
+        latest.resume={available:latest.resume.available,asked:false,marks:result.marks};latest.revision++;
+        if(result.selected&&digest(result.selected.descriptor)===digest(record.descriptor)){latest.thread=result.selected;latest.preview=result.selected.messages.at(-1)?.text||latest.preview;latest.contextDigest=digest({descriptor:record.descriptor,messages:result.selected.messages,jobUrl:record.jobUrl});latest.observedAt=stamp();}
+        await queue(()=>threads.put(latest.id,latest));
+        // BOSS only added its own lines: a reply that was ready still answers the same messages.
+        const after=spoken(latest.thread);if(['prepared','decision'].includes(draft?.state)&&draft.contextDigest===record.contextDigest&&after.length>0&&JSON.stringify(after)===JSON.stringify(before.slice(-after.length)))await adopt(draft,latest);
+      }
+      return saveDelivery(delivery);
+    });},
+    /** The owner looked at BOSS and says how it ended. */
+    settleResume(payload){const input=validate(z.object({id,expectedRevision:revision,sent:z.boolean()}).strict(),payload),delivery=structuredClone(resumes.get(input.id));if(!delivery||delivery.revision!==input.expectedRevision||delivery.state!=='unknown')fail('conflict','发送记录已变化，请载入后重试。');
+      Object.assign(delivery,{state:input.sent?delivery.direct?'delivered':'requested':'blocked',settledByOwner:true,receipt:input.sent?'本人核对已发出。':'本人核对没有发出。',revision:delivery.revision+1});return saveDelivery(delivery);},
     async close(){closing=true;for(const entry of activeRuns.values())entry.controller.abort();for(const controller of controllers)controller.abort();await Promise.allSettled([...activeRuns.values()].map(entry=>entry.promise));while(controllers.size)await new Promise(resolve=>setTimeout(resolve,10));await writes;await domain.close();},
   };return store;
 }
 
-export function conversationsHandler(store){return async(endpoint,payload,signal,peer)=>{const failure=(code,message)=>({ok:false,error:{code,message,details:{}}});if(peer?.principal?.kind!=='owner')return failure('conversations/forbidden','只有本人可以管理招聘对话。');try{const operation=endpoint.split('/')[1];if(!['list','collect','read','draft','resolve','remember','decline','restore','say','send','reconcile','generate','progress','trace','models','chooseModel','syncDrafts','runPlan','cancelDrafting','edit','skip'].includes(operation))return failure('conversations/not-found','对话操作不存在。');return{ok:true,value:await store[operation](payload,signal)};}catch(error){return failure(error.code?.startsWith('conversations/')?error.code:'conversations/failed',error.code?.startsWith('conversations/')?error.message:'本次对话操作未完成，请载入保存记录核对；未自动重试。');}};}
+export function conversationsHandler(store){return async(endpoint,payload,signal,peer)=>{const failure=(code,message)=>({ok:false,error:{code,message,details:{}}});if(peer?.principal?.kind!=='owner')return failure('conversations/forbidden','只有本人可以管理招聘对话。');try{const operation=endpoint.split('/')[1];if(!['list','collect','read','draft','resolve','remember','decline','restore','say','send','reconcile','generate','progress','trace','models','chooseModel','syncDrafts','runPlan','cancelDrafting','edit','skip','checkResume','sendResume','settleResume'].includes(operation))return failure('conversations/not-found','对话操作不存在。');return{ok:true,value:await store[operation](payload,signal)};}catch(error){return failure(error.code?.startsWith('conversations/')?error.code:'conversations/failed',error.code?.startsWith('conversations/')?error.message:'本次对话操作未完成，请载入保存记录核对；未自动重试。');}};}

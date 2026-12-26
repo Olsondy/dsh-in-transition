@@ -10,7 +10,7 @@
 | DSH 插件承载、分发、目录安装 | [ADR 0001](../decisions/0001-embed-the-workbench-in-dsh.md) |
 | 平台求职意向、工作台执行规则、计划与内部指令 | [ADR 0002](../decisions/0002-drive-execution-from-explicit-job-search-plans.md) |
 | Ego 初始化、官方登录、平台账号与浏览器状态 | [ADR 0003](../decisions/0003-use-ego-and-official-platform-login.md) |
-| 发消息、重复联系与执行结果 | [ADR 0004](../decisions/0004-scope-outbound-actions-and-record-observed-results.md)、[ADR 0013](../decisions/0013-replace-batch-applications-with-reviewed-greetings.md) |
+| 发消息、重复联系与执行结果 | [ADR 0004](../decisions/0004-scope-outbound-actions-and-record-observed-results.md)、[ADR 0013](../decisions/0013-replace-batch-applications-with-reviewed-greetings.md)、[ADR 0014](../decisions/0014-send-the-attachment-resume-from-one-conversation.md) |
 | 沟通辅助、人工接管、面试反馈与复盘 | [ADR 0005](../decisions/0005-separate-communication-and-interview-assistance.md)、[真实复盘实现](../development/interview-reviews.md) |
 | 模型默认值与执行模型选择 | [ADR 0006](../decisions/0006-propose-inherited-model-selection.md) |
 | 内置工作原则、用户表达偏好与生成依据 | [工作原则与偏好](../development/workbench-principles.md)、[ADR 0006](../decisions/0006-propose-inherited-model-selection.md) |

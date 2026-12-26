@@ -14,6 +14,9 @@ const conversationCases = [
   { job: sampleJobs[1], descriptor: { ...descriptor, name: '合成招聘者乙', avatar: 'https://example.invalid/controlled-beta.png' }, question: '请确认期望薪资、到岗日期和面试时间。' },
   { job: { ...sampleJobs[0], platformId: 'controlled-gamma', url: 'https://www.zhipin.com/job_detail/controlled-gamma.html', title: '合成职位 gamma' }, descriptor: { ...descriptor, name: '合成招聘者丙', avatar: 'https://example.invalid/controlled-gamma.png' }, question: '请问是否持有专业资格证书？' },
 ];
+/** Synthetic attachment names; no file exists behind them. */
+const RESUME_REQUEST = '我想要一份您的附件简历，您是否同意';
+const attachments = [{ name: '合成简历-前端.pdf', description: '120KB 更新于 2026.01.02 10:00' }, { name: '合成简历-后端.pdf', description: '98KB 更新于 2026.01.03 10:00' }];
 const escape = value => String(value).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
 
 export async function openBossFixture(facility, profile, run = runEgoScript) {
@@ -60,19 +63,35 @@ export async function openBossFixture(facility, profile, run = runEgoScript) {
         if(state.get('fault')==='lost-ack'&&!state.get('fault-used')){await state.put('fault-used',true);throw Error('controlled lost acknowledgement');}return value;
       } finally {lease=null;}
     },
-    async fault(payload) { if (!['none', 'lost-ack', 'failure', 'account-change', 'stale-message', 'fresh-questions'].includes(payload.mode)) throw Error('invalid fault'); if(payload.mode==='fresh-questions'){for(const entry of conversationCases){const key='messages:'+entry.job.platformId;await state.put(key,[...(state.get(key)||(entry.job.platformId==='controlled-alpha'?state.get('messages'):[])||[]),{direction:'incoming',text:entry.question,time:new Date().toISOString(),failed:false}]);}}await state.put('fault', payload.mode==='fresh-questions'?'none':payload.mode); await state.put('fault-used', false); return { mode: payload.mode }; },
+    async resumeFiles(_session, signal) { return observe(null, 'resume', signal); },
+    async sendResume(_session, input, signal) {
+      const entry=conversationCases.find(item=>digest(item.descriptor)===digest(input.descriptor));if(!entry||input.expectedIdentity!==identity||input.expectedJobUrl!==entry.job.url)throw Error('scope mismatch');
+      const now=store.snapshot(entry.job.platformId,'resume');if(now.resume.asked!==input.direct||!now.files.some(file=>file.name===input.file.name))return{status:'blocked',reason:'受控对话或附件已变化。',marks:[]};
+      const token=randomUUID();lease={token,job:entry.job.platformId,kind:'resume',signal,text:input.file.name,expectedMessages:now.selected.messages};
+      try {
+        const value=await run(await pageSource(address(entry.job,'resume')+'&lease='+token,signal)+`await page.fill('loc=css:#reply-text',${JSON.stringify(input.file.name)});await page.click('loc=css:#perform');await page.waitForFunction(()=>document.querySelector('#business-evidence').dataset.done==='true');${print("await page.evaluate(()=>JSON.parse(document.querySelector('#business-evidence').textContent))")}`,signal);
+        if(state.get('fault')==='lost-ack'&&!state.get('fault-used')){await state.put('fault-used',true);throw Error('controlled lost acknowledgement');}
+        return value.resume.marks.length>now.resume.marks.length?{status:'sent',reason:'',marks:value.resume.marks,selected:value.selected}:{status:'unknown',reason:'没有看到受控发送提示。',marks:[]};
+      } finally {lease=null;}
+    },
+    async fault(payload) { if (!['none', 'lost-ack', 'failure', 'account-change', 'stale-message', 'fresh-questions', 'one-resume', 'no-resume', 'resume-asked'].includes(payload.mode)) throw Error('invalid fault'); if(payload.mode==='fresh-questions'||payload.mode==='resume-asked'&&state.get('fault')!=='resume-asked'){const line=entry=>payload.mode==='resume-asked'?{direction:'system',text:RESUME_REQUEST}:{direction:'incoming',text:entry.question};for(const entry of conversationCases){const key='messages:'+entry.job.platformId;await state.put(key,[...(state.get(key)||(entry.job.platformId==='controlled-alpha'?state.get('messages'):[])||[]),{...line(entry),time:new Date().toISOString(),failed:false}]);}}await state.put('fault', payload.mode==='fresh-questions'?'none':payload.mode); await state.put('fault-used', false); return { mode: payload.mode }; },
     snapshot(jobId, kind) {
       const entry=conversationCases.find(item=>item.job.platformId===jobId)||conversationCases[0],job=entry.job;
       const messagesFor=item=>[{direction:'incoming',text:item.question,time:'10:00',failed:false},...(state.get('messages:'+item.job.platformId)||(item.job.platformId==='controlled-alpha'?state.get('messages'):[])||[]),...(state.get('fault')==='stale-message'?[{direction:'incoming',text:'最新补充：请确认期望薪资与面试时间。',time:'10:01',failed:false}]:[])];
       const messages=messagesFor(entry);
       const metadata={companyMeta:{industry:'软件开发',funding:job.platformId==='controlled-beta'?null:'B轮',size:job.platformId==='controlled-beta'?'20-99人':'100-499人'},recruiter:{name:entry.descriptor.name,title:'HR'},activity:job.platformId==='controlled-beta'?'本日活跃':'刚刚活跃'};
-      return { foreground: true, identity: state.get('fault') === 'account-change' ? 'Different controlled account' : identity, verification: false, intentState: 'read', intents: account().observation.intents, jobs: sampleJobs.map(item=>({...item,salary:item.platformId==='controlled-beta'?'\ue031\ue032-\ue033\ue034K':item.salary})), detail: { ...job, ...metadata, contacted: false, contactAvailable: true, description: job.platformId==='controlled-beta'?'明确标注的受控职位：Node.js API 服务与缓存优化。':'明确标注的受控职位：JavaScript 前端应用开发与可访问性。' }, platformId: job.platformId, rows:conversationCases.map(item=>({descriptor:item.descriptor,preview:messagesFor(item).at(-1).text,time:messagesFor(item).at(-1).time})),selected:{descriptor:entry.descriptor,positionTitle:job.title,salary:job.salary,city:'合成城市',ended:false,messages},jobUrl:job.url };
+      return { foreground: true, identity: state.get('fault') === 'account-change' ? 'Different controlled account' : identity, verification: false, intentState: 'read', intents: account().observation.intents, jobs: sampleJobs.map(item=>({...item,salary:item.platformId==='controlled-beta'?'\ue031\ue032-\ue033\ue034K':item.salary})), files: state.get('fault')==='no-resume'?[]:state.get('fault')==='one-resume'?attachments.slice(0,1):attachments, resume: { available: messages.some(item=>item.direction==='outgoing'), asked: messages.findLast(item=>/您的附件简历/.test(item.text)&&item.direction==='system')?.text===RESUME_REQUEST, marks: state.get('resume:'+job.platformId)||[] }, detail: { ...job, ...metadata, contacted: false, contactAvailable: true, description: job.platformId==='controlled-beta'?'明确标注的受控职位：Node.js API 服务与缓存优化。':'明确标注的受控职位：JavaScript 前端应用开发与可访问性。' }, platformId: job.platformId, rows:conversationCases.map(item=>({descriptor:item.descriptor,preview:messagesFor(item).at(-1).text,time:messagesFor(item).at(-1).time})),selected:{descriptor:entry.descriptor,positionTitle:job.title,salary:job.salary,city:'合成城市',ended:false,messages},jobUrl:job.url };
     },
     commit(payload) {
       return queue(async () => {
         if (!lease || lease.signal?.aborted || payload.lease !== lease.token || payload.job !== lease.job || payload.kind !== lease.kind) throw Error('no active scope');
         if(payload.text!==lease.text||digest(store.snapshot(payload.job,payload.kind).selected.messages)!==digest(lease.expectedMessages)) throw Error('stale reply');
         if(state.get('fault')==='failure')return store.snapshot(payload.job,payload.kind);
+        if(payload.kind==='resume'){
+          const direct=store.snapshot(payload.job,'resume').resume.asked,kind=direct?'delivered':'requested';
+          await state.put('resume:'+payload.job,[...(state.get('resume:'+payload.job)||[]),{mid:randomUUID(),kind,file:''},{mid:randomUUID(),kind:'file',file:payload.text}]);
+          await state.put('messages:'+payload.job,[...(state.get('messages:'+payload.job)||(payload.job==='controlled-alpha'?state.get('messages'):[])||[]),{direction:'system',text:direct?'您的附件简历已发送给对方':'附件简历请求已发送',time:new Date().toISOString(),failed:false}]);return store.snapshot(payload.job,payload.kind);
+        }
         await state.put('messages:'+payload.job,[...(state.get('messages:'+payload.job)||(payload.job==='controlled-alpha'?state.get('messages'):[])||[]),{direction:'outgoing',text:payload.text,time:new Date().toISOString(),failed:false}]);return store.snapshot(payload.job,payload.kind);
       });
     },

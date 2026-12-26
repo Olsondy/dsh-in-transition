@@ -20,12 +20,21 @@
 .chat-flow { max-width: 780px; min-height: 100%; margin: 0 auto; }
 .chat-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 16px 0 12px; background: var(--dsw-alias-bg-layer-1); }
 .chat-head > div { flex: 1; min-width: 0; }
+.chat-head > .chat-resume { flex: none; }
+.resume-files label { display: flex; align-items: flex-start; gap: 8px; padding: 8px 12px; border-radius: var(--jw-r-row); font-size: 13px; cursor: pointer; }
+.resume-files label:hover { background: var(--jw-row-hover); }
+.resume-files label:has(:checked) { background: var(--jw-row-selected); }
+.resume-files input { flex: none; width: 16px; height: 16px; margin: 2px 0 0; }
+.resume-files label > span { min-width: 0; overflow-wrap: anywhere; }
+.resume-files .muted { display: block; }
+.resume-effect { font-size: 13px; }
 
 /* 对话与草稿：岗位详情的「对方回复」共用 */
 .reply-flow { display: flex; flex-direction: column; gap: 16px; }
 .bubble { align-self: flex-start; max-width: 82%; }
 .bubble .muted { display: block; margin-bottom: 2px; }
 .bubble p { padding: 8px 14px; border-radius: 14px; background: var(--dsw-alias-bg-module-platform); white-space: pre-wrap; overflow-wrap: anywhere; }
+.bubble > .row-wrap { margin-top: 8px; }
 .bubble.mine { align-self: flex-end; }
 .bubble.mine .muted { text-align: right; }
 .bubble.mine p { background: var(--jw-mine-bg); }
@@ -95,7 +104,9 @@
 .job-block .composer { width: 100%; margin: 0; }
 
 @container page (max-width: 760px) {
-  .chat-head { margin-left: -8px; }
+  .chat-head { flex-wrap: wrap; margin-left: -8px; }
+  .chat-head > div:not(.chat-resume) { flex-basis: 200px; }
+  .chat-head > .chat-resume { margin-left: 8px; }
   .chat-scroll { padding-inline: 16px; }
   .chat-pane .composer { width: calc(100% - 24px); margin-bottom: 12px; }
 }

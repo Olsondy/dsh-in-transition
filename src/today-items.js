@@ -3,14 +3,24 @@ import { resolve } from 'node:path';
 import { z } from 'zod';
 import { bossApplicationPrerequisite } from './boss-account.js';
 import { conversationStatus, findDraft, lastIncoming } from './conversation-status.js';
+import { resumeAsked, resumeStatus } from './resume-status.js';
 
 /** Conversations that need the owner, in the order Today shows them. A reply still being written counts as a new message. */
 const CONVERSATION = { unknown: '消息发送结果未知，先只读核对', prepared: '草稿写好了，等你发送', ask: '回复需要你补充', stale: '对话有变化，请重新起草', failed: '回复草稿生成失败', pending: '新消息', withdrawn: '岗位已下架', blocked: '对话待处理' };
 const ORDER = Object.keys(CONVERSATION);
 
-function conversationItems({ records, drafts }) {
+function conversationItems({ records, drafts, deliveries = [] }) {
   const items = [];
   for (const record of records) {
+    const resume = resumeStatus(record, deliveries);
+    if (resume.state === 'unknown') items.push({
+      key: 'resume:' + resume.delivery.id, basis: String(resume.delivery.revision), kind: 'unknown', title: '简历发送结果未知，先到 BOSS 核对', description: resume.delivery.receipt, status: 'unknown',
+      source: (record.environment === 'controlled' ? '受控合成 · ' : 'BOSS · ') + record.descriptor.company, tab: 'inbox', anchor: 'conversation-' + record.id, environment: record.environment, conversationId: record.id,
+    });
+    else if (resumeAsked(record) && !(record.disposition?.skipped && record.disposition.contextDigest === record.contextDigest)) items.push({
+      key: 'resume-request:' + record.id, basis: record.contextDigest || record.observedAt, kind: 'decision', title: '对方索要简历', description: '', status: 'ask',
+      source: (record.environment === 'controlled' ? '受控合成 · ' : 'BOSS · ') + record.descriptor.company, tab: 'inbox', anchor: 'conversation-' + record.id, environment: record.environment, conversationId: record.id,
+    });
     const draft = findDraft(drafts, record), found = conversationStatus(record, draft), status = found === 'generating' ? 'pending' : found;
     // Chats that were already there at the first list read are no news; they wait in the inbox.
     if (!CONVERSATION[status] || status === 'pending' && !record.previewChanged && !record.thread) continue;

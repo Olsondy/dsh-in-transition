@@ -26,6 +26,7 @@ import { forwardRef, useEffect, useReducer, useRef, useState } from 'react';
 import { Icon } from './Icon.jsx';
 
 export { Icon };
+export { Dialog } from './Dialog.jsx';
 export { GlideList } from './GlideList.jsx';
 export { Hint } from './Hint.jsx';
 export { Select } from './Select.jsx';
